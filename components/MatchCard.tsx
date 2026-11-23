@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CLUB, MANAGER, SQUAD, fansUnlocked, type Fixture, type Rating } from "@/lib/data";
 import { fanMatchFor, shortLabel } from "@/lib/fanMatch";
@@ -8,6 +7,7 @@ import { lineupFor } from "@/lib/journal";
 import { PicksCompare, Stat, picksFrom, type Picks } from "./Picks";
 import { useJournalMatches } from "./Journal";
 import { usePrototype } from "./Provider";
+import { CrestHint, StoryCrest } from "./StoryCrest";
 import { Img, Kit, PendingPill, RatingPill, TeamLogo } from "./ui";
 
 export type RatingsSheet = { mode: "all" | "top" | "lowest"; scope: "season" | "match"; title?: string };
@@ -24,7 +24,8 @@ function teamRow(f: Fixture, side: "home" | "away") {
   const lost = score !== null && other !== null && score < other;
   return (
     <div className={`team-row${lost ? " lost" : ""}`} key={side}>
-      <TeamLogo name={team} size={24} />
+      {/* The opponent's crest opens the match story (story ring, 20 Nov). It's a plain crest when there's no story. */}
+      {team !== CLUB ? <StoryCrest id={f.id} name={team} size={24} /> : <TeamLogo name={team} size={24} />}
       <span className="team-name">{team}</span>
       {score !== null && <span className="team-score">{score}</span>}
     </div>
@@ -140,7 +141,6 @@ function ActionArea({ fixture }: { fixture: Fixture }) {
     return (
       <div className="fx-action done">
         <span className="fx-live"><i className="live-dot" aria-hidden />Updating live as fans rate · final in <b className="num">{fixture.remaining}</b></span>
-        <Link className="fx-insights" href={`/my-journal/match/${fixture.id}`} scroll={false}>Your match insights<Img src="chevron-right.svg" size={14} /></Link>
       </div>
     );
   }
@@ -179,7 +179,6 @@ export function MatchCard({ fixture, focused, openRatings }: { fixture: Fixture;
   const { edges } = usePrototype();
   const journal = useJournalMatches();
   const mine = edges.account !== "out" ? journal.find((m) => m.id === fixture.id) : undefined;
-  const rated = Boolean(mine);
   // Quick picks (Michel, 16 Nov): rated = your picks (green) next to the fans' (yellow); not rated = fans only.
   const lineup = mine ? lineupFor(mine) : null;
   const fanPicks: Picks = fm
@@ -204,6 +203,7 @@ export function MatchCard({ fixture, focused, openRatings }: { fixture: Fixture;
           {pending && <PendingPill fans={fixture.fans} />}
         </div>
       </div>
+      <CrestHint id={fixture.id} />
       <p className="fx-venue"><Img src="stadium.svg" w={13} h={13} /><span>{fixture.venue}{note && <> · {note}</>}</span></p>
       <ActionArea fixture={fixture} />
 
@@ -221,19 +221,7 @@ export function MatchCard({ fixture, focused, openRatings }: { fixture: Fixture;
         </div>
       ))}
 
-      {fm && (rated ? (
-        <Link className="fx-fan-insights mine" href={`/my-journal/match/${fixture.id}`} scroll={false}>
-          <Img src="cup-you.svg" size={14} />
-          <span className="fans-label">Your match insights<small>Your patterns, then you vs the fans · the fans&apos; view at the end</small></span>
-          <Img src="chevron-right.svg" size={14} />
-        </Link>
-      ) : (
-        <Link className="fx-fan-insights" href={`/club-hub/match/${fixture.id}`} scroll={false}>
-          <Img src="cup-fan.svg" size={14} />
-          <span className="fans-label">Fan match insights<small>MOTM vote, most divisive, highest and lowest</small></span>
-          <Img src="chevron-right.svg" size={14} />
-        </Link>
-      ))}
+      {/* The "Your match insights" / "Fan match insights" rows are gone (Michel, 20 Nov): the opponent's crest is the way in. */}
 
       {unlocked && (
         <button className="fans-think" aria-expanded={open} aria-controls={`lineup-${fixture.id}`} onClick={() => setOpen(!open)}>

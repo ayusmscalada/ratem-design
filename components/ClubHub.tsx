@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { CLUB, DIVISIVE, LOW_SAMPLE_MATCHES, FAN_MEDIAN, FAN_MOOD, MANAGER, MANAGER_SEASON, SEASON, SHIFTS, SQUAD, TEAM_SEASON, UPDATED, nextUpdate, type Fixture, type Rating } from "@/lib/data";
 import { MatchCard, type RatingsSheet } from "./MatchCard";
@@ -243,10 +243,16 @@ function InsightRail() {
   );
 }
 
+// Section tabs (23 Nov): one pill container, an icon per tab (home, star, calendar), a soft glow on the active one.
+const TAB_ICON: Record<string, ReactNode> = {
+  home: <path d="M3.5 10.2 12 3.5l8.5 6.7V19a1.5 1.5 0 0 1-1.5 1.5h-4.2v-5.6H9.2v5.6H5A1.5 1.5 0 0 1 3.5 19z" />,
+  star: <path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" />,
+  calendar: <><rect x="3.8" y="5.2" width="16.4" height="15" rx="2.4" /><path d="M3.8 9.8h16.4M8.2 3.4v3.6M15.8 3.4v3.6" /></>,
+};
 const SECTIONS = [
-  { id: "sec-overview", label: "Overview" },
-  { id: "sec-ratings", label: "Ratings" },
-  { id: "sec-fixtures", label: "Fixtures" },
+  { id: "sec-overview", label: "Overview", icon: "home" },
+  { id: "sec-ratings", label: "Ratings", icon: "star" },
+  { id: "sec-fixtures", label: "Fixtures", icon: "calendar" },
 ];
 
 /** In-page navigation for the hub's sections, with the current one marked. */
@@ -265,12 +271,15 @@ function SectionNav() {
   }, []);
   return (
     <nav className="section-nav" aria-label="Club Hub sections">
-      {SECTIONS.map((s) => (
-        <a key={s.id} href={`#${s.id}`} aria-current={active === s.id ? "location" : undefined} className={active === s.id ? "on" : ""}
-          onClick={(e) => { e.preventDefault(); document.getElementById(s.id)?.scrollIntoView({ behavior: "smooth", block: "start" }); setActive(s.id); }}>
-          {s.label}
-        </a>
-      ))}
+      <div className="seg-pill">
+        {SECTIONS.map((s) => (
+          <a key={s.id} href={`#${s.id}`} aria-current={active === s.id ? "location" : undefined} className={active === s.id ? "on" : ""}
+            onClick={(e) => { e.preventDefault(); document.getElementById(s.id)?.scrollIntoView({ behavior: "smooth", block: "start" }); setActive(s.id); }}>
+            <svg className="seg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{TAB_ICON[s.icon]}</svg>
+            {s.label}
+          </a>
+        ))}
+      </div>
     </nav>
   );
 }

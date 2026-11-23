@@ -82,6 +82,13 @@ function ReviewPanel() {
         </select>
       </label>
       <label>
+        On a run (story)
+        <select value={edges.runPair ? "pair" : "one"} onChange={(e) => setEdges({ runPair: e.target.value === "pair" })}>
+          <option value="one">As it happens</option>
+          <option value="pair">Up and down at once (demo)</option>
+        </select>
+      </label>
+      <label>
         Fanbase Mood
         <select value={edges.mood} onChange={(e) => setEdges({ mood: e.target.value as "normal" | "none" })}>
           <option value="normal">Rated fixtures</option>

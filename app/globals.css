@@ -540,6 +540,9 @@ button:disabled { cursor: default; }
 .ib-crest { width: 46px; height: 46px; flex: none; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.3); }
 .ib-title h1 { font-family: var(--display); font-size: 36px; line-height: .95; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; }
 .ib-title p { margin-top: 4px; font-size: 11px; color: var(--text-secondary); }
+/* Insights header countdown (23 Nov): a small pill under "Updated after…", no strip behind it. */
+.ib-title p.next-pill { display: inline-flex; align-items: center; gap: 5px; margin-top: 7px; padding: 3px 9px 3px 7px; border-radius: 99px; background: rgba(255,228,148,.1); box-shadow: inset 0 0 0 1px rgba(255,228,148,.3); font-size: 11px; line-height: 15px; color: var(--fan-text); }
+.ib-title p.next-pill b { font-weight: 700; }
 .tabs { top: 0; }
 .moment { scroll-margin-top: 66px; }
 
@@ -679,6 +682,28 @@ body { font-family: var(--sans); font-size: 14px; line-height: 1.45; }
 .section-nav::-webkit-scrollbar { display: none; }
 .section-nav a { flex: none; min-height: 40px; display: grid; place-items: center; padding: 0 14px; border-radius: 99px; font-size: 13px; font-weight: 600; color: var(--text-secondary); transition: background .2s, color .2s; }
 .section-nav a.on { background: var(--ratem-blue); color: #fff; }
+/* Club Hub section tabs (23 Nov): all three in one pill container, an icon each, a soft glow on the active one.
+   The sticky bar takes the page's navy instead of black. */
+.section-nav { display: block; background: rgba(3,11,44,.86); border-bottom-color: rgba(255,255,255,.06); padding: 10px 16px; }
+.seg-pill { display: flex; gap: 4px; padding: 4px; border-radius: 99px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09); }
+.seg-pill a { flex: 1; min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; border-radius: 99px; font-size: 13px; font-weight: 600; color: var(--text-secondary); transition: background .2s, color .2s, box-shadow .2s; }
+.seg-pill a .seg-icon { flex: none; opacity: .85; }
+.seg-pill a.on { background: var(--ratem-blue); color: #fff; box-shadow: 0 0 18px rgba(8,74,255,.55), 0 2px 8px rgba(8,74,255,.35), inset 0 1px 0 rgba(255,255,255,.18); }
+.seg-pill a.on .seg-icon { opacity: 1; }
+/* Club Hub page background (23 Nov): a deep navy-to-blue gradient instead of pure black, so it ties in with the blue cards. */
+.hub { background: radial-gradient(120% 40% at 50% 0%, rgba(8,74,255,.16), transparent 70%), linear-gradient(180deg, #030b2c 0%, #041039 50%, #05123f 100%); }
+.hub-header::before { background: linear-gradient(180deg, rgba(0,17,104,.62) 0%, rgba(0,12,70,.58) 40%, rgba(3,10,40,.93) 88%, #030b2c 100%); }
+/* Insights (23 Nov): same pill tabs and navy background as the Club Hub home. Five tabs don't fit, so the pill scrolls inside itself. My Journal keeps its own tabs. */
+.insights:not(.journal) { background: radial-gradient(120% 40% at 50% 0%, rgba(8,74,255,.16), transparent 70%), linear-gradient(180deg, #030b2c 0%, #041039 50%, #05123f 100%); }
+.insights:not(.journal) .insights-bar::before { background: linear-gradient(180deg, rgba(0,17,104,.35), rgba(3,10,40,.62) 55%, #030b2c); }
+.tabs.seg-tabs { display: block; overflow: visible; background: rgba(3,11,44,.86); border-bottom: 1px solid rgba(255,255,255,.06); }
+.seg-tabs .seg-pill { overflow-x: auto; scrollbar-width: none; }
+.seg-tabs .seg-pill::-webkit-scrollbar { display: none; }
+.tabs.seg-tabs .seg-pill a { flex: none; padding: 0 12px; background: transparent; color: var(--text-secondary); }
+.tabs.seg-tabs .seg-pill a.on { background: var(--ratem-blue); color: #fff; }
+@media (hover: hover) { .tabs.seg-tabs .seg-pill a:not(.on):hover { color: #fff; background: rgba(255,255,255,.08); } }
+/* My Journal tabs: same pill, open tab in Journal green with a green glow. */
+.journal .tabs.seg-tabs .seg-pill a.on { background: #0f9a62; box-shadow: 0 0 18px rgba(3,200,108,.5), 0 2px 8px rgba(3,200,108,.3), inset 0 1px 0 rgba(255,255,255,.18); }
 
 /* buttons */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 18px; border-radius: 12px; font-family: var(--sans); font-size: 15px; font-weight: 700; transition: background .2s, transform .12s, opacity .2s; }
@@ -1270,6 +1295,11 @@ body { font-family: var(--sans); font-size: 14px; line-height: 1.45; }
 /* ---------- My Journal, 9 Nov: Club Hub's Live / Final labels, and Fan DNA (Warren) ---------- */
 .pill-final { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 99px; font-size: 10px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; color: var(--text-secondary); background: rgba(255,255,255,.08); }
 .jm-fan { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+/* Michel (19 Nov, "make sure this is aligned"): the score, You pill and Fans pill share one centre line. The Live / Final
+   chip hangs under the Fans pill instead of pushing it up, and the head keeps room for it underneath. */
+.jm-head { padding-bottom: 28px; }
+.jm-fan { position: relative; }
+.jm-fan > .pill-live, .jm-fan > .pill-final { position: absolute; top: calc(100% + 4px); left: 50%; transform: translateX(-50%); white-space: nowrap; }
 .jm-status.prov { color: var(--fan-text); }
 .jm-status.final { color: var(--text-meta); }
 .jl-key .pill-live, .jl-key .pill-final { margin-left: -6px; }
@@ -1566,6 +1596,23 @@ a.fm-note { color: #fff; font-weight: 600; }
 .sm-more small { font-size: 11.5px; line-height: 15px; color: var(--text-meta); }
 .sm-more.wait { display: block; border-style: dashed; font-size: 12px; line-height: 17px; color: var(--text-meta); }
 .sm-more.wait b { font-size: 12px; color: var(--text-secondary); }
+/* Warren (19 Nov): the end card says the story continues once fans finish rating. */
+.sm-more.wait .sm-more-lead { display: block; margin-bottom: 2px; font-size: 13px; color: var(--fan-text); }
+
+/* Vs Fans chapter (Michel, 19 Nov): a short signal over the first Vs Fans card, not a card. */
+.story-stage { position: relative; }
+.story-chapter { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px; text-align: center; background: radial-gradient(90% 55% at 50% 45%, rgba(255,228,148,.14), rgba(2,10,31,.95) 72%); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); animation: sc-life 1.8s ease both; }
+.story-chapter small { font-size: 12px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: var(--text-secondary); }
+.story-chapter h2 { margin: 0; font-family: var(--display); font-size: 44px; line-height: .98; font-weight: 800; text-transform: uppercase; letter-spacing: .3px; }
+.story-chapter p { margin: 0; font-size: 14px; color: var(--text-secondary); }
+.story-chapter .sc-status { margin-top: 8px; display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 99px; background: rgba(255,228,148,.1); box-shadow: inset 0 0 0 1px rgba(255,228,148,.3); font-size: 12px; color: var(--fan-text); }
+.story-chapter .sc-status.final { background: rgba(255,255,255,.07); box-shadow: none; color: var(--text-secondary); }
+.sc-dots { display: flex; margin-bottom: 6px; }
+.sc-dots i { width: 30px; height: 30px; border-radius: 50%; border: 2px solid; }
+.sc-dots .you { border-color: var(--you-line); background: rgba(61,242,154,.16); }
+.sc-dots .fan { margin-left: -10px; border-color: var(--fan-line); background: rgba(255,228,148,.16); }
+@keyframes sc-life { 0% { opacity: 0; } 14% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .story-chapter { animation: none; } }
 .fx-fan-insights.mine .fans-label { color: var(--you-text); }
 
 
@@ -1663,10 +1710,27 @@ button.step:disabled { cursor: default; }
 
 /* Story: moments that only appear when they happen */
 .sm-runrow { width: 100%; display: grid; gap: 10px; padding: 12px; border-radius: 18px; background: rgba(0,0,0,.28); }
-.sm-runhead { display: flex; align-items: center; gap: 10px; text-align: left; }
-.sm-runhead > span { display: grid; gap: 2px; }
-.sm-runhead b { font-size: 16px; }
+/* Michel (23 Nov): the player gets more prominence. Jersey centred and bigger, the name under it in the display font,
+   the "in a row" line unchanged in size. */
+.sm-runhead { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding-top: 4px; }
+.sm-runhead .kit { margin-bottom: 4px; filter: drop-shadow(0 6px 14px rgba(0,0,0,.4)); }
+.sm-runhead b { font-family: var(--display); font-size: 30px; line-height: 1; font-weight: 800; text-transform: uppercase; letter-spacing: .3px; }
 .sm-runhead small { font-size: 12px; color: var(--text-secondary); }
+/* Warren (23 Nov): a strong run and a harsh run at once = one card family. First view: both players side by side,
+   then a swipe opens each run. Dots show where you are in the family. */
+.sm-fam-dots { display: flex; gap: 5px; margin-bottom: -4px; }
+.sm-fam-dots i { width: 6px; height: 6px; border-radius: 99px; background: rgba(255,255,255,.3); transition: width .25s; }
+.sm-fam-dots i.on { width: 18px; background: #fff; }
+.sm-runpair { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sm-runpair > div { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 8px 14px; border-radius: 20px; text-align: center; background: rgba(0,0,0,.28); box-shadow: inset 0 0 0 1.5px rgba(61,220,151,.5); }
+.sm-runpair > div.down { box-shadow: inset 0 0 0 1.5px rgba(255,138,128,.55); }
+.sm-runpair .kit { margin-bottom: 4px; filter: drop-shadow(0 6px 14px rgba(0,0,0,.4)); }
+.sm-runpair b { font-family: var(--display); font-size: 24px; line-height: 1; font-weight: 800; text-transform: uppercase; letter-spacing: .3px; overflow-wrap: anywhere; }
+.sm-runpair-n { margin-top: 4px; display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: var(--you-text); }
+.sm-runpair-n i { font-style: normal; font-size: 10px; }
+.sm-runpair > div.down .sm-runpair-n { color: var(--status-negative); }
+.sm-runpair small { font-size: 12px; color: var(--text-secondary); }
+.sm-swipe { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
 .sm-run { list-style: none; width: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
 .sm-run li { display: grid; justify-items: center; gap: 2px; padding: 8px 2px; border-radius: 12px; background: rgba(0,0,0,.3); border-bottom: 3px solid var(--status-negative); }
 .sm-run li.up { border-bottom-color: var(--status-positive); }
@@ -1933,4 +1997,62 @@ button.step:disabled { cursor: default; }
 .sm-scene .vs-letters { transform-box: fill-box; transform-origin: center; animation: vs-land .4s ease-out .45s both; }
 @keyframes vs-streak { from { opacity: 0; transform: scale(.15); } }
 @keyframes vs-land { from { opacity: 0; transform: scale(1.35); } }
+/* Michel (20 Nov): story cards without art stretch a bit more, so they take up more of the screen. Nothing crazy:
+   bigger title, boxes and lines, and a little more room between them. Cards with a scene and the end card stay as they are. */
+.story:not(.tone-end):not(.tone-record) .sm-body:not(:has(.sm-scene)) { gap: 20px; }
+.story:not(.tone-end):not(.tone-record) .sm-body:not(:has(.sm-scene)) .sm-title { font-size: 44px; }
+.story:not(.tone-end):not(.tone-record) .sm-body:not(:has(.sm-scene)) .sm-title.pos { font-size: 42px; }
+.story:not(.tone-end):not(.tone-record) .sm-body:not(:has(.sm-scene)) .sm-duo { gap: 16px; }
+.story:not(.tone-end):not(.tone-record) .sm-body:not(:has(.sm-scene)) .sm-duo > div { min-width: 116px; padding: 16px 14px; border-radius: 20px; }
+.story:not(.tone-end):not(.tone-record) .sm-body:not(:has(.sm-scene)) .sm-duo strong { font-size: 64px; }
+.story:not(.tone-end):not(.tone-record) .sm-body:not(:has(.sm-scene)) .sm-duo small { font-size: 13px; }
+.story:not(.tone-end):not(.tone-record) .sm-body:not(:has(.sm-scene)) .delta.big { font-size: 25px; padding: 5px 12px; }
+.story:not(.tone-end):not(.tone-record) .sm-body:not(:has(.sm-scene)) .sm-sub { font-size: 15px; line-height: 21px; }
+.story:not(.tone-end):not(.tone-record) .sm-body:not(:has(.sm-scene)) .sm-line { font-size: 16.5px; line-height: 23px; }
+.story:not(.tone-end):not(.tone-record) .sm-body:not(:has(.sm-scene)) .sm-line.muted { font-size: 13px; line-height: 19px; }
+.story:not(.tone-end):not(.tone-record) .sm-body:not(:has(.sm-scene)) .sm-player .kit { width: 88px; height: 83px; }
+
+/* Match story ring (Michel + Warren, 20 Nov): the opponent's crest opens the match story, like an Instagram story.
+   New = an animated RATEM-blue ring with a soft glow; seen = a quiet neutral ring (still tappable to rewatch). */
+.story-crest { position: relative; display: inline-grid; place-items: center; flex: none; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
+.story-crest::before { content: ""; position: absolute; inset: -5px; border-radius: 50%; padding: 1.5px; background: rgba(255,255,255,.2); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
+.story-crest.new::before { padding: 2.5px; background: conic-gradient(from 0deg, #084aff, #4f97ff, #c4e0ff, #4f97ff, #084aff 60%, #2f6bff 80%, #084aff); animation: crest-spin 2.8s linear infinite; }
+.story-crest.new::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; box-shadow: 0 0 12px 1px rgba(46,120,255,.6); animation: crest-glow 1.8s ease-in-out infinite alternate; pointer-events: none; }
+.team-row .story-crest { margin: 0 2px; }
+@keyframes crest-spin { to { transform: rotate(1turn); } }
+@keyframes crest-glow { from { opacity: .4; } to { opacity: 1; } }
+.crest-hint { position: relative; display: flex; align-items: center; gap: 10px; margin: 2px 12px 8px; padding: 8px 8px 8px 12px; border-radius: 12px; background: rgba(8,74,255,.18); box-shadow: inset 0 0 0 1px rgba(111,170,255,.4); font-size: 12.5px; font-weight: 600; color: #d6e6ff; }
+.crest-hint::before { content: ""; position: absolute; top: -6px; left: 16px; width: 10px; height: 10px; background: #0c2e8a; box-shadow: -1px -1px 0 0 rgba(111,170,255,.4); transform: rotate(45deg); }
+.crest-hint span { position: relative; flex: 1; }
+.crest-hint button { position: relative; flex: none; min-height: 30px; padding: 0 12px; border-radius: 99px; background: rgba(255,255,255,.12); font-size: 12px; font-weight: 700; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .story-crest::before, .story-crest::after { animation: none; } }
+
+/* Biggest difference (20 Nov): tug of war, you (green) vs the fans (gold), the player's kit hanging from the rope. */
+.sm-rope { position: relative; }
+.sm-rope .rp-kit { position: absolute; left: 50%; top: 61.8%; transform: translateX(-50%); transform-origin: 50% 0; filter: drop-shadow(0 4px 10px rgba(0,0,0,.45)); animation: rp-swing 1s ease-out .3s both; }
+.sm-rope .rp-kit .kit { display: block; }
+.sm-rope .rp-lab { position: absolute; top: 96%; transform: translate(-50%, -50%); font-size: 13px; line-height: 1; font-weight: 700; letter-spacing: .2px; animation: mt-on .5s ease-out .35s both; }
+.sm-rope .rp-lab.you { left: 24%; color: var(--you-text); text-shadow: 0 0 12px rgba(61,242,154,.5), 0 1px 2px rgba(0,0,0,.6); }
+.sm-rope .rp-lab.fans { left: 76%; color: var(--fan-text); text-shadow: 0 0 12px rgba(255,215,106,.45), 0 1px 2px rgba(0,0,0,.6); }
+.sm-scene .rp-glow { animation: mt-on .6s ease-out .05s both; }
+.sm-scene .rp-rope { animation: rp-tug .9s ease-in-out .25s both; }
+@keyframes rp-tug { 0% { transform: translateX(0); } 30% { transform: translateX(-2.5px); } 60% { transform: translateX(2px); } 100% { transform: translateX(0); } }
+@keyframes rp-swing { 0% { opacity: 0; transform: translateX(-50%) rotate(14deg); } 40% { opacity: 1; transform: translateX(-50%) rotate(-8deg); } 70% { transform: translateX(-50%) rotate(4deg); } 100% { transform: translateX(-50%) rotate(0); } }
+@media (prefers-reduced-motion: reduce) { .sm-rope .rp-kit, .sm-rope .rp-lab { animation: none !important; } }
+
+/* Season high (Michel, 20 Nov): player from behind, arms up, glow burst, sparks, small fireworks. Name and number are text. */
+.sm-peak { position: relative; }
+.sm-peak .pk-name, .sm-peak .pk-no { position: absolute; left: 50%; transform: translate(-50%, -50%); font-family: var(--display); line-height: 1; white-space: nowrap; animation: mt-on .5s ease-out .3s both; }
+.sm-peak .pk-name { top: 57.5%; font-size: 8.5px; font-weight: 700; letter-spacing: 1.4px; color: rgba(255,215,106,.62); }
+.sm-peak .pk-name.long { font-size: 7px; letter-spacing: .6px; }
+.sm-peak .pk-no { top: 71%; font-size: 40px; font-weight: 800; color: rgba(255,215,106,.07); -webkit-text-stroke: 1.1px rgba(255,215,106,.62); }
+.sm-scene .sh-glow { animation: mt-on .6s ease-out .05s both; }
+.sm-scene .sh-rays { transform-box: fill-box; transform-origin: center; animation: sh-rays .7s ease-out .1s both; }
+.sm-scene .sh-fw { transform-box: fill-box; transform-origin: center; animation: sh-pop .6s cubic-bezier(.2,.8,.2,1) .35s both; }
+.sm-scene .sh-fw.b { animation-delay: .5s; }
+.sm-scene .sh-fw.c { animation-delay: .62s; }
+.sm-scene .sh-sparks { animation: sh-rise .8s ease-out .2s both; }
+@keyframes sh-rays { from { opacity: 0; transform: scale(.85); } }
+@keyframes sh-pop { from { opacity: 0; transform: scale(.3); } }
+@keyframes sh-rise { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .sm-scene *, .sm-vs .vs-lab { animation: none !important; } }

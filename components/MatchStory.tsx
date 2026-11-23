@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ALIGNED_WITHIN, MANAGER_USUAL_MIN, MY_POSITIONS, STORY_EXTRA, avg, managerUsualBefore, fanSplitFor, lineupFor, rareMoments, storyExtras, type JournalMatch, type LineupRating, type RareRecord, type RunChip, type StoryRun } from "@/lib/journal";
+import { ALIGNED_WITHIN, MANAGER_USUAL_MIN, MY_POSITIONS, STORY_EXTRA, avg, managerUsualBefore, fanSplitFor, lineupFor, rareMoments, runPairDemo, storyExtras, type JournalMatch, type LineupRating, type RareRecord, type RunChip, type StoryRun } from "@/lib/journal";
 import { fanMatchFor, motmTieDemo, motmVotesFor, voteLeaders } from "@/lib/fanMatch";
 import { Crown, PosIcon } from "./Insights";
 import { ManagerScene } from "./ManagerScene";
 import { MotmScene } from "./MotmScene";
 import { VsScene } from "./VsScene";
+import { PeakScene } from "./PeakScene";
+import { RopeScene } from "./RopeScene";
 import { PremiumBadge, label, useJournalMatches } from "./Journal";
 import { usePrototype } from "./Provider";
 import { Delta, Img, Kit, RecordMedal, TeamLogo } from "./ui";
@@ -66,14 +68,38 @@ function RunChips({ chips, usual, fans }: { chips: RunChip[]; usual?: number; fa
   );
 }
 
+// Michel (23 Nov): give the player more prominence. A bigger jersey, centred, the name underneath in the display
+// font; the "in a row" line stays small. Two runs at once no longer share a card: see the run family below.
 function RunRow({ run, dir }: { run: StoryRun; dir: "up" | "down" }) {
   return (
     <div className="sm-runrow">
       <div className="sm-runhead">
-        <Kit no={run.p.no} size={40} keeper={run.p.pos === "GK"} />
-        <span><b>{run.p.short}</b><small><span className="num">{run.n}</span> in a row {dir === "up" ? "above" : "below"} your usual <span className="num">{f1(run.p.usual)}</span></small></span>
+        <Kit no={run.p.no} size={76} keeper={run.p.pos === "GK"} />
+        <b>{run.p.short}</b>
+        <small><span className="num">{run.n}</span> in a row {dir === "up" ? "above" : "below"} your usual <span className="num">{f1(run.p.usual)}</span></small>
       </div>
       <RunChips chips={run.chips} usual={run.p.usual} />
+    </div>
+  );
+}
+
+/** Where you are in a card family (e.g. the two runs): the open view is the long dot. */
+function FamilyDots({ i, n }: { i: number; n: number }) {
+  return <span className="sm-fam-dots" aria-label={`${i + 1} of ${n}`}>{Array.from({ length: n }, (_, k) => <i key={k} className={k === i ? "on" : ""} />)}</span>;
+}
+
+/** First view of the run family: both players side by side, up in green, down in coral. */
+function RunPair({ up, down }: { up: StoryRun; down: StoryRun }) {
+  return (
+    <div className="sm-runpair">
+      {([[up, "up"], [down, "down"]] as const).map(([r, dir]) => (
+        <div key={dir} className={dir}>
+          <Kit no={r.p.no} size={60} keeper={r.p.pos === "GK"} />
+          <b>{r.p.short}</b>
+          <span className="sm-runpair-n"><i aria-hidden>{dir === "up" ? "▲" : "▼"}</i><span className="num">{r.n}</span> in a row {dir === "up" ? "above" : "below"}</span>
+          <small>your usual <span className="num">{f1(r.p.usual)}</span></small>
+        </div>
+      ))}
     </div>
   );
 }
@@ -83,7 +109,13 @@ function RunRow({ run, dir }: { run: StoryRun; dir: "up" | "down" }) {
  * as they are (10 until card 9 Team rating came out, 19 Nov), and at most STORY_EXTRA.perGroup extra moments join
  * each group, strongest first.
  */
-function extraMoments(m: JournalMatch, matches: JournalMatch[], soFar: string, fansLine: ReactNode, rare: RareRecord[]) {
+/**
+ * Three insight states (Warren / Michel, 19 Nov): Your Patterns = Immediate. Vs Fans core cards (MOTM vote, Agreement,
+ * Biggest difference) = Live, marked "so far". Vs Fans patterns and conclusions (the extras below) = Finalized: they
+ * only appear once the 48h window has closed, so a live sample can never produce a claim that later turns out wrong.
+ * The backend should enforce the same rule; this is the design's copy of it.
+ */
+function extraMoments(m: JournalMatch, matches: JournalMatch[], soFar: string, fansLine: ReactNode, rare: RareRecord[], finalized: boolean, runPair = false) {
   const e = storyExtras(m, matches);
   const you: { after: string; moment: StoryMoment }[] = [];
   const fans: { after: string; moment: StoryMoment }[] = [];
@@ -96,13 +128,15 @@ function extraMoments(m: JournalMatch, matches: JournalMatch[], soFar: string, f
       body: (
         <>
           <Eyebrow>Season high</Eyebrow>
-          <div className="sm-player"><Kit no={h.p.no} size={72} keeper={h.p.pos === "GK"} /><h2 className="sm-title">{h.p.short}</h2></div>
+          {/* Michel (20 Nov): a single player silhouette with a glow burst, sparks and small fireworks, under the eyebrow like cards 5–7. */}
+          <PeakScene name={h.p.short} no={h.p.no} />
+          <h2 className="sm-title">{h.p.short}</h2>
           <div className="sm-duo">
             <div className="you"><small>Today</small><strong className="num">{f1(h.p.you)}</strong></div>
             <Delta value={r1(h.p.you - h.prevBest)} className="big" />
-            <div><small>Best before</small><strong className="num">{f1(h.prevBest)}</strong></div>
+            <div><small>Previous best</small><strong className="num">{f1(h.prevBest)}</strong></div>
           </div>
-          <p className="sm-line">Your highest rating for him this season. The best before was {h.prevAt}.</p>
+          <p className="sm-line">Your highest rating for him this season. Your previous best was {h.prevAt}.</p>
           {h.others.length > 0 && <p className="sm-line muted">Also a season high from you: {h.others.slice(0, 3).join(", ")}{h.others.length > 3 ? ` and ${h.others.length - 3} more` : ""}.</p>}
         </>
       ),
@@ -149,24 +183,44 @@ function extraMoments(m: JournalMatch, matches: JournalMatch[], soFar: string, f
       ),
     } });
   }
-  if (e.run) {
-    const { up, down } = e.run;
-    you.push({ after: "usual", moment: {
-      key: "run", group: "you", tone: up && !down ? "you" : "coral",
-      body: (
+  const run = runPair ? runPairDemo(e.run, lineupFor(m)) : e.run;
+  const rule = <p className="sm-line muted">Above / below = at least 0.3 from your usual (median) rating for him.</p>;
+  const single = (r: StoryRun, dir: "up" | "down") => (
+    <>
+      <h2 className="sm-title">{dir === "up" ? `A strong run for ${r.p.short}` : `A tough run for ${r.p.short}`}</h2>
+      <RunRow run={r} dir={dir} />
+      {rule}
+    </>
+  );
+  if (run?.up && run.down) {
+    // Warren (23 Nov): a strong run and a harsh run at once stay in one card family, not a double-sided card. The first
+    // view sums up the contrast; a swipe (or tap) opens each run. One progress segment, one count, like the rare records.
+    const { up, down } = run;
+    const fam = (key: string, tone: string, k: number, body: ReactNode): { after: string; moment: StoryMoment } => ({
+      after: "usual",
+      moment: { key, card: "run", group: "you", tone, body: <><FamilyDots i={k} n={3} /><Eyebrow>On a run</Eyebrow>{body}</> },
+    });
+    you.push(
+      fam("run", "blue", 0, (
         <>
-          <Eyebrow>On a run</Eyebrow>
-          <h2 className="sm-title">{up && down ? "One up, one down" : up ? `A strong run for ${up.p.short}` : `A tough run for ${down!.p.short}`}</h2>
-          {up && <RunRow run={up} dir="up" />}
-          {down && <RunRow run={down} dir="down" />}
-          <p className="sm-line muted">Above / below = at least 0.3 from your usual (median) rating for him.</p>
+          <h2 className="sm-title">One up, one down</h2>
+          <RunPair up={up} down={down} />
+          <p className="sm-line">You&apos;re consistently rewarding <b>{up.p.short}</b> while rating <b>{down.p.short}</b> more harshly.</p>
+          <p className="sm-swipe">Swipe to see each run<Img src="chevron-right.svg" size={14} /></p>
         </>
-      ),
+      )),
+      fam("run-up", "you", 1, single(up, "up")),
+      fam("run-down", "coral", 2, single(down, "down")),
+    );
+  } else if (run) {
+    you.push({ after: "usual", moment: {
+      key: "run", group: "you", tone: run.up ? "you" : "coral",
+      body: <><Eyebrow>On a run</Eyebrow>{run.up ? single(run.up, "up") : single(run.down!, "down")}</>,
     } });
   }
   // Not your usual with the fans (19 Nov): the old Team rating card, now only on a strong deviation from your usual
   // team gap with the fans. It goes first in the Vs Fans extras, so it is never cut by the per-group limit.
-  if (e.teamShift) {
+  if (finalized && e.teamShift) {
     const t = e.teamShift;
     const sg = (g: number) => (g > 0 ? `+${f1(g)}` : g < 0 ? `−${f1(-g)}` : "0.0");
     const usualLine = t.usual > 0 ? <>You usually rate the team <b className="num">{f1(t.usual)}</b> higher than other fans</>
@@ -192,7 +246,7 @@ function extraMoments(m: JournalMatch, matches: JournalMatch[], soFar: string, f
       ),
     } });
   }
-  if (e.manager) {
+  if (finalized && e.manager) {
     const g = e.manager;
     fans.push({ after: "difference", moment: {
       key: "mgrfans", group: "fans", tone: g.gap < 0 ? "coral" : "gold",
@@ -211,7 +265,7 @@ function extraMoments(m: JournalMatch, matches: JournalMatch[], soFar: string, f
       ),
     } });
   }
-  if (e.fanRun) {
+  if (finalized && e.fanRun) {
     const f = e.fanRun;
     fans.push({ after: "difference", moment: {
       key: "fanrun", group: "fans", tone: f.dir === "above" ? "gold" : "coral",
@@ -227,7 +281,7 @@ function extraMoments(m: JournalMatch, matches: JournalMatch[], soFar: string, f
       ),
     } });
   }
-  if (e.weakest) {
+  if (finalized && e.weakest) {
     const w = e.weakest.p;
     fans.push({ after: "agreement", moment: {
       key: "weakest", group: "fans", tone: "blue",
@@ -246,8 +300,21 @@ function extraMoments(m: JournalMatch, matches: JournalMatch[], soFar: string, f
       ),
     } });
   }
-  return { you: you.slice(0, STORY_EXTRA.perGroup), fans: fans.slice(0, STORY_EXTRA.perGroup) };
+  // The limit counts cards, not moments: a card family (the two runs) takes one place.
+  const firstCards = (xs: { after: string; moment: StoryMoment }[]) => {
+    const kept = new Set<string>();
+    return xs.filter(({ moment: x }) => {
+      const c = x.card ?? x.key;
+      if (!kept.has(c) && kept.size >= STORY_EXTRA.perGroup) return false;
+      kept.add(c);
+      return true;
+    });
+  };
+  return { you: firstCards(you), fans: firstCards(fans) };
 }
+
+/** How long the "Now: you vs the fans" chapter stays over the first Vs Fans card (matches the sc-life animation). */
+const CHAPTER_MS = 1800;
 
 const RARE_TITLE: Record<RareRecord["kind"], string> = {
   teamHigh: "Your highest match rating ever",
@@ -335,7 +402,7 @@ function RareCard({ r, i, n }: { r: RareRecord; i: number; n: number }) {
   );
 }
 
-function buildMoments(m: JournalMatch, lineup: LineupRating[], matches: JournalMatch[], reveal: boolean, live: { remaining: string } | null, premium: ReactNode, fanView: boolean, premiumOn: boolean, rare: RareRecord[], motmTie = false): StoryMoment[] {
+function buildMoments(m: JournalMatch, lineup: LineupRating[], matches: JournalMatch[], reveal: boolean, live: { remaining: string } | null, premium: ReactNode, fanView: boolean, premiumOn: boolean, rare: RareRecord[], motmTie = false, runPair = false): StoryMoment[] {
   const teamYou = avg(lineup.map((p) => p.you));
   const idx = matches.findIndex((x) => x.id === m.id);
   const older = matches.slice(idx + 1);
@@ -548,7 +615,9 @@ function buildMoments(m: JournalMatch, lineup: LineupRating[], matches: JournalM
       body: (
         <>
           <Eyebrow>Biggest difference</Eyebrow>
-          <div className="sm-player"><Kit no={biggest.no} size={72} keeper={biggest.pos === "GK"} /><h2 className="sm-title">{biggest.short}</h2></div>
+          {/* Tug of war (Michel asked for the mock-up, 20 Nov): you vs the fans, the player hanging from the rope. */}
+          <RopeScene no={biggest.no} keeper={biggest.pos === "GK"} />
+          <h2 className="sm-title">{biggest.short}</h2>
           <div className="sm-duo">
             <div className="you"><small>You</small><strong className="num">{f1(biggest.you)}</strong></div>
             <Delta value={bigGap} className="big" />
@@ -579,7 +648,8 @@ function buildMoments(m: JournalMatch, lineup: LineupRating[], matches: JournalM
               <Img src="chevron-right.svg" size={14} />
             </Link>
           ) : live ? (
-            <p className="sm-more wait">The fans&apos; view of this match opens when its window closes in <b className="num">{live.remaining}</b>.</p>
+            // Warren (19 Nov): tell them the story continues once fans finish rating.
+            <p className="sm-more wait"><b className="sm-more-lead">Your story isn&apos;t over yet.</b> More discoveries may become available when fans finish rating in <b className="num">{live.remaining}</b>. The fans&apos; view of this match opens then too.</p>
           ) : null}
           {premium}
         </>
@@ -588,7 +658,7 @@ function buildMoments(m: JournalMatch, lineup: LineupRating[], matches: JournalM
   ];
 
   // Extra moments only when they happen, each after the core moment it builds on.
-  const extra = extraMoments(m, matches, soFar, fansLine, rare);
+  const extra = extraMoments(m, matches, soFar, fansLine, rare, !live, runPair);
   const slots = new Map<string, StoryMoment[]>();
   for (const x of [...extra.you, ...extra.fans]) slots.set(x.after, [...(slots.get(x.after) ?? []), x.moment]);
   // Premium (later): where your rating for the biggest-difference player sits among all fans (TechAhead's
@@ -645,7 +715,7 @@ function buildMoments(m: JournalMatch, lineup: LineupRating[], matches: JournalM
 
 export function MatchStory({ id, reveal, start = 0, startKey }: { id: string; reveal: boolean; start?: number; startKey?: string }) {
   const router = useRouter();
-  const { fixtures, rateFixture, edges } = usePrototype();
+  const { fixtures, rateFixture, edges, markStorySeen } = usePrototype();
   const matches = useJournalMatches();
   const m = matches.find((x) => x.id === id);
   const openFixture = fixtures.find((f) => f.id === "open");
@@ -662,18 +732,41 @@ export function MatchStory({ id, reveal, start = 0, startKey }: { id: string; re
   ) : null), [edges.premium]);
   const fanView = Boolean(m && fanMatchFor(m.id));
   const rare = useMemo(() => (edges.rare && m ? rareMoments(matches).shown.get(m.id) ?? [] : []), [edges.rare, m, matches]);
-  const moments = useMemo(() => (m ? buildMoments(m, lineupFor(m), matches, reveal, live, premium, fanView, edges.premium, rare, edges.motmTie) : []), [m, matches, reveal, live, premium, fanView, edges.premium, rare, edges.motmTie]);
+  const moments = useMemo(() => (m ? buildMoments(m, lineupFor(m), matches, reveal, live, premium, fanView, edges.premium, rare, edges.motmTie, edges.runPair) : []), [m, matches, reveal, live, premium, fanView, edges.premium, rare, edges.motmTie, edges.runPair]);
   const [i, setI] = useState(Math.max(0, start));
   // ?m=rare (or ?m=rare-gap for one record): jump to the rare moment once it exists (the review toggle can switch on after the first render).
-  const rareStart = start < 0 ? Math.max(moments.findIndex((x) => x.key === startKey), moments.findIndex((x) => x.group === "rare")) : -1;
+  const rareStart = start < 0
+    ? startKey === "fans" ? moments.findIndex((x) => x.group === "fans")
+      : startKey?.startsWith("run") ? moments.findIndex((x) => x.key === startKey)
+      : Math.max(moments.findIndex((x) => x.key === startKey), moments.findIndex((x) => x.group === "rare"))
+    : -1;
   const jumped = useRef(false);
   useEffect(() => {
     if (rareStart < 0 || jumped.current) return;
     jumped.current = true;
     setI(rareStart);
   }, [rareStart]);
+  // Vs Fans chapter (Michel, 19 Nov): stepping from Your Patterns into Vs Fans shows a short "Now: you vs the fans"
+  // moment over the first Vs Fans card. It isn't a card (no progress segment, no extra tap), and a tap skips it.
+  const fansStart = moments.findIndex((x) => x.group === "fans");
+  const [chapter, setChapter] = useState(false);
+  const lastI = useRef(i);
+  useEffect(() => {
+    const from = lastI.current;
+    lastI.current = i;
+    if (fansStart > 0 && i === fansStart && from < fansStart) {
+      setChapter(true);
+      const t = setTimeout(() => setChapter(false), CHAPTER_MS);
+      return () => clearTimeout(t);
+    }
+    setChapter(false);
+  }, [i, fansStart]);
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const total = moments.length;
+  // Watching to the end turns the crest's ring off (Michel, 20 Nov): level 1 while fans are still rating, 2 once final.
+  useEffect(() => {
+    if (m && total > 0 && i === total - 1) markStorySeen(m.id, live ? 1 : 2);
+  }, [i, total, m, live, markStorySeen]);
   const go = useCallback((n: number) => setI((cur) => Math.max(0, Math.min(total - 1, cur + n))), [total]);
 
   // A reveal link means "just rated": opened directly (review link), it records that rating.
@@ -754,6 +847,17 @@ export function MatchStory({ id, reveal, start = 0, startKey }: { id: string; re
           go(e.clientX - box.left < box.width * 0.3 ? -1 : 1);
         }}
       >
+        {chapter && cur.group === "fans" && (
+          <div className="story-chapter" role="status" onPointerUp={(e) => { e.stopPropagation(); setChapter(false); }}>
+            <span className="sc-dots" aria-hidden><i className="you" /><i className="fan" /></span>
+            <small>Now</small>
+            <h2>You vs the fans</h2>
+            <p>How your ratings compare with the fanbase</p>
+            {live
+              ? <p className="sc-status"><i className="live-dot" aria-hidden />Fans still rating · final in <b className="num">{live.remaining}</b></p>
+              : <p className="sc-status final">Final fan ratings · {m.fansRated} fans</p>}
+          </div>
+        )}
         <div className="sm-body" key={cur.key} aria-live="polite">{cur.body}</div>
       </div>
       <div className="story-foot">

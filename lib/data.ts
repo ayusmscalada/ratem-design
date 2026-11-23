@@ -111,6 +111,8 @@ export type EdgeStates = {
   rare: boolean;
   /** Story card 6 (Your MOTM vs the fans): the fans' vote has two players level at the top. */
   motmTie: boolean;
+  /** Story "On a run": review the rare case where one player is on a strong run and another on a harsh run at once (demo pairing). */
+  runPair: boolean;
 };
 
 /** Low-sample example: early season, only this many rating windows have closed. */

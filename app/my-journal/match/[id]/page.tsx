@@ -18,8 +18,11 @@ async function Story({ params, searchParams }: { params: Params; searchParams: S
   const { reveal, m } = await searchParams;
   // ?m=rare opens on the rare moment, if this match has one (Your records shelf).
   const rare = m?.startsWith("rare");
-  const start = rare ? -1 : Math.max(0, Number(m ?? 1) - 1) || 0;
-  return <MatchStory key={`${id}-${reveal ?? ""}-${m ?? ""}`} id={id} reveal={reveal === "1"} start={start} startKey={rare ? m : undefined} />;
+  // ?m=fans opens on the first Vs Fans card: the crest's ring after the window closes (Michel, 20 Nov).
+  // ?m=run (or run-up / run-down) opens on the On a run card, or one view of the two-run family.
+  const jump = rare || m === "fans" || Boolean(m?.startsWith("run"));
+  const start = jump ? -1 : Math.max(0, Number(m ?? 1) - 1) || 0;
+  return <MatchStory key={`${id}-${reveal ?? ""}-${m ?? ""}`} id={id} reveal={reveal === "1"} start={start} startKey={jump ? m : undefined} />;
 }
 
 export default function Page({ params, searchParams }: { params: Params; searchParams: Search }) {

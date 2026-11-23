@@ -27,6 +27,16 @@ type Ctx = {
   toast: Toast | null;
   showToast: (toast: string | Toast) => void;
   dismissToast: () => void;
+  /**
+   * Match story ring (Michel + Warren, 20 Nov): how far each match's story has been watched. 0 = not yet, 1 = to the
+   * end while fans were still rating, 2 = to the end with the final Vs Fans cards. Keys are match ids; the fans' story
+   * of a match you didn't rate uses `fans:<id>`. A real app keeps this per user and fixture on the backend.
+   */
+  storySeen: Record<string, number>;
+  markStorySeen: (key: string, level: number) => void;
+  /** The one-time "Tap the crest for your match story" hint has been dismissed. */
+  crestHintDone: boolean;
+  dismissCrestHint: () => void;
 };
 
 const PrototypeContext = createContext<Ctx | null>(null);
@@ -41,9 +51,15 @@ export function Provider({ children }: { children: ReactNode }) {
   const [fixtures, setFixtures] = useState(FIXTURES);
   const [filter, setFilter] = useState<HistoryFilter>("all");
   const [range, setRange] = useState<DateRange>(null);
-  const [edges, setEdgeState] = useState<EdgeStates>({ raceTie: false, mood: "normal", history: "ready", managerGap: "gap", managerTrend: "many", draws: true, account: "in", followResult: "ok", season: "current", sample: "full", partial: false, journal: "full", premium: false, rare: false, motmTie: false });
+  const [edges, setEdgeState] = useState<EdgeStates>({ raceTie: false, mood: "normal", history: "ready", managerGap: "gap", managerTrend: "many", draws: true, account: "in", followResult: "ok", season: "current", sample: "full", partial: false, journal: "full", premium: false, rare: false, motmTie: false, runPair: false });
   const [follow, setFollow] = useState<FollowState>("not_following");
   const followTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Sample: earlier matches were watched in full, except vs Inter, watched while fans were still rating. Its final Vs
+  // Fans cards are new, so its crest lights up again and opens straight on Vs Fans.
+  const [storySeen, setStorySeen] = useState<Record<string, number>>({ rated: 1 });
+  const markStorySeen = useCallback((key: string, level: number) => setStorySeen((s) => ((s[key] ?? 0) >= level ? s : { ...s, [key]: level })), []);
+  const [crestHintDone, setCrestHintDone] = useState(false);
+  const dismissCrestHint = useCallback(() => setCrestHintDone(true), []);
 
   // Review links: any state can be opened straight from the URL, e.g. ?account=out&season=archived&follow=following.
   useEffect(() => {
@@ -64,6 +80,7 @@ export function Provider({ children }: { children: ReactNode }) {
     if (q.get("premium") === "1") next.premium = true;
     if (q.get("rare") === "1") next.rare = true;
     if (q.get("motmtie") === "1") next.motmTie = true;
+    if (q.get("runs") === "2") next.runPair = true;
     if (Object.keys(next).length) setEdgeState((e) => ({ ...e, ...next }));
     const fol = q.get("follow");
     if (fol === "following" || fol === "pending_follow" || fol === "pending_unfollow") setFollow(fol);
@@ -98,7 +115,7 @@ export function Provider({ children }: { children: ReactNode }) {
       }));
       showToast({
         tone: "success",
-        message: "Rating saved. Your match insights are in My Journal. (Rating screens are Phase 1, so this step is simulated.)",
+        message: "Rating saved. Tap the glowing crest for your match story. (Rating screens are Phase 1, so this step is simulated.)",
         action: {
           label: "Undo",
           run: () => {
@@ -145,8 +162,8 @@ export function Provider({ children }: { children: ReactNode }) {
 
 
   const value = useMemo(
-    () => ({ fixtures, rateFixture, filter, setFilter, range, setRange, edges, setEdges, playerFilter, setPlayerFilter, focusFixture, setFocusFixture, follow, toggleFollow, toast, showToast, dismissToast }),
-    [fixtures, rateFixture, filter, range, edges, setEdges, playerFilter, setPlayerFilter, focusFixture, follow, toggleFollow, toast, showToast, dismissToast],
+    () => ({ fixtures, rateFixture, filter, setFilter, range, setRange, edges, setEdges, playerFilter, setPlayerFilter, focusFixture, setFocusFixture, follow, toggleFollow, toast, showToast, dismissToast, storySeen, markStorySeen, crestHintDone, dismissCrestHint }),
+    [fixtures, rateFixture, filter, range, edges, setEdges, playerFilter, setPlayerFilter, focusFixture, follow, toggleFollow, toast, showToast, dismissToast, storySeen, markStorySeen, crestHintDone, dismissCrestHint],
   );
 
   return <PrototypeContext.Provider value={value}>{children}</PrototypeContext.Provider>;

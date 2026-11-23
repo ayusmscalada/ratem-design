@@ -14,6 +14,7 @@ import { SEASON_FULL, playerTypes, seasonFromJournal, type TypeId } from "@/lib/
 import { Crown, PosIcon, Skeleton } from "./Insights";
 import { PicksCompare, picksFrom } from "./Picks";
 import { usePrototype } from "./Provider";
+import { CrestHint, StoryCrest } from "./StoryCrest";
 import { Delta, Img, Kit, Moment, NavGlyph, Photo, PlayerFilter, RecordMedal, Sheet, TeamLogo, useSwap } from "./ui";
 
 /**
@@ -49,9 +50,11 @@ export function useJournalMatches(): JournalMatch[] {
 export function useRateAndReveal() {
   const { rateFixture } = usePrototype();
   const router = useRouter();
+  // After submitting, you land on the match card, where the opponent's crest lights up with your story (Michel + Warren
+  // voted for this on 20 Nov: it teaches "glowing crest = new match story" for when Vs Fans comes back later).
   return () => {
     rateFixture("open");
-    router.push("/my-journal/match/open?reveal=1", { scroll: false });
+    router.push("/my-journal#jm-open", { scroll: false });
   };
 }
 
@@ -309,10 +312,16 @@ function LineupCompare({ m, focus }: { m: JournalMatch; focus?: DrillFocus | nul
 function MatchCardJ({ m, open, onToggle, focus }: { m: JournalMatch; open: boolean; onToggle: () => void; focus?: DrillFocus | null }) {
   const remaining = useProvisional(m);
   const prov = remaining !== null;
+  // Straight after rating you land here (Michel + Warren, 20 Nov): bring the just-rated card into view.
+  const ref = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (window.location.hash === `#jm-${m.id}`) ref.current?.scrollIntoView({ block: "center", behavior: "instant" });
+  }, [m.id]);
   return (
-    <li className={`jm-card${prov ? " prov" : ""}`}>
+    <li ref={ref} id={`jm-${m.id}`} className={`jm-card${prov ? " prov" : ""}`}>
       <div className="jm-head">
-        <TeamLogo name={m.opp} size={28} />
+        {/* The opponent's crest opens this match's story (story ring); it replaces the "Insights" button. */}
+        <StoryCrest id={m.id} name={m.opp} size={28} />
         <span className="jm-who">
           <b>{label(m)}</b>
           <small>{m.date} · {m.competition}</small>
@@ -321,6 +330,7 @@ function MatchCardJ({ m, open, onToggle, focus }: { m: JournalMatch; open: boole
         <YouPill value={m.you} />
         <span className="jm-fan"><FanPill value={m.fans} live={prov} />{prov ? <span className="pill-live">Live</span> : <span className="pill-final">Final</span>}</span>
       </div>
+      <CrestHint id={m.id} />
       {prov ? (
         <p className="jm-status prov"><span className="fx-live"><i className="live-dot" aria-hidden />Updating live as fans rate · final in <b className="num">{remaining}</b></span></p>
       ) : (
@@ -331,7 +341,6 @@ function MatchCardJ({ m, open, onToggle, focus }: { m: JournalMatch; open: boole
           <span>Player by player: you vs the fans</span>
           <Img src="dropdown.svg" size={12} style={{ transform: open ? "rotate(180deg)" : undefined }} />
         </button>
-        <Link className="jm-insights" href={`/my-journal/match/${m.id}`} scroll={false} aria-label={`Your match insights for ${label(m)}, ${m.date}`}>Insights<Img src="chevron-right.svg" size={14} /></Link>
       </div>
       <div id={`jl-${m.id}`} className={`expand${open ? " open" : ""}`}>
         <div>{open && <LineupCompare m={m} focus={focus} />}</div>
@@ -2494,6 +2503,15 @@ function MyPositions() {
 
 let lastIndex = -1;
 
+// Tab icons: medal, ID card, you + fans, clipboard, shirt (24 grid, 2px stroke, like the Club Hub and Insights tabs).
+const TAB_ICON: Record<JournalTabId, ReactNode> = {
+  motm: <><circle cx="12" cy="15" r="5.5" /><path d="M9 10.3 6.5 3.5h4.2L12 7M15 10.3l2.5-6.8h-4.2" /></>,
+  identity: <><rect x="3.5" y="5" width="17" height="14" rx="2.4" /><circle cx="9" cy="10.8" r="2" /><path d="M6 16c.6-1.5 1.6-2.3 3-2.3s2.4.8 3 2.3M14.5 10h3M14.5 13.5h3" /></>,
+  "vs-fans": <><circle cx="8.5" cy="8.5" r="3" /><path d="M3.5 19a5 5 0 0 1 10 0" /><circle cx="16.5" cy="9.5" r="2.5" /><path d="M15.2 14.2a4.3 4.3 0 0 1 5.3 4.8" /></>,
+  manager: <><rect x="5" y="4.6" width="14" height="16" rx="2.2" /><path d="M9.2 4.6V3.4h5.6v1.2M8.8 10h6.4M8.8 13.5h6.4M8.8 17h3.8" /></>,
+  players: <path d="M9 3.8 4 6.2l1.8 4.2 2.2-.8v10.8h8V9.6l2.2.8L20 6.2l-5-2.4a3 3 0 0 1-6 0z" />,
+};
+
 /** Premium cards, shown only with the review toggle: designed later, after the free Journal (Michel, 11 Nov). */
 function PremiumLater({ children, note = "Premium · later. Identity cards like Unsung Hero and Mr Consistent come after the free Journal." }: { children: ReactNode; note?: string }) {
   return (
@@ -2600,10 +2618,16 @@ export function JournalTab({ tab }: { tab: JournalTabId }) {
           </div>
         </div>
       </header>
-      <nav className="tabs" aria-label="Your insight categories">
-        {JOURNAL_TABS.map((t) => (
-          <Link key={t.id} ref={t.id === tab ? active : undefined} href={`/my-journal/${t.id}`} scroll={false} aria-current={t.id === tab ? "page" : undefined} className={t.id === tab ? "on" : ""}>{t.label}</Link>
-        ))}
+      {/* 23 Nov: same pill as the Club Hub and Insights tabs (icons, glow on the open one), in Journal green. */}
+      <nav className="tabs seg-tabs" aria-label="Your insight categories">
+        <div className="seg-pill">
+          {JOURNAL_TABS.map((t) => (
+            <Link key={t.id} ref={t.id === tab ? active : undefined} href={`/my-journal/${t.id}`} scroll={false} aria-current={t.id === tab ? "page" : undefined} className={t.id === tab ? "on" : ""}>
+              <svg className="seg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{TAB_ICON[t.id]}</svg>
+              {t.label}
+            </Link>
+          ))}
+        </div>
       </nav>
       <div
         className={`tab-panel ${dir}`}

@@ -523,6 +523,24 @@ export type StoryExtras = {
   lastVs: { prev: JournalMatch; rows: { p: LineupRating; before: number }[]; teamBefore: number; teamToday: number } | null;
 };
 
+/**
+ * Review demo only (`?runs=2`, "Up and down at once"): no match in the sample season has a strong run and a harsh run
+ * at the same time, so this pairs the real run with a demo one the other way, for the player furthest from his usual in
+ * that direction today, over the same last 3 matches. Real data never does this: both runs must exist on their own.
+ */
+export function runPairDemo(run: StoryExtras["run"], lineup: LineupRating[]): StoryExtras["run"] {
+  if (!run || (run.up && run.down)) return run;
+  const real = (run.up ?? run.down)!;
+  const dir = run.up ? -1 : 1;
+  const p = lineup.filter((x) => x.short !== real.p.short).sort((a, b) => dir * ((b.you - b.usual) - (a.you - a.usual)))[0];
+  if (!p) return run;
+  const t = (x: number) => Math.round(Math.min(10, Math.max(1, x)) * 10) / 10;
+  const today = dir * (p.you - p.usual) >= 0.3 ? p.you : t(p.usual + dir * 0.4);
+  const vals = [t(p.usual + dir * 0.6), t(p.usual + dir * 0.4), today];
+  const demo: StoryRun = { p, n: 3, chips: real.chips.slice(-3).map((c, k) => ({ label: c.label, date: c.date, v: vals[k] })) };
+  return run.up ? { up: run.up, down: demo } : { up: demo, down: run.down };
+}
+
 export function storyExtras(m: JournalMatch, matches: JournalMatch[]): StoryExtras {
   const lineup = lineupFor(m);
   const idx = matches.findIndex((x) => x.id === m.id);
@@ -556,6 +574,8 @@ export function storyExtras(m: JournalMatch, matches: JournalMatch[]): StoryExtr
   });
   const runs = (dir: 1 | -1) => lineup.map((p) => ({ p, n: streak((x) => dir * (at(x, p.short).you - p.usual) >= 0.3 - 1e-9) }))
     .filter((r) => r.n >= STORY_EXTRA.run).sort((a, b) => b.n - a.n)[0] ?? null;
+  // Up and down are found separately, so each run must meet the rule on its own (Warren, 23 Nov: never pair two
+  // runs just because they're available).
   const upR = runs(1), downR = runs(-1);
   const run = upR || downR ? {
     up: upR ? { ...upR, chips: chips(upR.p.short, upR.n) } : null,

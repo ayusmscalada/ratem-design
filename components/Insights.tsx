@@ -485,6 +485,15 @@ const CONTENT: Record<TabId, ReactNode> = {
 
 let lastIndex = -1;
 
+// Tab icons: trophy, face, shirt, ball, clipboard (24 grid, 2px stroke, like the Club Hub section tabs).
+const TAB_ICON: Record<TabId, ReactNode> = {
+  race: <path d="M7.5 4h9v5a4.5 4.5 0 0 1-9 0zM7.5 6H5a2.5 2.5 0 0 0 3 4.3M16.5 6H19a2.5 2.5 0 0 1-3 4.3M12 13.5v3.5M8.5 20.5h7M9.5 20.5c0-2 1-3.5 2.5-3.5s2.5 1.5 2.5 3.5" />,
+  "fan-mood": <><circle cx="12" cy="12" r="8.5" /><path d="M8.6 14a4.2 4.2 0 0 0 6.8 0M9.3 9.6h.01M14.7 9.6h.01" /></>,
+  players: <path d="M9 3.8 4 6.2l1.8 4.2 2.2-.8v10.8h8V9.6l2.2.8L20 6.2l-5-2.4a3 3 0 0 1-6 0z" />,
+  matches: <><circle cx="12" cy="12" r="8.5" /><path d="m12 8.6 3 2.2-1.1 3.6h-3.8L9 10.8zM12 8.6V3.5M15 10.8l4.6-1.5M13.9 14.4l2.9 3.9M10.1 14.4l-2.9 3.9M9 10.8 4.4 9.3" /></>,
+  manager: <><rect x="5" y="4.6" width="14" height="16" rx="2.2" /><path d="M9.2 4.6V3.4h5.6v1.2M8.8 10h6.4M8.8 13.5h6.4M8.8 17h3.8" /></>,
+};
+
 export function Insights({ tab }: { tab: TabId }) {
   const router = useRouter();
   const active = useRef<HTMLAnchorElement>(null);
@@ -516,14 +525,21 @@ export function Insights({ tab }: { tab: TabId }) {
           <div>
             <h1>Insights</h1>
             <p>{CLUB} · {SEASON} · {archived ? "Season ended · final" : `${UPDATED.label}, ${UPDATED.date}`}</p>
-            {nextHub && <p className="next-update">Updates when rating closes in <b className="num">{nextHub}</b></p>}
+            {/* 23 Nov: the strip under the header is gone; one small pill holds the countdown (every card updates together). */}
+            {nextHub && <p className="next-pill" title="Club Hub insights update when the open match's rating window closes"><Img src="stopwatch.svg" size={12} />Next update in <b className="num">{nextHub}</b></p>}
           </div>
         </div>
       </header>
-      <nav className="tabs" aria-label="Insight categories">
-        {TABS.map((t) => (
-          <Link key={t.id} ref={t.id === tab ? active : undefined} href={`/club-hub/insights/${t.id}`} scroll={false} aria-current={t.id === tab ? "page" : undefined} className={t.id === tab ? "on" : ""}>{t.label}</Link>
-        ))}
+      {/* 23 Nov: same pill as the Club Hub section tabs (icons, glow on the active one); five tabs, so the pill scrolls sideways. */}
+      <nav className="tabs seg-tabs" aria-label="Insight categories">
+        <div className="seg-pill">
+          {TABS.map((t) => (
+            <Link key={t.id} ref={t.id === tab ? active : undefined} href={`/club-hub/insights/${t.id}`} scroll={false} aria-current={t.id === tab ? "page" : undefined} className={t.id === tab ? "on" : ""}>
+              <svg className="seg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{TAB_ICON[t.id]}</svg>
+              {t.label}
+            </Link>
+          ))}
+        </div>
       </nav>
       <div
         className={`tab-panel ${dir}`}

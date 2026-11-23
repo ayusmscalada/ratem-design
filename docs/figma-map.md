@@ -37,7 +37,11 @@ Node IDs change when a frame is recaptured and replaced, so find frames by name 
 | Insights · Matches | `30:13973` |
 | Insights · Manager | `30:14063` |
 
+23 Nov: Club Hub section tabs are one pill with icons (`936:13558`), and the page is a navy-to-blue gradient instead of black. The five Insights frames got the same: "Tabs (sticky) · pill" holds a 358 pill that clips a sideways-scrolling Track (trophy, face, shirt, ball, clipboard icons), with each frame's Track shifted so its open tab sits centred, as the prototype scrolls it. My Journal keeps its own green tabs.
+
 ### 08 · My Journal
+
+23 Nov: the Journal section tabs are the same pill as Club Hub and Insights ("Navigation - Your insight categories · pill", icons medal / ID card / you and fans / clipboard / shirt, open tab Journal green #0f9a62 with a green glow, Track shifted so the open tab sits centred). Done in all 14 frames with the tabs: 361, 359, 360, 363 (·781), 456, 458, 464, 470, 471, 472, 459, 455, 465 (·798) and 401:781. The tab bar is 15px taller, so frames that hug grew, and fixed frames were grown 15px with BottomNav and Sheet re-anchored. The story group tabs, List/Pitch toggle and sort/position chips are unchanged.
 
 Screens row (y 550)
 
@@ -70,8 +74,8 @@ Post-match story row (y 4776)
 | 05 Manager | `167:781` (floodlit manager scene `777:15531`, 18 Nov) |
 | 06 MOTM vs fans | `419:781` (fans' leader row `419:827` picked out; MOTM trophy scene `803:15531`, 18 Nov) |
 | 07 Agreement | `166:781` (you-vs-fans scene `812:15531` under the eyebrow since 19 Nov, Michel's mock) |
-| 08 Biggest difference | `168:781` (kit number `168:842` restyled like the RATEM kit, 18 Nov) |
-| 09 End | `418:781` (moved into slot 9, x 3906, 19 Nov) |
+| 08 Biggest difference | `168:781` (tug-of-war scene `897:15538` with a RATEM kit instance on the rope, 20 Nov) |
+| 09 End | `418:781` (moved into slot 9, x 3906, 19 Nov). Window-closed version with the fans' view link: `421:781` in section 10 (vs Inter, 11 / 11) |
 
 19 Nov: the old card 09 Team rating left the main story (it only repeated the match card). Every story frame's counter and progress bar now match the prototype (9 core cards; extras and rare frames one fewer). The old frame `170:781` became "Not your usual with the fans" in the row below.
 
@@ -122,9 +126,10 @@ Post-match story · only when it happens (y 17770). Each frame uses a match wher
 
 | Moment | Match | ID |
 |---|---|---|
-| After a win (after 01) | vs Man City | `546:14351` |
-| Season high (after 02) | vs Man City | `546:14417` |
+| After a win (after 01) | @ Brighton (was vs Man City until 20 Nov) | `546:14351` |
+| Season high (after 02) | vs Man City | `546:14417` (player silhouette scene `878:15531`, 20 Nov) |
 | On a run (after 03) | vs Chelsea | `546:14504` |
+| On a run · two at once (23 Nov, Warren: one card family, not double-sided; row at y 18740; prototype `?runs=2&m=run`) | vs Chelsea (demo pairing) | 1 of 3 Summary `960:15532`, 2 of 3 Up `960:15629`, 3 of 3 Down `960:15726` |
 | Same weakest link (after 07) | vs Salzburg | `548:14351` |
 | Against the fans, again (after 08) | vs Salzburg | `548:14443` |
 | The manager vs the fans (after 08 since 19 Nov) | vs Man City | `548:14558` |
@@ -132,10 +137,11 @@ Post-match story · only when it happens (y 17770). Each frame uses a match wher
 | Last vs the same opponent (after 03, 17 Nov) | vs Man City | `727:14951` |
 | A steady rating day (card 03 variant, 17 Nov) | @ LASK | `728:14969` |
 | MOTM vote · tie at the top (card 06 variant, 18 Nov; prototype `?motmtie=1`; scene `803:15596`) | @ Rapid Wien | `795:15531` |
+| Vs Fans chapter (not a card, between 05 and 06, 19 Nov; 1.8s over the first Vs Fans card, tap skips) | @ Rapid Wien | `856:13555` (x 4376) |
 
 17 Nov: "Last vs" ranks above After a win, so in vs Man City it takes that slot (2 extras per group). After a win still shows @ Brighton, and Season high there is now 3 / 13.
 
-Rare moments · after launch (y 18760, 16 Nov thread with Michel and Warren). It is its own section, not part of Your Patterns, and it is not for launch. In the prototype it sits behind the review toggle "Rare moments (after launch)", or `?rare=1`.
+Rare moments · after launch (y 19960 since 23 Nov, was 18760, 16 Nov thread with Michel and Warren). It is its own section, not part of Your Patterns, and it is not for launch. In the prototype it sits behind the review toggle "Rare moments (after launch)", or `?rare=1`.
 
 Updated the same evening after Michel's note:
 - Up to 3 records in one match share one gold card, which you swipe through, strongest first.
@@ -154,7 +160,7 @@ Section 08 is now 21145 tall.
 | Story · Rare moment · Boldest MOTM call ever (@ Betis) | `663:14952` |
 | Home · Your records (shelf on the 390 screen) | `664:14735` |
 | Your records · every tile (y 20040) | `664:14914` |
-| Rare moments · rules board (y 20040) | `678:15399` |
+| Rare moments · rules board (y 21240 since 23 Nov) | `678:15399` |
 
 The last of TechAhead's original Journal cards (17 Nov, y 20504; section 08 is now 21700 tall). Built natively (RATEM variables and kit).
 
@@ -184,6 +190,8 @@ Player relationships on Michel's "Player Relationship Logic" (14 Nov, y 3990, sa
 Not rated: Club Hub match card entry `406:781`, 01 Fans' match rating `399:781`, 02 MOTM vote `402:781`, 03 Highest and lowest `400:781`, 04 Most divisive `405:781`, 05 Widest ranges `403:781`, 06 End · not rated `414:781`, 06b End · nothing open to rate `415:781`.
 
 If you rated: Club Hub match card · Your match insights `422:781` (You vs Fans picks table `616:14681`, 16 Nov), Journal story end · fans' view link `421:781`, Rated 01 Highest and lowest `423:781`, Rated 02 Most divisive `425:781`, Rated 03 Widest ranges `426:781`, Rated 04 End `424:781`.
+
+Match story ring (20 Nov, row at y 2700): the opponent's crest opens the match story. Just rated (live card, ring + one-time hint) `896:13697`, watched (quiet ring) `896:13710`, window closed · final Vs Fans ready `896:13801`, not rated · fans' story `896:13892`, My Journal rated matches in the three states `896:13977`. The "insights" rows and the Journal "Insights" button are removed in these frames; the older frames still have them until the sweep Michel asked for after the redesign.
 
 ## Phase 2 (`0:1`), TechAhead originals
 

@@ -147,7 +147,7 @@ function buildMoments(d: FanMatch, end: ReactNode): Moment[] {
 
 export function FanMatchStory({ id, start = 0 }: { id: string; start?: number }) {
   const router = useRouter();
-  const { fixtures, edges } = usePrototype();
+  const { fixtures, edges, markStorySeen } = usePrototype();
   const journal = useJournalMatches();
   // Signed out = nothing rated: the fans' view is their main view.
   const rated = edges.account !== "out" && journal.some((m) => m.id === id);
@@ -198,6 +198,10 @@ export function FanMatchStory({ id, start = 0 }: { id: string; start?: number })
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const total = moments.length;
   const go = useCallback((n: number) => setI((cur) => Math.max(0, Math.min(total - 1, cur + n))), [total]);
+  // Watched to the end: the crest's ring on that match goes quiet (story ring, 20 Nov).
+  useEffect(() => {
+    if (total > 0 && i === total - 1) markStorySeen(`fans:${id}`, 1);
+  }, [i, total, id, markStorySeen]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
