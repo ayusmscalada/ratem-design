@@ -1650,10 +1650,22 @@ function GoalEffect({ matches }: { matches: JournalMatch[] }) {
             <strong className="answer-big"><span className="num you-num">{signed(lift)}</span> for a goal or assist</strong>
             <span className="answer-line">How much higher you rate {p ? p.short : "a player"} when he scores or assists</span>
           </div>
+          {/* Michel (24 Nov, later): the fans' actual averages sit under yours in each box, smaller, so both the ratings and
+              the lift are visible. Same players, same matches on both sides. */}
           <div className="vs-pair j-pair ga-pair">
-            <div className="you"><small>With a goal or assist</small><strong className="num">{f1(w)}</strong><span className="j-pair-n num">{nW} ratings</span></div>
+            <div className="you">
+              <small>With a goal or assist</small>
+              <span className="ga-val you"><i>You</i><strong className="num">{f1(w)}</strong></span>
+              {fans && <span className="ga-val fan"><i>Fans</i><b className="num">{f1(fans.with)}</b></span>}
+              <span className="j-pair-n num">{nW} ratings</span>
+            </div>
             <span className="vs">vs</span>
-            <div className="plain"><small>Without</small><strong className="num">{f1(wo)}</strong><span className="j-pair-n num">{nWo} ratings</span></div>
+            <div className="plain">
+              <small>Without</small>
+              <span className="ga-val you"><i>You</i><strong className="num">{f1(wo)}</strong></span>
+              {fans && <span className="ga-val fan"><i>Fans</i><b className="num">{f1(fans.without)}</b></span>}
+              <span className="j-pair-n num">{nWo} ratings</span>
+            </div>
           </div>
           {/* Michel (24 Nov): no takeaway block; the fan comparison sits underneath, small. */}
           {fansLift !== null && (

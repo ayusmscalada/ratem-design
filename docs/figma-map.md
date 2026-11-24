@@ -141,6 +141,8 @@ Screens updated to match: Rating Identity `456:798` (new How You Rate + Goal Con
 
 Second round (24 Nov, same thread; Warren: one headline, one visual, extra detail optional): How You Rate takeaway is just the 9-or-higher line plus "That's 5 of your 143 ratings", the answer line carries the sample size, a player needs 12 ratings (new frame `1059:13555` + labels `1059:13635`/`1059:13636`; the row from Núñez on moved one column right). MOTM Rating Range lost its takeaway (the defeats reading is Premium) in `1044:15528`, `459:798`, `455:798`. Goal Contributions lost its takeaway and got a small "You +1.5 · Fans +1.0 · same players, same matches" line (`1058:13809` in the card, `1058:13814` in `456:798`). Above or Below: each player's counts sit under their part of the bar (frames "Counts", in `1045:15528`, `361:781`, `359:781`); `361:781` grew 102, so spec notes `344:14350`/`344:14351` moved down 102.
 
+Third round (Michel, 24 Nov pm): Goal Contributions shows the fans' actual averages under yours in each box. Each box got a "You · 8.1" row ("You" label on the big number's baseline, both big numbers green) and a smaller "Fans · 7.8" row under a hairline: card `1042:15581` rows `1084:15538`–`1084:15545`, Rating Identity `456:798` rows `1084:15528`–`1084:15535`. The BottomNav on `456:798`, `361:781` and `359:781` was put back at the bottom of each frame (earlier rounds had changed the frame heights without moving it).
+
 390 frames (17 Nov): the last 15 frames at 370 are now 390, flat like `379:781`: `338:781`, `457:798`, `469:798`, `541:14455`, `541:14543`, `541:14629`, `550:14522`, `550:14595`, `550:14897`, `563:14686`, `563:14784`, `563:14969`, `563:15153`, `563:15262`, `564:14660`.
 
 ### 09 · My Journal · Premium (later)

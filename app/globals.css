@@ -2157,3 +2157,14 @@ button.step:disabled { cursor: default; }
 @keyframes h2h-pop { from { opacity: 0; transform: scale(.55); } }
 @media (prefers-reduced-motion: reduce) { .h2h-gap { animation: none; } }
 @media (max-width: 360px) { .h2h-side strong { font-size: 50px; } .h2h-side:first-child { padding-right: 42px; } .h2h-side:nth-child(2) { padding-left: 42px; } .h2h-gap { width: 70px; height: 70px; margin: -35px 0 0 -35px; } .h2h-gap b { font-size: 24px; } }
+
+/* Goal Contributions (Michel, 24 Nov, later): each box shows your average, then the fans' actual average under it,
+   smaller, split by a hairline. Both big numbers are yours, so both are green; the fans' are yellow. */
+.ga-pair > div { gap: 6px; }
+.ga-val { display: inline-flex; align-items: baseline; justify-content: center; gap: 6px; }
+.ga-val i { font-style: normal; font-size: 12px; line-height: 1; font-weight: 700; letter-spacing: .3px; }
+.ga-val.you i { color: var(--you-text); }
+.ga-pair > div.plain .ga-val.you strong { color: var(--you-text); }
+.ga-val.fan { align-self: stretch; padding-top: 7px; border-top: 1px solid rgba(255,255,255,.12); }
+.ga-val.fan i { color: var(--text-secondary); font-weight: 600; }
+.ga-val.fan b { font-size: 24px; line-height: 1; font-weight: 800; color: var(--fan-text); }
