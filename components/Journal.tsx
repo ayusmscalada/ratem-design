@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import {
   AGREEMENT, ALIGNED_WITHIN, BASELINE, CLUB, JOURNAL_MATCHES, JOURNAL_TABS, MIN_MATCHES, MY_PLAYERS, MY_POSITIONS, OPEN_MATCH,
-  PLAYER_VS_FANS, RANGE_ALL, SEASON, STREAK, ALL_BANDS, RATING_BANDS, STRONG_DISAGREE, STRONG_GAP, bandCounts, playerByResult, playerSeason, avg, fansManagerFor, FAN_MIN_RATINGS, kitOf, lineupFor, motmBoldest, motmByPosition, motmOutput, motmPicks, motmProfile, motmStandout, MOTM_MIN, patternOf, playerMatches, season, subsFor, type JournalMatch, type Result, type JournalTabId, type LineupRating, type MyPlayer,
+  PLAYER_VS_FANS, RANGE_ALL, SEASON, STREAK, STRONG_DISAGREE, STRONG_GAP, playerByResult, playerSeason, avg,
+  ABOVE_BELOW, ALL_SCORES, GA_ALL, GA_MIN, HOW_MIN, PLAYER_GA_FANS, SALAH_FULL_DEMO, countScores, motmRange, playerGoalEffect, scoreHabits, fansManagerFor, FAN_MIN_RATINGS, kitOf, lineupFor, motmBoldest, motmByPosition, motmOutput, motmPicks, motmProfile, motmStandout, MOTM_MIN, patternOf, playerMatches, season, subsFor, type JournalMatch, type Result, type JournalTabId, type LineupRating, type MyPlayer,
   archetype, fanDna, type DnaTrait, managerByResult, managerVsFans, motmByResult, motmByVenue, MOTM_INDEPENDENCE, PERCENTILES,
   RARE_NAME, rareMoments, type RareRecord,
 } from "@/lib/journal";
@@ -935,6 +936,7 @@ function drillBack(from: string | null) {
   if (kind === "differ" && v) return { href: `/my-journal/vs-fans?differ=${q}`, label: `${v} · Where You Differ` };
   if (kind === "range") return { href: `/my-journal/identity${v ? `?range=${q}` : ""}`, label: v ? `${v} · Your Rating Range` : "Your Rating Range" };
   if (kind === "motm" && v) return { href: `/my-journal/motm?motm=${q}`, label: `${v} · Your MOTM Picks` };
+  if (kind === "motmrange") return { href: "/my-journal/motm#motmrange", label: "Your MOTM Rating Range" };
   if (kind === "record") return { href: "/my-journal", label: "Your records" };
   return { href: "/my-journal", label: "My Journal" };
 }
@@ -967,7 +969,7 @@ function drillFocus(from: string | null, m: JournalMatch, matches: JournalMatch[
     const who = p?.short ?? atParts(end.at).player ?? "";
     return { short: who, you: end.v, line: <>Your {end.word} rating{p ? ` for ${p.short}` : ""} this season: <b className="num">{f1(end.v)}</b>{p ? "" : ` for ${who}`}.</> };
   }
-  if (kind === "motm" && v) {
+  if ((kind === "motm" || kind === "motmrange") && v) {
     const rating = lineupFor(m).find((x) => x.short === v)?.you;
     return { short: v, line: <>You named {v} your Man of the Match{rating !== undefined && <> and gave him <b className="num">{f1(rating)}</b></>}.{m.fanMotm === v ? " The fans picked him too." : ` The fans went with ${m.fanMotm}.`}</> };
   }
@@ -1398,6 +1400,53 @@ function MotmStandout({ matches }: { matches: JournalMatch[] }) {
   );
 }
 
+/**
+ * Your MOTM Rating Range (Michel, 24 Nov): the rating you give your Man of the Match, as a range, with your usual
+ * player rating marked for scale. Your own picks, so it updates as soon as you rate. Tap an end to open that match.
+ */
+function MotmRange({ matches }: { matches: JournalMatch[] }) {
+  const r = motmRange(matches);
+  if (!r) return null;
+  const pos = (v: number) => `${v * 10}%`;
+  const ends = [["low", r.low, "Your lowest-rated MOTM"], ["high", r.high, "Your highest-rated MOTM"]] as const;
+  return (
+    <Moment id="motmrange" accent="gold" question="What does it take to be your Man of the Match?" title="Your MOTM Rating Range"
+      context={`The rating you gave your MOTM · ${r.n} matches · ${SEASON}`}
+      note={<>Usual = the middle half of the ratings you gave your MOTM. The dashed line is your usual rating for any player ({f1(BASELINE.you)}), for scale. Your own picks, so it updates as soon as you rate. Tap an end to open that match.</>}>
+      <div className="answer">
+        <strong className="answer-big">Usually <span className="num">{f1(r.usualLow)}–{f1(r.usualHigh)}</span></strong>
+        <span className="answer-line">What your Man of the Match gets from you: half your MOTMs land here</span>
+      </div>
+      <div className="range-scale2 j-range j-motm-range" role="img" aria-label={`Your MOTM usually gets ${f1(r.usualLow)} to ${f1(r.usualHigh)}, from ${f1(r.low.v)} to ${f1(r.high.v)} in all. Your usual player rating is ${f1(BASELINE.you)}.`}>
+        <div className="rs-track">
+          <i className="j-full" style={{ left: pos(r.low.v), right: `${100 - r.high.v * 10}%` }} />
+          <i className="j-usual" style={{ left: pos(r.usualLow), right: `${100 - r.usualHigh * 10}%` }} />
+          <span className="j-mark" style={{ left: pos(BASELINE.you) }} />
+          <span className="j-usual-tag" style={{ left: `${(r.usualLow + r.usualHigh) * 5}%` }}>Usual</span>
+          <em className="low num" style={{ left: pos(r.low.v) }}>{f1(r.low.v)}</em>
+          <em className="high num" style={{ left: pos(r.high.v) }}>{f1(r.high.v)}</em>
+        </div>
+        <div className="rs-axis"><span>0</span><span>5</span><span>10</span></div>
+        <p className="j-mark-key"><i aria-hidden />Your usual rating for any player, <b className="num">{f1(BASELINE.you)}</b></p>
+      </div>
+      <div className="j-extremes">
+        <p className="j-ext-head"><b>Your extremes</b><span>The two ends of the range: single matches, not your usual.</span></p>
+        <div className="range-ends j-ext j-ext-stack">
+          {ends.map(([k, e, word]) => (
+            <DrillLink key={k} m={e.m} from={`motmrange:${e.m.myMotm}`} className={`j-ext-row ${k}`} label={`${word}: ${e.m.myMotm}, ${f1(e.v)}, ${label(e.m)}. Open the match`}>
+              <em className={`j-ext-pill ${k} num`}>{f1(e.v)}</em>
+              <span><small>{word}</small><b>{e.m.myMotm} · {label(e.m)} {e.m.score}, {e.m.date}</b></span>
+              <span className="j-go" aria-hidden><Img src="chevron-right.svg" size={14} /></span>
+            </DrillLink>
+          ))}
+        </div>
+      </div>
+      {/* No takeaway (24 Nov): "your lowest MOTMs all came in defeats" reads the range by result, which is Premium
+          (Michel, Warren). Without it the takeaway only repeated the headline, so the card is headline, scale, extremes. */}
+    </Moment>
+  );
+}
+
 /* ---------------- Rating Identity ---------------- */
 
 /** One plain sentence on what your baseline says about you. */
@@ -1490,45 +1539,131 @@ function RangeCard() {
 }
 
 /**
- * How You Rate (the original "How You Rate Salah" chart, 17 Nov): your ratings in one-point bands with the most common
- * band marked, plus how many ratings and the median. It sits under Your Rating Range: the range says where you usually
- * land, this shows the whole shape. Same player filter; `?how=Salah` opens on a player.
+ * How You Rate (Michel's idea, 24 Nov): the exact scores you reach for most, not rating bands, so it no longer repeats
+ * Your Rating Range. Baseline = your normal level vs the fans, Range = how wide you go, How You Rate = your habits.
+ * Warren: show each score's share, keep it to the top three, and don't conclude from a handful of ratings, so a score
+ * needs HOW_MIN.habit uses and a player needs HOW_MIN.player of your ratings. `?how=Salah` opens on a player;
+ * `&full=1` shows Salah with a full-season sample (30 ratings), as he'd look later in the season.
  */
 function HowYouRate() {
   const { playerFilter, setPlayerFilter } = usePrototype();
   const linked = useReviewValue("how");
+  const full = useReviewValue("full") === "1";
   const value = playerFilter.jhow ?? (linked && eligible.some((x) => x.short === linked) ? linked : "all");
   const { shown, loading } = useSwap(value);
   const p = eligible.find((x) => x.short === shown);
-  const counts = p ? bandCounts(playerSeason(p.short).map((x) => x.v)) : ALL_BANDS;
-  const total = counts.reduce((a, b) => a + b, 0);
-  const max = Math.max(...counts);
-  const top = counts.indexOf(max);
+  const demo = Boolean(p && full && p.short === "Salah");
+  const values = p ? (demo ? SALAH_FULL_DEMO : playerSeason(p.short).map((x) => x.v)) : null;
+  const h = scoreHabits(values ? countScores(values) : ALL_SCORES);
+  const ready = !p || h.total >= HOW_MIN.player;
+  const lead = h.top[0];
+  const an = (s: number) => (Math.floor(s) === 8 ? "an" : "a");
+  const nine = `${h.nineUpPct < 10 ? "Only " : ""}${h.nineUpPct}% of your ratings${p ? ` for ${p.short}` : ""} are 9 or higher`;
+  // Michel (24 Nov): keep the 9-or-higher line, drop the extra sentence. The count stays, as the sample size (Warren).
+  const nineTakeaway = <Takeaway title={nine}>That&apos;s <b className="num">{h.nineUp}</b> of your <b className="num">{h.total}</b> ratings{p ? ` for him` : ""}.</Takeaway>;
   return (
-    <Moment id="howrate" accent="green" question="What do your ratings usually look like?" title={p ? `How You Rate ${p.short}` : "How You Rate"}
-      context={p ? `${p.name} · your ${total} ratings · ${SEASON}` : `All your ${total} player ratings · ${SEASON}`}
+    <Moment id="howrate" accent="green" question="Which scores do you reach for most?" title={p ? `How You Rate ${p.short}` : "How You Rate"}
+      context={p ? `${p.name} · your ${h.total} ratings · ${demo ? "later-season sample" : SEASON}` : `All your ${h.total} player ratings · ${SEASON}`}
       filter={<PlayerFilter label="Player" options={playerOptions(eligible)} value={value} onChange={(id) => setPlayerFilter("jhow", id)} />}
-      note={<>Your ratings in one-point bands. Median = the middle rating: half your ratings sit above it, half below. Players need {MIN_MATCHES}+ of your ratings.</>}>
-      {loading ? <Skeleton rows={4} /> : (
+      note={<>Exact scores, to one decimal. Share = that score out of all your {p ? `ratings for ${p.short}` : "player ratings"}. A player needs {HOW_MIN.player}+ of your ratings, and a score needs {HOW_MIN.habit}+ uses to count as a go-to, so a habit never rests on a couple of matches.</>}>
+      {loading ? <Skeleton rows={4} /> : ready && !lead && values ? (
+        // 12+ ratings but no score used 3 times yet: say so plainly rather than call a one-off a habit (Warren, 24 Nov).
         <div className="swap-in j-stack">
           <div className="answer">
-            <strong className="answer-big">Mostly <span className="num">{RATING_BANDS[top].label}</span></strong>
-            <span className="answer-line"><b className="num">{counts[top]}</b> of your <b className="num">{total}</b> {p ? `ratings for ${p.short}` : "player ratings"} land in that band</span>
+            <strong className="answer-big">No go-to score yet</strong>
+            <span className="answer-line">Your <b className="num">{h.total}</b> ratings for {p?.short} are <b className="num">{h.distinct}</b> different scores. A score shows here once you&apos;ve given it <b className="num">{HOW_MIN.habit}</b> times.</span>
           </div>
-          <div className="j-dist" role="img" aria-label={`Your ratings per band: ${RATING_BANDS.map((b, i) => `${b.label}: ${counts[i]}`).join(", ")}. Most common: ${RATING_BANDS[top].label}.`}>
-            {RATING_BANDS.map((b, i) => (
-              <div key={b.id} className={`j-dist-col${i === top ? " top" : ""}${counts[i] ? "" : " empty"}`}>
-                {i === top && <em className="j-dist-tag">Most common</em>}
-                <b className="num">{counts[i] || "–"}</b>
-                <span className="j-dist-bar" style={{ height: `${Math.max(3, (counts[i] / max) * 100)}%` }} />
-                <small>{b.label}</small>
-              </div>
+          <ul className="j-how-chips" aria-label={`Your ${h.total} ratings for ${p?.short}, lowest to highest`}>
+            {[...values].sort((a, b) => a - b).map((v, i) => <li key={i} className={`num${v >= 9 ? " nine" : ""}`}>{f1(v)}</li>)}
+          </ul>
+          {nineTakeaway}
+        </div>
+      ) : !ready || !lead ? (
+        <div className="swap-in j-stack">
+          <div className="answer">
+            <strong className="answer-big">Not enough yet</strong>
+            <span className="answer-line">{p?.short}&apos;s go-to scores show after <b className="num">{HOW_MIN.player}</b> of your ratings. You&apos;ve rated him <b className="num">{h.total}</b> times.</span>
+          </div>
+          <div className="j-how-wait">
+            <span className="j-how-meter" role="img" aria-label={`${h.total} of ${HOW_MIN.player} ratings`}><i style={{ width: `${Math.min(100, (h.total / HOW_MIN.player) * 100)}%` }} /></span>
+            <span className="j-how-count"><b className="num">{h.total} of {HOW_MIN.player}</b><span>{HOW_MIN.player - h.total} more to go</span></span>
+            <p>With fewer ratings, his most common score could rest on just two matches. Your overall habits are under All.</p>
+          </div>
+        </div>
+      ) : (
+        <div className="swap-in j-stack">
+          <div className="answer">
+            <strong className="answer-big"><span className="num you-num">{f1(lead.score)}</span> is your most common rating{p ? " for him" : ""}</strong>
+            <span className="answer-line">You gave {p ? "him " : ""}{an(lead.score)} <b className="num">{f1(lead.score)}</b> in <b className="num">{lead.n}</b> of your <b className="num">{h.total}</b> {p ? "ratings" : "player ratings"}, <b className="num">{lead.pct}%</b></span>
+          </div>
+          <ol className="j-habits" aria-label="Your three most used scores">
+            {h.top.map((r, i) => (
+              <li key={r.score} className={i === 0 ? "top" : ""}>
+                <span className="j-habit-rank num">{i + 1}</span>
+                <strong className="j-habit-score num">{f1(r.score)}</strong>
+                <span className="j-habit-mid">
+                  <span className="j-habit-n"><b className="num">{r.n}</b> ratings</span>
+                  <span className="j-habit-bar" aria-hidden><i style={{ width: `${(r.n / lead.n) * 100}%` }} /></span>
+                </span>
+                <b className="j-habit-pct num">{r.pct}%</b>
+              </li>
             ))}
+          </ol>
+          {nineTakeaway}
+        </div>
+      )}
+    </Moment>
+  );
+}
+
+/**
+ * Goal Contributions (Michel, 24 Nov, for Rating Identity): how much a goal or assist lifts your rating of a player,
+ * against the fans' lift in the same matches. The filter lists players with GA_MIN+ matches each way.
+ */
+const gaPlayers = eligible.filter((p) => playerGoalEffect(p.short).ok);
+const round1 = (x: number) => Math.round(x * 10) / 10;
+
+function GoalEffect({ matches }: { matches: JournalMatch[] }) {
+  const { playerFilter, setPlayerFilter } = usePrototype();
+  const { compared, live, remaining } = useSettled(matches);
+  const linked = useReviewValue("ga");
+  const value = playerFilter.jga ?? (linked && gaPlayers.some((x) => x.short === linked) ? linked : "all");
+  const { shown, loading } = useSwap(value);
+  const p = gaPlayers.find((x) => x.short === shown);
+  const e = p ? playerGoalEffect(p.short) : null;
+  const w = e?.with ?? GA_ALL.with, wo = e?.without ?? GA_ALL.without;
+  const nW = e ? e.nWith : GA_ALL.nWith, nWo = e ? e.nWithout : GA_ALL.nWithout;
+  const lift = round1(w - wo);
+  // The fans' lift for the same players in exactly the same matches as yours, so the two compare like with like (Warren).
+  const fans = p ? PLAYER_GA_FANS[p.short] : { with: GA_ALL.fansWith, without: GA_ALL.fansWithout };
+  const fansLift = fans ? round1(fans.with - fans.without) : null;
+  const signed = (x: number) => `${x >= 0 ? "+" : "−"}${f1(Math.abs(x))}`;
+  const options = gaPlayers.map((x) => { const g = playerGoalEffect(x.short); return { id: x.short, label: x.name, short: x.short, meta: `${g.nWith} with · ${g.nWithout} without` }; });
+  return (
+    <Moment id="goals" accent="sky" question="How much does a goal or assist change your rating?" title="Goal Contributions"
+      context={p ? `${p.name} · your ${nW + nWo} ratings · ${SEASON}` : `All your ${nW + nWo} player ratings · ${SEASON}`}
+      filter={<PlayerFilter label="Player" options={options} value={value} onChange={(id) => setPlayerFilter("jga", id)} />}
+      note={<>From match data: goals and assists per player in each match. Plain averages of your ratings. Each side needs {GA_MIN}+ ratings, so the filter lists players with {GA_MIN}+ matches each way. Fans = their average for the same players in the same matches.</>}>
+      {loading ? <Skeleton rows={3} /> : (
+        <div className="swap-in j-stack">
+          <div className="answer">
+            <strong className="answer-big"><span className="num you-num">{signed(lift)}</span> for a goal or assist</strong>
+            <span className="answer-line">How much higher you rate {p ? p.short : "a player"} when he scores or assists</span>
           </div>
-          <div className="j-dist-stats">
-            <div><small>Total ratings</small><strong className="num">{total}</strong><span>{p ? "matches" : "player ratings"}</span></div>
-            <div><small>Median rating</small><strong className="num you">{f1(p ? p.you : BASELINE.you)}</strong><span>{p ? "your usual for him" : "your usual"}</span></div>
+          <div className="vs-pair j-pair ga-pair">
+            <div className="you"><small>With a goal or assist</small><strong className="num">{f1(w)}</strong><span className="j-pair-n num">{nW} ratings</span></div>
+            <span className="vs">vs</span>
+            <div className="plain"><small>Without</small><strong className="num">{f1(wo)}</strong><span className="j-pair-n num">{nWo} ratings</span></div>
           </div>
+          {/* Michel (24 Nov): no takeaway block; the fan comparison sits underneath, small. */}
+          {fansLift !== null && (
+            <p className="ga-fans" aria-label={`Lift for a goal or assist: you ${signed(lift)}, fans ${signed(fansLift)}, in the same matches`}>
+              <span>You <b className="num you">{signed(lift)}</b></span>
+              <span>Fans <b className="num j-fan">{signed(fansLift)}</b></span>
+              <small>{p ? `${p.short}, same ${nW + nWo} matches` : "Same players, same matches"}</small>
+            </p>
+          )}
+          {!p && <SettledLine live={live} remaining={remaining} count={compared.length} />}
         </div>
       )}
     </Moment>
@@ -1663,34 +1798,60 @@ const vsRows = eligible.map((p) => {
 const LEAN_WORD = { higher: "Usually higher", lower: "Usually lower", level: "With the fans", mixed: "Mixed" } as const;
 
 /**
- * Above or Below the Fans (the original "Your Ratings v Fans" card, Above/Below Fan Average): per player, how often
- * your rating sat above, level with or below the fans'. One layer deeper than Where You Differ: how consistent the gap is.
- * The overall "you rate below the fans" verdict already lives in Rating Identity (your usual rating), so it isn't repeated.
+ * Above or Below the Fans (the original "Your Ratings v Fans" card, Above/Below Fan Average). Its own card after
+ * Agreement since 24 Nov (Michel): first every rating you can compare, split above / level / below the fans' average,
+ * so you see which way you go when you differ; then the same split per player. Agreement says how often you're level;
+ * this card says which side you fall on the rest of the time.
  */
 function AboveBelowFans({ matches }: { matches: JournalMatch[] }) {
   const { compared, live, remaining } = useSettled(matches);
   const rows = [...vsRows].sort((a, b) => b.oneSided - a.oneSided);
-  const lead = rows[0];
-  const leadDir = lead.below >= lead.above ? "below" : "above";
+  const { above, level, below } = ABOVE_BELOW;
+  const n = above + level + below;
+  const pct = (x: number) => Math.round((x / n) * 100);
+  const down = below >= above;
+  const parts = [["up", "Above", above], ["level", "Level", level], ["down", "Below", below]] as const;
   return (
-    <Moment id="abovebelow" accent="coral" question="Are you usually above or below the fans on a player?" title="Above or Below the Fans"
-      context={`Every match you and ${FAN_MIN_RATINGS}+ fans rated him · ${SEASON}`}
-      note={<>Above / below = more than {ALIGNED_WITHIN} from the fans&apos; average for him in that match; level = within {ALIGNED_WITHIN}. A match counts when {FAN_MIN_RATINGS}+ fans rated him. Players need {MIN_MATCHES}+ of your ratings.</>}>
+    <Moment id="abovebelow" accent="coral" question="When you and the fans differ, which way do you go?" title="Above or Below the Fans"
+      context={`${n} ratings you can compare with the fans · ${SEASON}`}
+      note={<>Above / below = more than {ALIGNED_WITHIN} from the fans&apos; average for that player in that match; level = within {ALIGNED_WITHIN}, the same as Agreement. A rating counts when {FAN_MIN_RATINGS}+ fans rated him. The player list needs {MIN_MATCHES}+ of your ratings.</>}>
       <div className="answer">
-        <strong className="answer-big">Usually {leadDir} the fans on {lead.p.short}</strong>
-        <span className="answer-line"><b className="num">{leadDir === "below" ? lead.below : lead.above} of {lead.n}</b> of his matches</span>
+        <strong className="answer-big"><span className="num">{pct(down ? below : above)}%</span> {down ? "below" : "above"} the fans</strong>
+        <span className="answer-line">of your ratings, against <b className="num">{pct(down ? above : below)}%</b> {down ? "above" : "below"}. The other <b className="num">{pct(level)}%</b> were level with them.</span>
       </div>
+      <div className="ab-split" role="img" aria-label={`Above the fans ${pct(above)}%, level ${pct(level)}%, below ${pct(below)}%, of ${n} ratings`}>
+        <span className="ab-split-bar" aria-hidden>{parts.map(([k, , v]) => <i key={k} className={k} style={{ flexGrow: v }} />)}</span>
+        <ul className="ab-split-key">
+          {parts.map(([k, word, v]) => (
+            <li key={k} className={k === (down ? "down" : "up") ? `${k} lead` : k}>
+              <small><i className={k} />{word}</small>
+              <b className="num">{pct(v)}%</b>
+              <span className="num">{v} ratings</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <Takeaway title={down ? "When you differ, it's usually downwards" : "When you differ, it's usually upwards"}>
+        <b className="num">{down ? below : above} of {above + below}</b> times you weren&apos;t level with the fans, you were {down ? "below" : "above"} them.
+      </Takeaway>
+      <p className="ab-by-head"><b>By player</b><span>How often you were above, level or below the fans on each one</span></p>
       <p className="ab-key"><span><i className="up" />Above the fans</span><span><i className="level" />Level</span><span><i className="down" />Below</span></p>
       <ul className="ab-list">
         {rows.map((r) => (
           <li key={r.p.short} aria-label={`${r.p.short}: above the fans in ${r.above}, level in ${r.level}, below in ${r.below} of ${r.n} matches. ${LEAN_WORD[r.lean as keyof typeof LEAN_WORD]}`}>
             <Kit no={r.p.no} size={28} keeper={r.p.pos === "GK"} />
             <div className="ab-mid">
-              <span className="ab-name">{r.p.short}<small className="num">{r.above} · {r.level} · {r.below}</small></span>
+              <span className="ab-name">{r.p.short}</span>
               <span className="ab-bar" aria-hidden>
                 <i className="up" style={{ flexGrow: r.above }} />
                 <i className="level" style={{ flexGrow: r.level }} />
                 <i className="down" style={{ flexGrow: r.below }} />
+              </span>
+              {/* Michel (24 Nov): each count sits under its own part of the bar, not off to the side of the name. */}
+              <span className="ab-counts num" aria-hidden>
+                <i className="up" style={{ flexGrow: r.above }}>{r.above || ""}</i>
+                <i className="level" style={{ flexGrow: r.level }}>{r.level || ""}</i>
+                <i className="down" style={{ flexGrow: r.below }}>{r.below || ""}</i>
               </span>
             </div>
             <span className={`ab-lean ${r.lean}`}>{LEAN_WORD[r.lean as keyof typeof LEAN_WORD]}</span>
@@ -2544,6 +2705,8 @@ export function JournalTab({ tab }: { tab: JournalTabId }) {
     motm: (
       <>
         <MyMotmPicks matches={matches} />
+        {/* 24 Nov (Michel): how high your MOTM's rating goes, right under who you pick. */}
+        <MotmRange matches={matches} />
         <SwipeSet id="calls" title="Your big calls" sub="Swipe through your boldest MOTM moments" cards={[
           { key: "boldest", node: <MotmBoldest matches={matches} /> },
           { key: "split", node: <MotmSplit matches={matches} /> },
@@ -2565,13 +2728,16 @@ export function JournalTab({ tab }: { tab: JournalTabId }) {
         )}
       </>
     ),
-    identity: <><Baseline matches={matches} /><RangeCard /><HowYouRate /></>,
+    // 24 Nov (Michel + Warren): Baseline = your normal level vs the fans, Range = how wide you go, How You Rate = the
+    // exact scores you reach for, Goal Contributions = how much a goal or assist moves you.
+    identity: <><Baseline matches={matches} /><RangeCard /><HowYouRate /><GoalEffect matches={matches} /></>,
     "vs-fans": (
       <>
         <Agreement matches={matches} />
-        <SwipeSet id="players-vs" title="Players: you vs the fans" sub="Who you differ on, how often, how strongly, and where you agree" cards={[
+        {/* Its own card since 24 Nov (Michel): which way you go when you're not level with the fans. */}
+        <AboveBelowFans matches={matches} />
+        <SwipeSet id="players-vs" title="Players: you vs the fans" sub="Who you differ on, how strongly, and where you agree" cards={[
           { key: "differ", node: <WhereYouDiffer matches={matches} /> },
-          { key: "abovebelow", node: <AboveBelowFans matches={matches} /> },
           { key: "strong", node: <StrongDisagree matches={matches} /> },
           { key: "agreemost", node: <AgreeMost matches={matches} /> },
         ]} />

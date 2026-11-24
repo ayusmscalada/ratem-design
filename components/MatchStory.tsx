@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ALIGNED_WITHIN, MANAGER_USUAL_MIN, MY_POSITIONS, STORY_EXTRA, avg, managerUsualBefore, fanSplitFor, lineupFor, rareMoments, runPairDemo, storyExtras, type JournalMatch, type LineupRating, type RareRecord, type RunChip, type StoryRun } from "@/lib/journal";
+import { ALIGNED_WITHIN, MANAGER_USUAL_MIN, MY_POSITIONS, STORY_EXTRA, TOP3_STANDOUT, avg, managerUsualBefore, fanSplitFor, lineupFor, rareMoments, runPairDemo, storyExtras, type JournalMatch, type LineupRating, type RareRecord, type RunChip, type StoryRun } from "@/lib/journal";
 import { fanMatchFor, motmTieDemo, motmVotesFor, voteLeaders } from "@/lib/fanMatch";
-import { Crown, PosIcon } from "./Insights";
+import { PosIcon } from "./Insights";
 import { ManagerScene } from "./ManagerScene";
 import { MotmScene } from "./MotmScene";
 import { VsScene } from "./VsScene";
 import { PeakScene } from "./PeakScene";
+import { StandoutScene } from "./StandoutScene";
 import { RopeScene } from "./RopeScene";
 import { PremiumBadge, label, useJournalMatches } from "./Journal";
 import { usePrototype } from "./Provider";
@@ -411,9 +412,12 @@ function buildMoments(m: JournalMatch, lineup: LineupRating[], matches: JournalM
   const after = avg([m, ...older].map((x) => x.you));
 
   const byYou = [...lineup].sort((a, b) => b.you - a.you);
-  const tie = byYou[0].you === byYou[1].you;
-  const podium = [byYou[1], byYou[0], byYou[2]];
-  const rankOf = (p: LineupRating) => 1 + byYou.filter((q) => q.you > p.you).length;
+  // Clear standout only when one player genuinely stood out (Warren + Michel, 24 Nov): your top-rated player at least
+  // TOP3_STANDOUT.gap above your second. A tie or a smaller gap skips the card, so it never needs a tie layout.
+  const topGap = r1(byYou[0].you - byYou[1].you);
+  const standout = topGap >= TOP3_STANDOUT.gap - 1e-9;
+  // The next closest can be shared (e.g. three players on 5.9); the caption then says "joint next closest".
+  const secondShared = byYou[2]?.you === byYou[1].you;
 
   const usualPick = [...lineup].sort((a, b) => Math.abs(b.you - b.usual) - Math.abs(a.you - a.usual))[0];
   const usualGap = r1(usualPick.you - usualPick.usual);
@@ -477,30 +481,20 @@ function buildMoments(m: JournalMatch, lineup: LineupRating[], matches: JournalM
       ),
     },
     {
-      key: "podium", group: "you", tone: "gold",
+      // Clear standout (was Your top 3; Michel + Warren, 24 Nov). The story is the separation, not the ranking: the art
+      // shows one player clear of a muted pack, the headline names the discovery, and the numbers confirm why the card
+      // appeared: your top player, his rating, the gap, and the next closest. Key stays "podium" for existing review links.
+      key: "podium", group: "you", tone: "you",
       body: (
         <>
-          <Eyebrow>Your top 3</Eyebrow>
-          <h2 className="sm-title">{tie ? `${byYou[0].short} & ${byYou[1].short}` : byYou[0].short}</h2>
-          <div className="podium sm-podium" role="list" aria-label="Your three highest-rated players this match">
-            {podium.map((p) => {
-              const rank = rankOf(p);
-              return (
-                <div key={p.short} role="listitem" className={`step r${rank}`} style={{ ["--h" as string]: `${40 + ((p.you - byYou[2].you + 0.5) / (byYou[0].you - byYou[2].you + 0.5)) * 60}%` }}>
-                  <div className="step-kit">
-                    {rank === 1 && <Crown size={30} />}
-                    <Kit no={p.no} size={rank === 1 ? 76 : 58} keeper={p.pos === "GK"} />
-                  </div>
-                  <div className="step-block">
-                    <strong className="num">{f1(p.you)}</strong>
-                    <span className="step-name">{p.short}</span>
-                    <span className="medal">{tie && rank === 1 ? "=1" : rank}</span>
-                  </div>
-                </div>
-              );
-            })}
+          <Eyebrow>Clear standout</Eyebrow>
+          <StandoutScene gap={topGap} />
+          <h2 className="sm-title">{byYou[0].short} stood above the rest today</h2>
+          <div className="sm-duo even sm-clear" aria-label={`${byYou[0].short} ${f1(byYou[0].you)}, ${f1(topGap)} clear of ${byYou[1].short} on ${f1(byYou[1].you)}`}>
+            <div className="you"><small>{byYou[0].short}</small><strong className="num">{f1(byYou[0].you)}</strong><small className="sm-duo-n">your top rating</small></div>
+            <Delta value={topGap} suffix=" clear" className="big" />
+            <div><small>{byYou[1].short}</small><strong className="num">{f1(byYou[1].you)}</strong><small className="sm-duo-n">{secondShared ? "joint next closest" : "next closest"}</small></div>
           </div>
-          <p className="sm-line">{tie ? "Level at the top of your ratings." : <><b className="num">{f1(byYou[0].you - byYou[1].you)}</b> clear of {byYou[1].short}{byYou[2].you === byYou[1].you && ` and ${byYou[2].short}`}</>}</p>
         </>
       ),
     },
@@ -707,7 +701,8 @@ function buildMoments(m: JournalMatch, lineup: LineupRating[], matches: JournalM
       ),
     }]);
   }
-  const all = core.flatMap((c) => [c, ...(slots.get(c.key) ?? [])]);
+  // Clear standout drops out without a standout player; anything slotted after it (Season high) keeps its place.
+  const all = core.flatMap((c) => [...(c.key === "podium" && !standout ? [] : [c]), ...(slots.get(c.key) ?? [])]);
   // Rare moment (after launch): its own gold card after Vs Fans, just before the end. Up to three records share it.
   if (rare.length) all.splice(all.length - 1, 0, ...rare.map((r, k): StoryMoment => ({ key: `rare-${r.kind}`, card: "rare", group: "rare", tone: "record", body: <RareCard r={r} i={k} n={rare.length} /> })));
   return all;
@@ -734,17 +729,22 @@ export function MatchStory({ id, reveal, start = 0, startKey }: { id: string; re
   const rare = useMemo(() => (edges.rare && m ? rareMoments(matches).shown.get(m.id) ?? [] : []), [edges.rare, m, matches]);
   const moments = useMemo(() => (m ? buildMoments(m, lineupFor(m), matches, reveal, live, premium, fanView, edges.premium, rare, edges.motmTie, edges.runPair) : []), [m, matches, reveal, live, premium, fanView, edges.premium, rare, edges.motmTie, edges.runPair]);
   const [i, setI] = useState(Math.max(0, start));
-  // ?m=rare (or ?m=rare-gap for one record): jump to the rare moment once it exists (the review toggle can switch on after the first render).
+  // ?m=<key> opens on that moment: "fans" = the first Vs Fans card, "rare" (or "rare-gap") = the rare moment, otherwise any
+  // moment key. Review toggles switch on after the first render and can move the moment, so the story follows the key
+  // until the viewer moves on.
   const rareStart = start < 0
     ? startKey === "fans" ? moments.findIndex((x) => x.group === "fans")
-      : startKey?.startsWith("run") ? moments.findIndex((x) => x.key === startKey)
-      : Math.max(moments.findIndex((x) => x.key === startKey), moments.findIndex((x) => x.group === "rare"))
+      : startKey?.startsWith("rare") ? Math.max(moments.findIndex((x) => x.key === startKey), moments.findIndex((x) => x.group === "rare"))
+      : moments.findIndex((x) => x.key === startKey)
     : -1;
-  const jumped = useRef(false);
+  const jumpedTo = useRef<number | null>(null);
   useEffect(() => {
-    if (rareStart < 0 || jumped.current) return;
-    jumped.current = true;
-    setI(rareStart);
+    if (rareStart < 0) return;
+    setI((cur) => {
+      if (jumpedTo.current !== null && cur !== jumpedTo.current) return cur;
+      jumpedTo.current = rareStart;
+      return rareStart;
+    });
   }, [rareStart]);
   // Vs Fans chapter (Michel, 19 Nov): stepping from Your Patterns into Vs Fans shows a short "Now: you vs the fans"
   // moment over the first Vs Fans card. It isn't a card (no progress segment, no extra tap), and a tap skips it.

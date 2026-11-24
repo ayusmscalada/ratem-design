@@ -9,6 +9,7 @@ import {
 } from "@/lib/data";
 import { usePrototype } from "./Provider";
 import { Delta, Img, Kit, Moment, Photo, PlayerFilter, TeamLogo, useSwap } from "./ui";
+import { BallIcon, TieIcon } from "./MgrIcons";
 
 /* ---------- helpers ---------- */
 
@@ -407,15 +408,37 @@ function TeamByResult() {
 
 /* ---------- Manager ---------- */
 
+/** The gap between two scores, set into the seam between them: coral when the first is lower, yellow when higher. */
+function GapBadge({ value }: { value: number }) {
+  const r = Math.round(value * 10) / 10;
+  const tone = r > 0 ? "up" : r < 0 ? "down" : "flat";
+  return (
+    <span className={`h2h-gap ${tone}`} aria-hidden="true">
+      <b className="num">{r > 0 ? `+${r.toFixed(1)}` : r < 0 ? `−${Math.abs(r).toFixed(1)}` : "0.0"}</b>
+      <small>{r === 0 ? "level" : "gap"}</small>
+    </span>
+  );
+}
+
 function ManagerVsTeam() {
   const diff = MANAGER_SEASON - TEAM_SEASON;
   return (
     <Moment id="mvt" accent="blue" question="Do fans rate the manager above or below the players?" title="Manager vs Team" context={`Fan ratings · same ${RATED_FIXTURES} fixtures · ${SEASON}`}
       note="Team = average of all fan player ratings. Both figures use the same fixtures.">
-      <div className="vs-pair">
-        <div><small>Manager</small><strong className="num">{MANAGER_SEASON.toFixed(1)}</strong></div>
-        <span className="vs">vs</span>
-        <div><small>Team</small><strong className="num">{TEAM_SEASON.toFixed(1)}</strong></div>
+      {/* 24 Nov (mobile dev's note): the gap is the point of this card, so it's the round badge set into the seam between the
+          two scores, and Manager / Team each get an icon medallion (tie, ball). */}
+      <div className="h2h" role="group" aria-label={`Manager ${MANAGER_SEASON.toFixed(1)}, team ${TEAM_SEASON.toFixed(1)}: the manager is ${Math.abs(diff).toFixed(1)} ${diff < 0 ? "below" : "above"} the team`}>
+        <div className="h2h-side">
+          <span className="h2h-icon tie"><TieIcon /></span>
+          <small>Manager</small>
+          <strong className="num">{MANAGER_SEASON.toFixed(1)}</strong>
+        </div>
+        <div className="h2h-side">
+          <span className="h2h-icon ball"><BallIcon /></span>
+          <small>Team</small>
+          <strong className="num">{TEAM_SEASON.toFixed(1)}</strong>
+        </div>
+        <GapBadge value={diff} />
       </div>
       <p className="answer-line center">Fans rate the manager <b className="num">{Math.abs(diff).toFixed(1)}</b> {diff < 0 ? "below" : "above"} the team</p>
     </Moment>
@@ -517,14 +540,17 @@ export function Insights({ tab }: { tab: TabId }) {
 
   return (
     <div className="insights">
-      <header className="insights-bar">
+      {/* 24 Nov (mobile dev's note): the club leads the header (crest + name), with the season and update line and the timer
+          underneath; "Insights" moves up next to the back button as the screen's label. */}
+      <header className="insights-bar hub-bar">
         <Photo className="ib-photo" src="/photos/pitch-aerial.jpg" priority />
         <Link href="/club-hub" scroll={false} aria-label="Back to Club Hub" className="ib-back"><Img src="back.svg" w={15.5} h={11.5} /></Link>
+        <span className="ib-page"><svg viewBox="9 13 22 14" width="16" height="10" aria-hidden><path d="M11.4 26 10 24.6l7.4-7.45 4 4 5.2-5.15H24v-2h6v6h-2v-2.6L21.4 24l-4-4-6 6Z" fill="currentColor" /></svg>Insights</span>
         <div className="ib-title">
-          <span className="ib-crest"><Img src="logo-sturm.png" size={30} /></span>
+          <span className="ib-crest"><Img src="logo-sturm.png" size={50} /></span>
           <div>
-            <h1>Insights</h1>
-            <p>{CLUB} · {SEASON} · {archived ? "Season ended · final" : `${UPDATED.label}, ${UPDATED.date}`}</p>
+            <h1 aria-label={`${CLUB} insights`}>{CLUB}</h1>
+            <p>{SEASON} · {archived ? "Season ended · final" : `${UPDATED.label}, ${UPDATED.date}`}</p>
             {/* 23 Nov: the strip under the header is gone; one small pill holds the countdown (every card updates together). */}
             {nextHub && <p className="next-pill" title="Club Hub insights update when the open match's rating window closes"><Img src="stopwatch.svg" size={12} />Next update in <b className="num">{nextHub}</b></p>}
           </div>

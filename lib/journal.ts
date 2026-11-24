@@ -498,6 +498,12 @@ export const STORY_EXTRA = { resultGap: 0.5, resultMin: 3, highMin: 4, run: 3, m
  * No record wording ("biggest ever"): records belong to Rare moments.
  */
 export const TEAM_SHIFT = { shift: 0.5, minMatches: 5, minFans: 100 };
+/**
+ * Clear standout, was Your top 3 (Warren + Michel, 24 Nov): the story card only appears when one player genuinely stood out, i.e. your
+ * top-rated player is at least `gap` above your second. A tie or a smaller gap skips the card. Its headline names the
+ * discovery ("Salah stood above the rest today"); the art shows separation, not a podium (StandoutScene).
+ */
+export const TOP3_STANDOUT = { gap: 1.0 };
 
 const teamOf = (m: JournalMatch) => avg(lineupFor(m).map((p) => p.you));
 const n1 = (x: number) => Number(x.toFixed(1));
@@ -658,6 +664,130 @@ export const ALL_BANDS = [9, 21, 50, 42, 16, 5];
 
 export function bandCounts(values: number[]) {
   return RATING_BANDS.map((b) => values.filter((v) => v >= b.lo - 1e-9 && v < b.hi - 1e-9).length);
+}
+
+/* ---------- 24 Nov thread (Michel + Warren): each Rating Identity card gets its own job ---------- */
+
+/**
+ * How You Rate = the exact scores you reach for most (Michel, 24 Nov), so it no longer repeats Your Rating Range.
+ * Warren: show each score's share, keep it to the top three, and never conclude from a handful of ratings. So a score
+ * needs `habit` uses to count, and a player view needs `player` of your ratings of him.
+ * 24 Nov (later): `player` down from 20 to 12 (Michel: 10–15, so fans don't wait a whole season; Warren: fine if the card
+ * shows the sample size and doesn't over-conclude). At 12–15 exact scores rarely repeat, so a player can be ready
+ * with no go-to score yet: the card then says so instead of inventing a habit.
+ */
+export const HOW_MIN = { player: 12, habit: 3 };
+/**
+ * Every player rating you gave this season, exact score → how many times (sample). It agrees with the rest of the
+ * sample: BASELINE.ratings in all, the same one-point bands as ALL_BANDS, median 6.8, middle half 6.2–7.6,
+ * lowest 3.5 and highest 9.5 (RANGE_ALL).
+ */
+export const ALL_SCORES: Record<string, number> = {
+  "3.5": 1, "4.0": 1, "4.2": 1, "4.5": 2, "4.6": 1, "4.8": 2, "4.9": 1,
+  "5.0": 4, "5.2": 1, "5.4": 2, "5.5": 4, "5.6": 2, "5.7": 1, "5.8": 4, "5.9": 3,
+  "6.0": 3, "6.1": 2, "6.2": 5, "6.3": 4, "6.4": 5, "6.5": 12, "6.6": 4, "6.7": 3, "6.8": 10, "6.9": 2,
+  "7.0": 15, "7.1": 2, "7.2": 3, "7.3": 2, "7.4": 2, "7.5": 3, "7.6": 4, "7.7": 4, "7.8": 4, "7.9": 3,
+  "8.0": 4, "8.1": 2, "8.2": 2, "8.3": 1, "8.4": 2, "8.5": 2, "8.6": 1, "8.9": 2,
+  "9.0": 2, "9.1": 1, "9.2": 1, "9.5": 1,
+};
+/**
+ * Review only (`?how=Salah&full=1`): Salah later in the season (30 of your ratings), when some scores repeat. In the
+ * 13-match sample his 13 ratings are 13 different scores, so no go-to score yet. His 13 real ratings plus 17 more.
+ */
+export const SALAH_FULL_DEMO = [
+  8.9, 7.6, 8.2, 7.4, 8.6, 9.5, 8.3, 9.2, 7.8, 8.4, 6.5, 9.1, 9.0,
+  8.4, 8.4, 8.4, 8.4, 9.0, 9.0, 9.0, 8.6, 8.6, 8.6, 8.2, 7.8, 8.0, 8.0, 8.8, 7.6, 9.2,
+];
+export const countScores = (values: number[]) =>
+  values.reduce<Record<string, number>>((acc, v) => { const k = v.toFixed(1); acc[k] = (acc[k] ?? 0) + 1; return acc; }, {});
+
+export type ScoreHabit = { score: number; n: number; pct: number };
+/** Top three exact scores (ties: the higher score first), plus the share of 9s and how many different scores you use. */
+export function scoreHabits(counts: Record<string, number>) {
+  const rows = Object.entries(counts).map(([s, n]) => ({ score: Number(s), n }));
+  const total = rows.reduce((a, r) => a + r.n, 0);
+  const pct = (n: number) => Math.round((n / Math.max(1, total)) * 100);
+  const top: ScoreHabit[] = rows.filter((r) => r.n >= HOW_MIN.habit).sort((a, b) => b.n - a.n || b.score - a.score).slice(0, 3).map((r) => ({ ...r, pct: pct(r.n) }));
+  const nineUp = rows.filter((r) => r.score >= 9).reduce((a, r) => a + r.n, 0);
+  return { total, top, distinct: rows.length, nineUp, nineUpPct: pct(nineUp), topShare: pct(top.reduce((a, r) => a + r.n, 0)) };
+}
+
+/**
+ * Goal contributions (Michel, 24 Nov, for Rating Identity): your average player rating in matches where he scored or
+ * assisted vs matches where he didn't. Plain means. Each side needs GA_MIN ratings. Fans = their average for the
+ * same players in the same matches (sample).
+ */
+export const GA_MIN = 3;
+export const GA_ALL = { with: 8.1, nWith: 30, without: 6.6, nWithout: 113, fansWith: 7.8, fansWithout: 6.8 };
+type GaMark = "g" | "a" | "ga" | "-" | null;
+/**
+ * Per player, per match (SEASON_IDS order): g = goal, a = assist, ga = both, "-" = neither, null = didn't play.
+ * Agrees with the scores and with each MOTM's myMotmGA (e.g. Inter 3–3: Salah both, Alexander-Arnold and Mac Allister
+ * assists).
+ */
+const PLAYER_GA_RAW: Record<string, GaMark[]> = {
+  //                  INT   BHA  NEW  ARS  CHE  MCI   BMG  SAL  @MCI LASK BET  AUS  WAC
+  Salah:             ["ga", "-", "-", "-", "g", "ga", "g", "g", "-", "g", "-", "g", "g"],
+  "Van Dijk":        ["-", "-", "-", "-", "-", "-", "-", "g", "-", "-", "-", "a", "-"],
+  "Mac Allister":    ["a", "-", "a", "-", "-", "-", "-", "a", "-", "-", "a", "-", null],
+  "Núñez":           ["-", "-", "g", "-", "-", "g", null, "g", null, "-", "-", "g", "-"],
+  "Alexander-Arnold": ["a", "-", "-", "-", "a", "-", "-", "-", "-", "a", "-", null, "-"],
+  Alisson:           ["-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-"],
+};
+/**
+ * The fans' average for each player in exactly the matches behind your two averages (sample), so both lifts compare
+ * like with like (Warren, 24 Nov). Around each player's fan usual in MY_PLAYERS, and on the same side of you as
+ * PLAYER_VS_FANS (above on Salah, below on Núñez and Alexander-Arnold).
+ */
+export const PLAYER_GA_FANS: Record<string, { with: number; without: number }> = {
+  Salah: { with: 8.4, without: 7.6 },
+  "Mac Allister": { with: 8.0, without: 7.6 },
+  "Núñez": { with: 7.5, without: 6.6 },
+  "Alexander-Arnold": { with: 7.1, without: 6.2 },
+};
+
+/** One player: your average with a goal or assist vs without, and whether both sides have GA_MIN ratings. */
+export function playerGoalEffect(short: string) {
+  const marks = PLAYER_GA_RAW[short] ?? [];
+  const vals = PLAYER_SEASON_RAW[short] ?? [];
+  const withV: number[] = [], withoutV: number[] = [];
+  SEASON_IDS.forEach((_, i) => {
+    const v = vals[i];
+    if (v == null || marks[i] == null) return;
+    (marks[i] === "-" ? withoutV : withV).push(v);
+  });
+  return {
+    nWith: withV.length, nWithout: withoutV.length,
+    with: withV.length ? round1(avg(withV)) : null, without: withoutV.length ? round1(avg(withoutV)) : null,
+    ok: withV.length >= GA_MIN && withoutV.length >= GA_MIN,
+  };
+}
+
+/**
+ * Above or Below the Fans, overall (Michel, 24 Nov): every rating you can compare with the fans (AGREEMENT.seasonN),
+ * split into above the fans' average, level (within ALIGNED_WITHIN, the same 58% as Agreement) and below.
+ */
+export const ABOVE_BELOW = { above: 22, level: 79, below: 35 };
+
+/**
+ * Your MOTM Rating Range (Michel, 24 Nov): the rating you gave your Man of the Match in each match, as a range.
+ * Usual = the middle half. Also: whether your lowest MOTM ratings all came in defeats, and your MOTM's average in wins.
+ */
+export function motmRange(matches: JournalMatch[]) {
+  const rows = matches.flatMap((m) => { const v = motmRatingOf(m); return v === undefined ? [] : [{ m, v }]; });
+  if (rows.length < MIN_MATCHES) return null;
+  const s = [...rows].sort((a, b) => a.v - b.v);
+  const at = (p: number) => s[Math.round((s.length - 1) * p)].v;
+  const losses = rows.filter((r) => r.m.result === "L").length;
+  const k = Math.min(3, losses);
+  const wins = rows.filter((r) => r.m.result === "W");
+  return {
+    n: rows.length,
+    low: s[0], high: s[s.length - 1], usualLow: at(0.25), usualHigh: at(0.75),
+    lowest: s.slice(0, k),
+    lowestAllLosses: k >= 2 && s.slice(0, k).every((r) => r.m.result === "L"),
+    winsAvg: wins.length ? round1(avg(wins.map((r) => r.v))) : null,
+  };
 }
 
 /** Your average rating for a player after a win, a draw and a loss. */

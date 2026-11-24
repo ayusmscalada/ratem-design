@@ -1900,24 +1900,75 @@ button.step:disabled { cursor: default; }
 .rating-list .j-head + .rating-row { border-top: 0; padding-top: 6px; }
 
 /* ---------- 17 Nov: the last of TechAhead's original cards ---------- */
-/* How You Rate (original "How You Rate Salah"): one-point bands, most common marked */
-.j-dist { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; align-items: end; height: 168px; padding: 0 2px; }
-.j-dist-col { position: relative; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; align-items: end; height: 100%; gap: 4px; }
-.j-dist-col > b { font-size: 13px; color: var(--text-secondary); }
-.j-dist-bar { width: 100%; max-width: 40px; border-radius: 8px 8px 3px 3px; background: rgba(166,244,197,.22); align-self: end; }
-.j-dist-col.top .j-dist-bar { background: var(--you); }
-.j-dist-col.top > b { color: var(--you-text); font-size: 15px; }
-.j-dist-col.empty .j-dist-bar { background: rgba(255,255,255,.12); }
-.j-dist-col.empty > b { color: var(--text-meta); }
-.j-dist-col small { font-size: 10.5px; font-weight: 600; color: var(--text-meta); white-space: nowrap; }
-.j-dist-col.top small { color: var(--you-text); }
-.j-dist-tag { position: absolute; top: -2px; left: 50%; transform: translate(-50%, -100%); white-space: nowrap; font-style: normal; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px; padding: 2px 8px; border-radius: 6px; background: var(--you); color: #04291b; }
-.j-dist { margin-top: 18px; }
-.j-dist-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.j-dist-stats > div { display: grid; gap: 2px; padding: 12px 14px; border-radius: 14px; background: rgba(0,0,0,.25); }
-.j-dist-stats small { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text-meta); }
-.j-dist-stats strong { font-size: 26px; line-height: 1.05; font-weight: 800; }
-.j-dist-stats span { font-size: 12px; color: var(--text-secondary); }
+/* How You Rate (24 Nov, Michel + Warren): the exact scores you reach for, top three with counts and shares. */
+.answer-big .you-num { color: var(--you-text); }
+.j-habits { list-style: none; display: grid; gap: 8px; }
+.j-habits li { display: grid; grid-template-columns: 16px 62px 1fr auto; align-items: center; gap: 12px; padding: 10px 14px 10px 12px; border-radius: 16px; background: rgba(0,0,0,.25); }
+.j-habits li.top { background: rgba(3,200,108,.1); border: 1.5px solid var(--you-line); padding: 8.5px 12.5px 8.5px 10.5px; }
+.j-habit-rank { font-size: 12px; font-weight: 800; color: var(--text-meta); text-align: center; }
+.j-habit-score { font-family: var(--display); font-size: 36px; line-height: 1; font-weight: 800; color: #fff; }
+.j-habits li.top .j-habit-score { color: var(--you-text); }
+.j-habit-mid { display: grid; gap: 6px; min-width: 0; }
+.j-habit-n { font-size: 12.5px; color: var(--text-secondary); }
+.j-habit-n b { color: #fff; }
+.j-habit-bar { display: block; height: 8px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; }
+.j-habit-bar i { display: block; height: 100%; border-radius: inherit; background: rgba(166,244,197,.45); }
+.j-habits li.top .j-habit-bar i { background: linear-gradient(90deg, #0f9a62, var(--you)); }
+.j-habit-pct { min-width: 44px; text-align: right; font-size: 20px; font-weight: 800; color: #fff; }
+.j-how-wait { display: grid; gap: 10px; padding: 14px 16px; border-radius: 16px; background: rgba(0,0,0,.25); }
+.j-how-meter { display: block; height: 10px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; }
+.j-how-meter i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #0f9a62, var(--you)); }
+.j-how-count { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; color: var(--text-meta); }
+.j-how-count b { font-size: 15px; color: #fff; }
+.j-how-wait p { font-size: 13px; line-height: 18px; color: var(--text-secondary); }
+/* A player with 12+ ratings but no score used 3 times yet: every score, lowest to highest, 9+ marked (24 Nov). */
+.j-how-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.j-how-chips li { padding: 6px 10px; border-radius: 10px; background: rgba(0,0,0,.25); font-size: 15px; line-height: 1.2; font-weight: 800; color: #fff; }
+.j-how-chips li.nine { background: rgba(3,200,108,.12); box-shadow: inset 0 0 0 1.5px var(--you-line); color: var(--you-text); }
+
+/* Goal Contributions (24 Nov): with a goal or assist vs without, the second box neutral (it isn't the fans). */
+.j-pair > div.plain { border: 1.5px solid rgba(255,255,255,.22); }
+.ga-pair small { text-align: center; }
+.j-pair-n { font-size: 11.5px; color: var(--text-meta); }
+.j-takeaway b.j-fan { color: var(--fan-text); }
+/* The fan comparison, small, under the two averages (Michel, 24 Nov): your lift and the fans' in the same matches. */
+.ga-fans { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 16px; font-size: 13px; color: var(--text-secondary); }
+.ga-fans b { font-size: 15px; font-weight: 800; }
+.ga-fans b.you { color: var(--you-text); }
+.ga-fans b.j-fan { color: var(--fan-text); }
+.ga-fans small { flex-basis: 100%; text-align: center; font-size: 11.5px; color: var(--text-meta); }
+
+/* Your MOTM Rating Range (24 Nov): the Rating Range scale, plus a dashed marker for your usual player rating. */
+.j-motm-range .rs-track .j-mark { position: absolute; top: -7px; bottom: -7px; width: 0; border-left: 2px dashed rgba(255,255,255,.75); }
+.j-mark-key { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--text-meta); }
+.j-mark-key i { width: 0; height: 14px; border-left: 2px dashed rgba(255,255,255,.75); }
+.j-mark-key b { color: #fff; }
+.range-ends.j-ext-stack { grid-template-columns: 1fr; }
+
+/* Above or Below the Fans (24 Nov): every comparable rating split three ways, then by player. */
+.ab-split { display: grid; gap: 10px; }
+.ab-split-bar { display: flex; gap: 3px; height: 14px; border-radius: 99px; overflow: hidden; }
+.ab-split-bar i { display: block; min-width: 6px; }
+.ab-split-bar i.up, .ab-split-key i.up { background: var(--status-positive); }
+.ab-split-bar i.level, .ab-split-key i.level { background: #c9d3f2; }
+.ab-split-bar i.down, .ab-split-key i.down { background: var(--status-negative); }
+.ab-split-key { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ab-split-key li { display: grid; gap: 3px; padding: 10px 12px; border-radius: 12px; background: rgba(0,0,0,.25); border: 1.5px solid transparent; }
+.ab-split-key li.down.lead { border-color: rgba(255,138,128,.55); }
+.ab-split-key li.up.lead { border-color: var(--you-line); }
+.ab-split-key small { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; color: var(--text-secondary); }
+.ab-split-key small i { width: 9px; height: 9px; border-radius: 50%; }
+.ab-split-key b { font-size: 24px; line-height: 1.05; font-weight: 800; color: #fff; }
+.ab-split-key span { font-size: 11.5px; color: var(--text-meta); }
+.ab-by-head { display: grid; gap: 2px; margin-top: 6px; }
+.ab-by-head b { font-size: 11px; font-weight: 800; letter-spacing: .7px; text-transform: uppercase; color: var(--text-secondary); }
+.ab-by-head span { font-size: 12px; color: var(--text-meta); }
+/* Each player's counts under their own part of the bar (Michel, 24 Nov), same widths as the bar segments. */
+.ab-counts { display: flex; gap: 2px; margin-top: -2px; font-size: 11px; line-height: 1; font-weight: 700; }
+.ab-counts i { flex-basis: 0; min-width: 0; text-align: center; font-style: normal; }
+.ab-counts i.up { color: var(--status-positive); }
+.ab-counts i.level { color: #c9d3f2; }
+.ab-counts i.down { color: var(--status-negative); }
 
 /* When You Strongly Disagreed: two counts, then every case */
 .j-strong-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -2056,3 +2107,53 @@ button.step:disabled { cursor: default; }
 @keyframes sh-pop { from { opacity: 0; transform: scale(.3); } }
 @keyframes sh-rise { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .sm-scene *, .sm-vs .vs-lab { animation: none !important; } }
+
+/* Clear standout, story card 2 (Michel + Warren, 24 Nov): one player clear of a muted pack, a marker across the gap.
+   The leader pulls away as the card opens and the marker stretches out from the pack. Numbers underneath confirm it. */
+.sm-standout-scene { position: relative; }
+.sm-standout-scene .cs-lab { position: absolute; transform: translate(-50%, -50%); padding: 4px 10px; border-radius: 99px; background: rgba(2,10,31,.72); box-shadow: inset 0 0 0 1px var(--you-line); color: var(--you-text); font-size: 12.5px; line-height: 1; font-weight: 700; white-space: nowrap; animation: mt-on .4s ease-out .6s both; }
+.sm-standout-scene .cs-lab b { font-weight: 800; }
+.sm-scene .cs-glow, .sm-scene .cs-beam { animation: mt-on .6s ease-out .05s both; }
+.sm-scene .cs-lead { animation: cs-break .7s cubic-bezier(.2,.8,.2,1) .05s both; }
+.sm-scene .cs-pack { animation: cs-chase .7s ease-out .05s both; }
+.sm-scene .cs-streaks { animation: mt-on .5s ease-out .25s both; }
+.sm-scene .cs-gap { transform-box: fill-box; transform-origin: 100% 50%; animation: cs-gap .45s ease-out .35s both; }
+@keyframes cs-break { from { opacity: 0; transform: translateX(16px); } }
+@keyframes cs-chase { from { opacity: 0; transform: translateX(5px); } }
+@keyframes cs-gap { from { opacity: 0; transform: scaleX(0); } }
+.sm-clear small:first-child { font-size: 13px; font-weight: 700; color: #fff; }
+.sm-clear > div.you small:first-child { color: var(--you-text); }
+@media (prefers-reduced-motion: reduce) { .sm-standout-scene .cs-lab { animation: none !important; } }
+
+/* 24 Nov, Club Hub Insights header (mobile dev's note): the club leads. "Insights" is a small frosted label next to the
+   back button; a bigger crest with a soft light behind it and the club name are the heading; the season/update line and
+   the timer sit underneath. */
+.insights-bar.hub-bar { min-height: 180px; }
+.ib-page { position: absolute; top: 17px; left: 64px; height: 34px; display: inline-flex; align-items: center; gap: 7px; padding: 0 13px 0 11px; border-radius: 99px; background: rgba(0,0,0,.35); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); backdrop-filter: blur(6px); font-size: 13.5px; font-weight: 700; letter-spacing: .2px; color: #fff; }
+.ib-page svg { color: var(--fan-text); }
+.hub-bar .ib-title { align-self: stretch; gap: 16px; }
+.hub-bar .ib-crest { position: relative; width: 72px; height: 72px; background: radial-gradient(circle at 50% 40%, rgba(255,255,255,.2), rgba(255,255,255,.06) 70%); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.4), 0 0 0 5px rgba(255,255,255,.05), 0 0 34px rgba(255,255,255,.16); }
+.hub-bar .ib-title h1 { font-size: 38px; text-shadow: 0 2px 14px rgba(0,0,0,.35); }
+.hub-bar .ib-title p { font-size: 12px; }
+
+/* 24 Nov, Manager vs Team head to head: two joined score panels, an icon medallion on each, and the gap as a round badge
+   set into the seam, so the difference is the first thing you see. Club Hub has no green: lower = coral, higher = yellow. */
+.h2h { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.h2h-side { display: grid; justify-items: center; align-content: start; gap: 7px; padding: 16px 10px 18px; border-radius: 20px; background: rgba(0,0,0,.28); }
+.h2h-side:first-child { padding-right: 48px; background: linear-gradient(155deg, color-mix(in srgb, var(--a) 26%, transparent), rgba(0,0,0,.22) 62%); box-shadow: inset 0 0 0 1.5px var(--a); }
+.h2h-side:nth-child(2) { padding-left: 48px; }
+.h2h-icon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; }
+.h2h-icon .h2h-glyph, .h2h-icon svg { display: block; }
+.h2h-icon.tie { background: radial-gradient(circle at 35% 30%, #5b8fff, #1d3fb8); box-shadow: inset 0 0 0 1px rgba(255,255,255,.24), 0 4px 14px rgba(61,123,255,.45); }
+.h2h-icon.ball { background: radial-gradient(circle at 35% 30%, #3a4677, #121a3d); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2), 0 4px 14px rgba(0,0,0,.35); }
+.h2h-side small { font-size: 11px; line-height: 1; font-weight: 700; letter-spacing: .9px; text-transform: uppercase; color: var(--text-secondary); }
+.h2h-side strong { font-size: 60px; line-height: .9; font-weight: 800; }
+.h2h-gap { position: absolute; left: 50%; top: 50%; width: 80px; height: 80px; margin: -40px 0 0 -40px; border-radius: 50%; display: grid; place-content: center; justify-items: center; gap: 4px; animation: h2h-pop .45s cubic-bezier(.2,1.5,.4,1) .15s both; }
+.h2h-gap b { font-family: var(--display); font-size: 28px; line-height: .85; font-weight: 800; letter-spacing: .2px; }
+.h2h-gap small { font-size: 9px; line-height: 1; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; opacity: .7; }
+.h2h-gap.down { background: radial-gradient(circle at 38% 28%, #ffc8c2, #ff8a80 50%, #d0493e); color: #2b0906; box-shadow: 0 0 0 6px #07164d, 0 0 0 7.5px rgba(255,138,128,.55), 0 0 36px rgba(255,138,128,.5); }
+.h2h-gap.up { background: radial-gradient(circle at 38% 28%, #fff3c2, #ffd84d 50%, #d4a400); color: #2a1e00; box-shadow: 0 0 0 6px #07164d, 0 0 0 7.5px rgba(255,216,77,.55), 0 0 36px rgba(255,216,77,.45); }
+.h2h-gap.flat { background: radial-gradient(circle at 38% 28%, #ffffff, #c9d3f2 55%, #8d9ac4); color: #0b1323; box-shadow: 0 0 0 6px #07164d, 0 0 0 7.5px rgba(201,211,242,.5), 0 0 30px rgba(201,211,242,.3); }
+@keyframes h2h-pop { from { opacity: 0; transform: scale(.55); } }
+@media (prefers-reduced-motion: reduce) { .h2h-gap { animation: none; } }
+@media (max-width: 360px) { .h2h-side strong { font-size: 50px; } .h2h-side:first-child { padding-right: 42px; } .h2h-side:nth-child(2) { padding-left: 42px; } .h2h-gap { width: 70px; height: 70px; margin: -35px 0 0 -35px; } .h2h-gap b { font-size: 24px; } }

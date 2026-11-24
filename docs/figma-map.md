@@ -23,7 +23,7 @@ Node IDs change when a frame is recaptured and replaced, so find frames by name 
 | 07 · QA, handoff & open questions | `22:13614` | Board `33:14181` (open questions `33:14259`) |
 | 08 · My Journal (mobile 390) | `151:14334` | My Journal screens, see below |
 | 09 · My Journal · Premium (later) | `358:14334` | Premium previews and backlog |
-| 10 · Fan Match Insights (mobile 390) | `398:14334` | Fans' story of a finished match |
+| 10 · Post-match insights (mobile 390) | `398:14334` | Everything after a match in one flow with lines: ways in, your match story, the fans' view, the fans' story (23 Nov; was Fan Match Insights) |
 
 ### 05 · Screens (Club Hub)
 
@@ -36,6 +36,8 @@ Node IDs change when a frame is recaptured and replaced, so find frames by name 
 | Insights · Players | `30:13850` |
 | Insights · Matches | `30:13973` |
 | Insights · Manager | `30:14063` |
+
+24 Nov (mobile dev's notes, redone the same afternoon): the five Insights headers lead with the club. "Insights" is a frosted pill with the trend icon next to the back button (pills `1078:15528`, `1078:15531`, `1078:15534`, `1078:15537`, `1078:15540`, inside the "Top bar · back + Insights" rows `1076:15528`–`1076:15536`); the crest is 72 with a 50 logo and a soft light, the heading "Sturm Graz" is 38, and headers are 180 tall like the prototype. Manager vs Team (`30:14088`): the score row is now "Head to head · Manager vs Team" `1080:15528`, two joined 162x151 panels (Manager `1080:15529` outlined, Team `1080:15530`) with tie and ball icon medallions, and the round gap badge `1080:15553` (−0.7, coral) set into the seam.
 
 23 Nov: Club Hub section tabs are one pill with icons (`936:13558`), and the page is a navy-to-blue gradient instead of black. The five Insights frames got the same: "Tabs (sticky) · pill" holds a 358 pill that clips a sideways-scrolling Track (trophy, face, shirt, ball, clipboard icons), with each frame's Track shifted so its open tab sits centred, as the prototype scrolls it. My Journal keeps its own green tabs.
 
@@ -63,21 +65,9 @@ Card spec notes: MOTM Profile `344:14349`, You vs Fans `344:14351`, Manager & Te
 
 Player by player (16 Nov): every captured comparison (`377`, `378`, `380`, `386`, `454`, `462`, `461`, `463`) now opens with a "Picks · You vs Fans" table (MOTM, Lowest, Highest; e.g. `624:14663` in the line-up view) and marks each side's MOTM by swapping that pill's star for a trophy (green you, yellow fans), with a "MOTM key" item in the key.
 
-Post-match story row (y 4776)
+Post-match story: moved to section 10 · Post-match insights on 23 Nov (see below).
 
-| Moment | ID |
-|---|---|
-| 01 Rating reveal | `176:781` |
-| 02 Top 3 | `177:781` |
-| 03 Vs your usual | `163:781` |
-| 04 By position | `178:781` |
-| 05 Manager | `167:781` (floodlit manager scene `777:15531`, 18 Nov) |
-| 06 MOTM vs fans | `419:781` (fans' leader row `419:827` picked out; MOTM trophy scene `803:15531`, 18 Nov) |
-| 07 Agreement | `166:781` (you-vs-fans scene `812:15531` under the eyebrow since 19 Nov, Michel's mock) |
-| 08 Biggest difference | `168:781` (tug-of-war scene `897:15538` with a RATEM kit instance on the rope, 20 Nov) |
-| 09 End | `418:781` (moved into slot 9, x 3906, 19 Nov). Window-closed version with the fans' view link: `421:781` in section 10 (vs Inter, 11 / 11) |
-
-19 Nov: the old card 09 Team rating left the main story (it only repeated the match card). Every story frame's counter and progress bar now match the prototype (9 core cards; extras and rare frames one fewer). The old frame `170:781` became "Not your usual with the fans" in the row below.
+23 Nov: after the move, section 08 was closed up (three empty bands removed, now 19118 tall), so the row y values below are from before.
 
 States row (y 6030)
 
@@ -85,7 +75,6 @@ States row (y 6030)
 |---|---|
 | Home · New fan (2 rated) | `386:781` |
 | Insights · New fan (2 rated) | `401:781` |
-| Story · Not rated yet | `173:781` |
 | MOTM Profile · Just rated (Live) | `455:798` |
 | Rating Identity · Just rated (Live) | `458:798` |
 | You vs Fans · Just rated (Live) | `359:781` |
@@ -122,76 +111,65 @@ The rest of the original cards, 14 Nov (y 16730). Built natively in Figma (RATEM
 
 Also on 14 Nov: Home or Away was added to the "Your big calls" set in MOTM Profile `459:798`, MOTM Live `455:798` (Live numbers) and the every-swipe-card mockup `465:798`. The "More on the manager" set was appended to Manager & Team `471:798` (set `543:14561`) and Manager & Team Live `470:798` (set `543:15129`).
 
-Post-match story · only when it happens (y 17770). Each frame uses a match where it triggers.
+Only-when-it-happens story cards, the two-runs family and the rare moment cards: moved to section 10 on 23 Nov.
 
-| Moment | Match | ID |
-|---|---|---|
-| After a win (after 01) | @ Brighton (was vs Man City until 20 Nov) | `546:14351` |
-| Season high (after 02) | vs Man City | `546:14417` (player silhouette scene `878:15531`, 20 Nov) |
-| On a run (after 03) | vs Chelsea | `546:14504` |
-| On a run · two at once (23 Nov, Warren: one card family, not double-sided; row at y 18740; prototype `?runs=2&m=run`) | vs Chelsea (demo pairing) | 1 of 3 Summary `960:15532`, 2 of 3 Up `960:15629`, 3 of 3 Down `960:15726` |
-| Same weakest link (after 07) | vs Salzburg | `548:14351` |
-| Against the fans, again (after 08) | vs Salzburg | `548:14443` |
-| The manager vs the fans (after 08 since 19 Nov) | vs Man City | `548:14558` |
-| Not your usual with the fans (after 08, 19 Nov; replaces card 09 Team rating; only on a 0.5+ shift from your usual team gap, 5+ earlier matches, 100+ fan ratings) | @ Brighton | `170:781` (x 3906) |
-| Last vs the same opponent (after 03, 17 Nov) | vs Man City | `727:14951` |
-| A steady rating day (card 03 variant, 17 Nov) | @ LASK | `728:14969` |
-| MOTM vote · tie at the top (card 06 variant, 18 Nov; prototype `?motmtie=1`; scene `803:15596`) | @ Rapid Wien | `795:15531` |
-| Vs Fans chapter (not a card, between 05 and 06, 19 Nov; 1.8s over the first Vs Fans card, tap skips) | @ Rapid Wien | `856:13555` (x 4376) |
-
-17 Nov: "Last vs" ranks above After a win, so in vs Man City it takes that slot (2 extras per group). After a win still shows @ Brighton, and Season high there is now 3 / 13.
-
-Rare moments · after launch (y 19960 since 23 Nov, was 18760, 16 Nov thread with Michel and Warren). It is its own section, not part of Your Patterns, and it is not for launch. In the prototype it sits behind the review toggle "Rare moments (after launch)", or `?rare=1`.
-
-Updated the same evening after Michel's note:
-- Up to 3 records in one match share one gold card, which you swipe through, strongest first.
-- The "one in every 5 matches" rule is gone.
-- A record has to beat the old one by 0.2 or more (3 points for MOTM share). A smaller gain only updates the shelf.
-- Match rating and manager records were added, for nine types in all.
-
-Section 08 is now 21145 tall.
-
-| Frame | ID |
-|---|---|
-| Story · Rare moment · Biggest gap ever (@ Rapid Wien) | `663:14663` |
-| Story · Rare moment · vs Man City · 1 of 3 Highest match rating | `677:14951` |
-| Story · Rare moment · vs Man City · 2 of 3 Highest player rating | `663:14821` |
-| Story · Rare moment · vs Man City · 3 of 3 Highest manager rating | `677:15025` |
-| Story · Rare moment · Boldest MOTM call ever (@ Betis) | `663:14952` |
-| Home · Your records (shelf on the 390 screen) | `664:14735` |
-| Your records · every tile (y 20040) | `664:14914` |
-| Rare moments · rules board (y 21240 since 23 Nov) | `678:15399` |
+Your records (after launch) stays here: Home · Your records shelf `664:14735`, Your records · every tile `664:14914`.
 
 The last of TechAhead's original Journal cards (17 Nov, y 20504; section 08 is now 21700 tall). Built natively (RATEM variables and kit).
 
 | Frame | Lives in | ID |
 |---|---|---|
-| Card · How You Rate Salah (distribution chart) | Rating Identity, under Your Rating Range | `733:14969` |
 | Card · Results and Salah | Players, after Player Pattern | `734:14969` |
 | Card · Results and Your Players (All, default) | Players, after Player Pattern | `734:15047` |
-| Card · When You Strongly Disagreed | You vs Fans, card 3 of 4 in "Players: you vs the fans" | `735:15070` |
+| Card · When You Strongly Disagreed | You vs Fans, card 2 of 3 in "Players: you vs the fans" | `735:15070` |
 
-The screens show them too: How You Rate (All) in Rating Identity `456:798`, Results and Your Players in Player Patterns `360:781`, and Strongly Disagreed as card 3 of 4 in You vs Fans `361:781`, its Live state `359:781` and the every-swipe-card mockup `363:781`.
+The old banded How You Rate Salah (`733:14969`) was deleted on 24 Nov and the row closed up; How You Rate is now in the 24 Nov row below. The screens show these cards too: Results and Your Players in Player Patterns `360:781`, and Strongly Disagreed as card 2 of 3 in You vs Fans `361:781`, its Live state `359:781` and the every-swipe-card mockup `363:781`.
+
+Client's new cards (24 Nov thread, y 19940; section 08 is now 21222 tall). Everything from the mockups row down moved 800 lower so the taller screens fit.
+
+| Frame | Lives in | ID |
+|---|---|---|
+| Card · How You Rate · exact scores (replaces the bands) | Rating Identity, card 3 | `1041:15528` |
+| Card · How You Rate Salah · later in the season (sample, 30 ratings) | same, player filter | `1041:15621` |
+| Card · How You Rate Salah · no go-to score yet (13 ratings, all different; second round) | same, player filter | `1059:13555` |
+| Card · How You Rate Núñez · not enough yet (11 of 12; was Salah 13 of 20) | same, player filter | `1041:15710` |
+| Card · Goal Contributions (new) | Rating Identity, card 4 | `1042:15581` |
+| Card · Your MOTM Rating Range (new) | MOTM Profile, under Your MOTM Picks | `1044:15528` |
+| Card · Above or Below the Fans · own card | You vs Fans, after Agreement (left the swipe set) | `1045:15528` |
+
+Screens updated to match: Rating Identity `456:798` (new How You Rate + Goal Contributions), MOTM Profile `459:798` and its Live `455:798` (MOTM Rating Range), You vs Fans `361:781` and its Live `359:781` (Above or Below after Agreement; set is 1 / 3), every-swipe-card mockup `363:781` (Above or Below removed). Spec notes `344:14349` and `344:14351` moved under the taller screens and rewritten. Rating Identity Live `458:798` never had How You Rate, so it wasn't changed. Labels `1045:16538`–`1045:16551`.
+
+Second round (24 Nov, same thread; Warren: one headline, one visual, extra detail optional): How You Rate takeaway is just the 9-or-higher line plus "That's 5 of your 143 ratings", the answer line carries the sample size, a player needs 12 ratings (new frame `1059:13555` + labels `1059:13635`/`1059:13636`; the row from Núñez on moved one column right). MOTM Rating Range lost its takeaway (the defeats reading is Premium) in `1044:15528`, `459:798`, `455:798`. Goal Contributions lost its takeaway and got a small "You +1.5 · Fans +1.0 · same players, same matches" line (`1058:13809` in the card, `1058:13814` in `456:798`). Above or Below: each player's counts sit under their part of the bar (frames "Counts", in `1045:15528`, `361:781`, `359:781`); `361:781` grew 102, so spec notes `344:14350`/`344:14351` moved down 102.
 
 390 frames (17 Nov): the last 15 frames at 370 are now 390, flat like `379:781`: `338:781`, `457:798`, `469:798`, `541:14455`, `541:14543`, `541:14629`, `550:14522`, `550:14595`, `550:14897`, `563:14686`, `563:14784`, `563:14969`, `563:15153`, `563:15262`, `564:14660`.
 
 ### 09 · My Journal · Premium (later)
 
-Fan DNA preview `239:781`, Fan DNA sheet `241:781`, Story end note `420:781`, Unsung Hero card `358:14341`, Premium backlog `358:14391`.
+Fan DNA preview `239:781`, Fan DNA sheet `241:781`, (Story end note `420:781` moved to section 10, 23 Nov), Unsung Hero card `358:14341`, Premium backlog `358:14391`.
 
 Fan archetypes (Michel's "RATEM Fan Archetypes" doc, 14 Nov, y 4830): fan identity card from V1.5 `558:14591`, Fan DNA sheet with archetypes `559:14589`, archetype reference board `558:14624`. The older Fan DNA preview `239:781` and sheet `241:781` are labelled "V1, before archetypes".
 
-Premium cards · designed (later), 14 Nov: MOTM in Wins and Losses `550:14522`, MOTM Independence `550:14595`, Player Percentiles `550:14897`, Story · Among all fans `550:14900`. 17 Nov: Story · Advanced Fan Split `729:14969` (casual fans vs season-ticket holders; needs season-ticket data).
+Premium cards · designed (later), 14 Nov: MOTM in Wins and Losses `550:14522`, MOTM Independence `550:14595`, Player Percentiles `550:14897`. The two story cards (Among all fans `550:14900`, Advanced Fan Split `729:14969`) moved to section 10 on 23 Nov.
 
 Player relationships on Michel's "Player Relationship Logic" (14 Nov, y 3990, sample full season of 30 matches): Unsung Hero `563:14686`, Mr Consistent `563:14784`, Highs & Lows `563:14969`, Scapegoat `563:15153`, Moments Player `563:15262` (replaces Rarely Dominant). Row "Player relationships · Michel's logic" (y 1970): "More types unlock as you rate" on the real 13 matches `564:14660`, rules board `564:14661`. The earlier versions (`552:*`, `358:14341`) were removed.
 
-### 10 · Fan Match Insights
+### 10 · Post-match insights (23 Nov, was Fan Match Insights)
 
-Not rated: Club Hub match card entry `406:781`, 01 Fans' match rating `399:781`, 02 MOTM vote `402:781`, 03 Highest and lowest `400:781`, 04 Most divisive `405:781`, 05 Widest ranges `403:781`, 06 End · not rated `414:781`, 06b End · nothing open to rate `415:781`.
+One flow for everything after a match, read left to right, with lines between the cards: solid = always, dotted = instead of, dashed = only when it happens (green Your Patterns, gold Vs Fans · final only, purple Premium, orange Rare), blue = way in. Coloured bands group Your Patterns, Vs Fans, End, the fans' view and the fans' story. The link under each phone opens the same card in the prototype; story links take `?m=<key>` since 23 Nov (`?m=high`, `?m=weakest`, `?m=end`…), checked on all 44 links. Header `978:15590`, legend `978:15606`, groups "Flow · lines" `977:15619`, "Flow · line labels" `977:15620`, "Flow · group bands" `977:15621`, "Prototype links". Section 10000 × 10800.
 
-If you rated: Club Hub match card · Your match insights `422:781` (You vs Fans picks table `616:14681`, 16 Nov), Journal story end · fans' view link `421:781`, Rated 01 Highest and lowest `423:781`, Rated 02 Most divisive `425:781`, Rated 03 Widest ranges `426:781`, Rated 04 End `424:781`.
+Ways in (x 120): Not rated yet `173:781` (rate → the reveal), Just rated ring + hint `896:13697`, Watched `896:13710`, Window closed · final Vs Fans ready `896:13801` (opens on 06), My Journal rated matches `896:13977`, older way in · rated card `422:781` (picks table `616:14681`). In the fans' story lane: Not rated ring `896:13892`, older not-rated card `406:781`.
 
-Match story ring (20 Nov, row at y 2700): the opponent's crest opens the match story. Just rated (live card, ring + one-time hint) `896:13697`, watched (quiet ring) `896:13710`, window closed · final Vs Fans ready `896:13801`, not rated · fans' story `896:13892`, My Journal rated matches in the three states `896:13977`. The "insights" rows and the Journal "Insights" button are removed in these frames; the older frames still have them until the sweep Michel asked for after the redesign.
+If you rated · core row (y 2240, columns 600 apart from x 1000): 01 Rating reveal `176:781`, 02 Clear standout `177:781` (scene `1070:15528`), 03 Vs your usual `163:781`, 04 By position `178:781`, 05 Manager `167:781` (scene `777:15531`), 06 MOTM vs fans `419:781` (scene `803:15531`), 07 Agreement `166:781` (scene `812:15531`), 08 Biggest difference `168:781` (scene `897:15538`), 09 End (window open) `418:781`.
+
+02 Clear standout (was Top 3) is "only when it happens" since 24 Nov: your top player 1.0+ clear of your second (no ties), headline "Salah stood above the rest today" (`1059:15610`). Later on 24 Nov the podium was replaced by the breakaway scene `1070:15528` (lit leader, muted pack, gap marker; the label `1071:15528` is real text) and the numbers row `1071:15530` (top player, rating, gap, next closest); the card is now green. Its lines `977:15537`/`977:15538` are green dashed with the label `1061:15528`. Story frames from matches that now skip it got one segment fewer and a counter one lower: `421:781`, `420:781`, `728:14969`, `546:14351`, `170:781`, `546:14504`, `960:15532`, `960:15629`, `960:15726`, `663:14952`.
+
+Above the core row (y 1040, "instead of"): A steady rating day `728:14969` (03), Vs Fans chapter `856:13555` (overlay on 06, not a card), MOTM tie `795:15531` (06; it was loose on the page outside any section), End · window closed `421:781`, then the fans' view (rated) 1/4 `423:781`, 2/4 `425:781`, 3/4 `426:781`, 4/4 `424:781`.
+
+Below the core row (rows 1180 apart from y 3440, "only when it happens"): after 01 After a win `546:14351`; after 02 Season high `546:14417` (scene `878:15531`); after 03 Last vs `727:14951`, On a run `546:14504`, two runs at once 1/3 `960:15532` · 2/3 `960:15629` · 3/3 `960:15726`; after 07 Same weakest link `548:14351`; after 08 Not your usual with the fans `170:781`, The manager vs the fans `548:14558`, Against the fans again `548:14443`, Premium Among all fans `550:14900`, Premium Advanced Fan Split `729:14969`; Rare moment (after launch) Biggest gap ever `663:14663`, vs Man City 1/3 `677:14951` · 2/3 `663:14821` · 3/3 `677:15025`, Boldest MOTM call `663:14952`, rules board `678:15399`; End with the Premium note `420:781`. Notes: Your Patterns extras `978:15575`, Vs Fans extras `978:15580`, Premium `978:15584`, Rare `978:15587`.
+
+If you didn't rate · the fans' story (y 9640): 01 Fans' match rating `399:781`, 02 MOTM vote `402:781`, 03 Highest and lowest `400:781`, 04 Most divisive `405:781`, 05 Widest ranges `403:781`, 06 End · not rated `414:781`, 06b End · nothing open to rate `415:781`.
+
+Removed 23 Nov: an exact duplicate of the two-runs row (`965:*`, frames and labels stacked on the originals) and the old row headings (their notes are now in the note boxes).
 
 ## Phase 2 (`0:1`), TechAhead originals
 
