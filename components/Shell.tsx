@@ -2,173 +2,224 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { usePrototype } from "./Provider";
 import { Img, NavGlyph } from "./ui";
-import { TABS } from "@/lib/data";
+import { HUB_TAB_ICON, JOURNAL_TAB_ICON } from "./TabIcons";
+import { TABS, type EdgeStates } from "@/lib/data";
 import { JOURNAL_TABS } from "@/lib/journal";
+
+/* ---------- review panel (outside the app) ----------
+   25 Nov: a card as tall as the phone. The head (brand, title, "Now viewing" with previous / next) stays put and only
+   the body scrolls: every screen with its icon, colour-coded by section, then the prototype states as segmented
+   switches in collapsible groups, each change marked, with one reset. */
+
+type Tone = "t-hub" | "t-you" | "t-fan";
+type Screen = { href: string; match?: string; label: string; meta?: string; sub: string; icon: ReactNode };
+type Section = { id: string; title: string; tone: Tone; screens: Screen[] };
+
+const ICON = {
+  hub: <path d="M4 10.4 12 4l8 6.4V20h-5.4v-5.6H9.4V20H4z" />,
+  journal: <path d="M4 5.6c2.6-1 5.4-.9 8 .6 2.6-1.5 5.4-1.6 8-.6V19c-2.6-1-5.4-.9-8 .6-2.6-1.5-5.4-1.6-8-.6zM12 6.2v13.4" />,
+  story: <><rect x="6" y="3.5" width="12" height="17" rx="2.6" /><path d="M10.6 9.4v5.2l4.2-2.6z" /></>,
+  reveal: <path d="m12 3.6 2.6 5.2 5.7.8-4.1 4 1 5.7-5.2-2.7-5.1 2.7 1-5.7-4.2-4 5.7-.8z" />,
+  drill: <path d="M5 6h14M5 12h8M5 18h5M15.5 14.5 19 18l-3.5 3.5M19 18h-6" />,
+  whistle: <><path d="M9 9h11.5v3.2H14A5.5 5.5 0 1 1 9 9z" /><path d="M9 14.5h.01M5.4 5.2l1.4 2" /></>,
+};
+
+const SECTIONS: Section[] = [
+  {
+    id: "hub", title: "Club Hub", tone: "t-hub",
+    screens: [
+      { href: "/club-hub", match: "/club-hub", label: "Hub", sub: "What the fanbase thinks of the club this season.", icon: ICON.hub },
+      ...TABS.map((t) => ({ href: `/club-hub/insights/${t.id}`, match: `/club-hub/insights/${t.id}`, label: t.label, sub: t.question, icon: HUB_TAB_ICON[t.id] })),
+    ],
+  },
+  {
+    id: "journal", title: "My Journal", tone: "t-you",
+    screens: [
+      { href: "/my-journal", match: "/my-journal", label: "Journal home", sub: "Your own ratings, your season and your match stories.", icon: ICON.journal },
+      ...JOURNAL_TABS.map((t) => ({ href: `/my-journal/${t.id}`, match: `/my-journal/${t.id}`, label: t.label, sub: t.question, icon: JOURNAL_TAB_ICON[t.id] })),
+      { href: "/my-journal/match/rated", match: "/my-journal/match/rated", label: "Match insights", meta: "vs Inter", sub: "Your story after rating a match, card by card.", icon: ICON.story },
+      { href: "/my-journal/match/open?reveal=1", match: "/my-journal/match/open", label: "Rate → reveal", meta: "@ Rapid Wien", sub: "Rate the open match, then watch your story reveal.", icon: ICON.reveal },
+      // Same path as Manager & Team (only the query differs), so it never shows as the current screen.
+      { href: "/my-journal/manager?result=W", label: "Drill-down", meta: "Wins → matches", sub: "From a season figure to the matches behind it.", icon: ICON.drill },
+    ],
+  },
+  {
+    id: "fans", title: "Fan match insights", tone: "t-fan",
+    screens: [
+      { href: "/club-hub/match/gladbach", match: "/club-hub/match/gladbach", label: "Finished match", meta: "@ Gladbach", sub: "The fanbase's story of a match after full time.", icon: ICON.whistle },
+    ],
+  },
+];
+const ALL = SECTIONS.flatMap((s) => s.screens.map((screen) => ({ screen, section: s })));
+
+type Opt = { v: string; short: string; hint?: string };
+type Setting = { id: string; label: string; opts: Opt[]; get: (e: EdgeStates) => string; set: (v: string) => Partial<EdgeStates> };
+type Group = { id: string; title: string; items: Setting[] };
+const onOff = (e: boolean) => (e ? "on" : "off");
+
+// The first option of every setting is the default the prototype opens with.
+const GROUPS: Group[] = [
+  {
+    id: "journal", title: "My Journal",
+    items: [
+      { id: "journal", label: "Journal history", opts: [{ v: "full", short: "Full season", hint: "13 matches rated" }, { v: "new", short: "New fan", hint: "2 matches rated" }], get: (e) => e.journal, set: (v) => ({ journal: v as EdgeStates["journal"] }) },
+      { id: "premium", label: "Premium previews", opts: [{ v: "off", short: "Hidden", hint: "Free launch" }, { v: "on", short: "Shown", hint: "How Premium is teased" }], get: (e) => onOff(e.premium), set: (v) => ({ premium: v === "on" }) },
+      { id: "rare", label: "Rare moments", opts: [{ v: "off", short: "Hidden", hint: "Launch (they come later)" }, { v: "on", short: "Shown", hint: "Record card + Your records" }], get: (e) => onOff(e.rare), set: (v) => ({ rare: v === "on" }) },
+    ],
+  },
+  {
+    id: "story", title: "Match stories",
+    items: [
+      { id: "motmTie", label: "Match MOTM vote", opts: [{ v: "lead", short: "Clear leader", hint: "Story card 6" }, { v: "tie", short: "Tie at the top", hint: "Story card 6" }], get: (e) => (e.motmTie ? "tie" : "lead"), set: (v) => ({ motmTie: v === "tie" }) },
+      { id: "runPair", label: "On a run", opts: [{ v: "one", short: "As it happens" }, { v: "pair", short: "Up and down", hint: "Both runs at once (demo)" }], get: (e) => (e.runPair ? "pair" : "one"), set: (v) => ({ runPair: v === "pair" }) },
+    ],
+  },
+  {
+    id: "data", title: "Data states",
+    items: [
+      { id: "history", label: "Match History", opts: [{ v: "ready", short: "Loaded" }, { v: "loading", short: "Loading" }, { v: "error", short: "Failed", hint: "Failed to load" }], get: (e) => e.history, set: (v) => ({ history: v as EdgeStates["history"] }) },
+      { id: "raceTie", label: "Season MOTM Race", opts: [{ v: "lead", short: "Clear leader" }, { v: "tie", short: "Tie at the top" }], get: (e) => (e.raceTie ? "tie" : "lead"), set: (v) => ({ raceTie: v === "tie" }) },
+      { id: "mood", label: "Fanbase Mood", opts: [{ v: "normal", short: "Rated", hint: "Rated fixtures" }, { v: "none", short: "No fixtures", hint: "No fixtures yet" }], get: (e) => e.mood, set: (v) => ({ mood: v as EdgeStates["mood"] }) },
+      { id: "managerGap", label: "Fan Manager Rating", opts: [{ v: "gap", short: "Differ", hint: "Home and away differ" }, { v: "equal", short: "Equal", hint: "Home and away equal" }], get: (e) => e.managerGap, set: (v) => ({ managerGap: v as EdgeStates["managerGap"] }) },
+      { id: "managerTrend", label: "Manager Rating Trend", opts: [{ v: "many", short: "Five", hint: "Five fixtures" }, { v: "one", short: "One", hint: "One fixture" }, { v: "none", short: "None", hint: "No fixtures" }], get: (e) => e.managerTrend, set: (v) => ({ managerTrend: v as EdgeStates["managerTrend"] }) },
+      { id: "draws", label: "Team Rating by Result", opts: [{ v: "yes", short: "Has draws" }, { v: "no", short: "No draws" }], get: (e) => (e.draws ? "yes" : "no"), set: (v) => ({ draws: v === "yes" }) },
+      { id: "partial", label: "Who's Up, Who's Down", opts: [{ v: "ok", short: "Loaded" }, { v: "fail", short: "Partial", hint: "Failed (partial load)" }], get: (e) => (e.partial ? "fail" : "ok"), set: (v) => ({ partial: v === "fail" }) },
+    ],
+  },
+  {
+    id: "account", title: "Account & season",
+    items: [
+      { id: "account", label: "Viewer", opts: [{ v: "in", short: "Signed in" }, { v: "out", short: "Signed out" }, { v: "restricted", short: "Restricted" }], get: (e) => e.account, set: (v) => ({ account: v as EdgeStates["account"] }) },
+      { id: "followResult", label: "Follow request", opts: [{ v: "ok", short: "Succeeds" }, { v: "fail", short: "Fails", hint: "Connection error" }], get: (e) => e.followResult, set: (v) => ({ followResult: v as EdgeStates["followResult"] }) },
+      { id: "season", label: "Season", opts: [{ v: "current", short: "Current" }, { v: "archived", short: "Ended", hint: "Season archived" }], get: (e) => e.season, set: (v) => ({ season: v as EdgeStates["season"] }) },
+      { id: "sample", label: "Sample size", opts: [{ v: "full", short: "Full", hint: "16 rated matches" }, { v: "low", short: "Early", hint: "Early season, 3 matches" }], get: (e) => e.sample, set: (v) => ({ sample: v as EdgeStates["sample"] }) },
+    ],
+  },
+];
+const ALL_SETTINGS = GROUPS.flatMap((g) => g.items);
+const DEFAULTS = ALL_SETTINGS.reduce<Partial<EdgeStates>>((acc, s) => ({ ...acc, ...s.set(s.opts[0].v) }), {});
+const isChanged = (s: Setting, e: EdgeStates) => s.get(e) !== s.opts[0].v;
+
+function Glyph({ children, size = 16 }: { children: ReactNode; size?: number }) {
+  return <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{children}</svg>;
+}
+
+function NowViewing({ pathname }: { pathname: string }) {
+  const i = ALL.findIndex((x) => x.screen.match === pathname);
+  if (i < 0) {
+    const section = SECTIONS.find((s) => s.id === (pathname.startsWith("/my-journal") ? "journal" : "hub"))!;
+    return (
+      <div className={`rv-now ${section.tone}`}>
+        <div className="rv-now-top"><span className="rv-now-sec"><i />{section.title}</span></div>
+        <div className="rv-now-main"><span className="rv-now-ico"><Glyph size={20}>{ICON.drill}</Glyph></span><div><strong>Linked screen</strong><small>{pathname}</small></div></div>
+        <p>Opened from inside the app. Pick any screen below to jump back.</p>
+      </div>
+    );
+  }
+  const { screen, section } = ALL[i];
+  const prev = ALL[(i - 1 + ALL.length) % ALL.length];
+  const next = ALL[(i + 1) % ALL.length];
+  return (
+    <div className={`rv-now ${section.tone}`} aria-live="polite">
+      <div className="rv-now-top">
+        <span className="rv-now-sec"><i />{section.title}</span>
+        <span className="rv-now-count num">{i + 1} / {ALL.length}</span>
+      </div>
+      <div className="rv-now-main">
+        <span className="rv-now-ico"><Glyph size={20}>{screen.icon}</Glyph></span>
+        <div><strong>{screen.label}</strong>{screen.meta && <small>{screen.meta}</small>}</div>
+      </div>
+      <p>{screen.sub}</p>
+      <div className="rv-now-nav">
+        <Link href={prev.screen.href} scroll={false} aria-label={`Previous screen: ${prev.screen.label}`}><span aria-hidden>‹</span><b>{prev.screen.label}</b></Link>
+        <Link href={next.screen.href} scroll={false} aria-label={`Next screen: ${next.screen.label}`}><b>{next.screen.label}</b><span aria-hidden>›</span></Link>
+      </div>
+    </div>
+  );
+}
 
 function ReviewPanel() {
   const { edges, setEdges } = usePrototype();
   const pathname = usePathname();
   const body = useRef<HTMLDivElement>(null);
-  // Keep the current screen's link in view inside the panel's own scroll.
-  // Scrolls only the panel body (scrollIntoView could also move the stage).
+  const [open, setOpen] = useState<Record<string, boolean>>({ journal: true });
+  const changed = ALL_SETTINGS.filter((s) => isChanged(s, edges)).length;
+
+  // Keep the current screen's link in view. Scrolls only the panel body (scrollIntoView could also move the stage).
   useEffect(() => {
     const b = body.current;
     const a = b?.querySelector<HTMLElement>("a.on");
     if (!b || !a) return;
     if (a.offsetTop < b.scrollTop || a.offsetTop + a.offsetHeight > b.scrollTop + b.clientHeight) b.scrollTop = a.offsetTop - b.clientHeight / 3;
   }, [pathname]);
+
   return (
-    <aside className="review">
-      {/* 25 Nov: the panel is a fixed-height card next to the phone; only its body scrolls (it had grown to ~2,100px and pushed the phone half a page down). */}
+    <aside className="review" aria-label="Prototype controls">
       <div className="review-head">
-        <p className="review-eyebrow">RATEM prototype</p>
+        <div className="rv-brand">
+          <span className="rv-mark" aria-hidden>R</span>
+          <span className="review-eyebrow">RATEM prototype</span>
+          <span className="rv-pill" title="Frontend only, using sample data. These controls sit outside the app.">Sample data</span>
+        </div>
         <h1>Club Hub &amp;<br />My Journal</h1>
-        <p className="review-note">Frontend only, using sample data. These controls sit outside the app.</p>
+        <NowViewing pathname={pathname} />
       </div>
       <div className="review-body" ref={body}>
-      <h2>Club Hub</h2>
-      <nav>
-        <Link href="/club-hub" scroll={false} className={pathname === "/club-hub" ? "on" : ""}>Hub</Link>
-        {TABS.map((t) => (
-          <Link key={t.id} href={`/club-hub/insights/${t.id}`} scroll={false} className={pathname === `/club-hub/insights/${t.id}` ? "on" : ""}>{t.label}</Link>
+        {SECTIONS.map((s) => (
+          <section key={s.id} className={`rv-sec ${s.tone}`}>
+            <h2><i aria-hidden />{s.title}<span className="num">{s.screens.length}</span></h2>
+            <nav aria-label={s.title}>
+              {s.screens.map((x) => {
+                const on = x.match === pathname;
+                return (
+                  <Link key={x.href} href={x.href} scroll={false} className={on ? "on" : undefined} aria-current={on ? "page" : undefined}>
+                    <span className="rv-ico"><Glyph>{x.icon}</Glyph></span>
+                    <span className="rv-label">{x.label}{x.meta && <small>{x.meta}</small>}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </section>
         ))}
-      </nav>
-      <h2>My Journal</h2>
-      <nav>
-        <Link href="/my-journal" scroll={false} className={pathname === "/my-journal" ? "on" : ""}>Journal home</Link>
-        {JOURNAL_TABS.map((t) => (
-          <Link key={t.id} href={`/my-journal/${t.id}`} scroll={false} className={pathname === `/my-journal/${t.id}` ? "on" : ""}>{t.label}</Link>
-        ))}
-        <Link href="/my-journal/match/rated" scroll={false} className={pathname === "/my-journal/match/rated" ? "on" : ""}>Match insights (vs Inter)</Link>
-        <Link href="/my-journal/match/open?reveal=1" scroll={false} className={pathname === "/my-journal/match/open" ? "on" : ""}>Rate → reveal (@ Rapid Wien)</Link>
-        <Link href="/my-journal/manager?result=W" scroll={false}>Drill-down: Wins → matches</Link>
-      </nav>
-      <h2>Fan match insights</h2>
-      <nav>
-        <Link href="/club-hub/match/gladbach" scroll={false} className={pathname === "/club-hub/match/gladbach" ? "on" : ""}>Finished match (@ Gladbach)</Link>
-      </nav>
-      <h2>Journal settings</h2>
-      <label>
-        My Journal history
-        <select value={edges.journal} onChange={(e) => setEdges({ journal: e.target.value as "full" | "new" })}>
-          <option value="full">Full season (13 rated)</option>
-          <option value="new">New fan (2 rated)</option>
-        </select>
-      </label>
-      <label>
-        Premium previews
-        <select value={edges.premium ? "on" : "off"} onChange={(e) => setEdges({ premium: e.target.value === "on" })}>
-          <option value="off">Hidden (free launch)</option>
-          <option value="on">Shown (how Premium is teased)</option>
-        </select>
-      </label>
-      <label>
-        Rare moments (after launch)
-        <select value={edges.rare ? "on" : "off"} onChange={(e) => setEdges({ rare: e.target.value === "on" })}>
-          <option value="off">Hidden (launch)</option>
-          <option value="on">Shown (record card + Your records)</option>
-        </select>
-      </label>
-      <h2>Data states</h2>
-      <label>
-        Match History
-        <select value={edges.history} onChange={(e) => setEdges({ history: e.target.value as "ready" | "loading" | "error" })}>
-          <option value="ready">Loaded</option>
-          <option value="loading">Loading</option>
-          <option value="error">Failed to load</option>
-        </select>
-      </label>
-      <label>
-        Season MOTM Race
-        <select value={edges.raceTie ? "tie" : "lead"} onChange={(e) => setEdges({ raceTie: e.target.value === "tie" })}>
-          <option value="lead">Clear leader</option>
-          <option value="tie">Tie at the top</option>
-        </select>
-      </label>
-      <label>
-        Match MOTM vote (story card 6)
-        <select value={edges.motmTie ? "tie" : "lead"} onChange={(e) => setEdges({ motmTie: e.target.value === "tie" })}>
-          <option value="lead">Clear leader</option>
-          <option value="tie">Tie at the top</option>
-        </select>
-      </label>
-      <label>
-        On a run (story)
-        <select value={edges.runPair ? "pair" : "one"} onChange={(e) => setEdges({ runPair: e.target.value === "pair" })}>
-          <option value="one">As it happens</option>
-          <option value="pair">Up and down at once (demo)</option>
-        </select>
-      </label>
-      <label>
-        Fanbase Mood
-        <select value={edges.mood} onChange={(e) => setEdges({ mood: e.target.value as "normal" | "none" })}>
-          <option value="normal">Rated fixtures</option>
-          <option value="none">No fixtures yet</option>
-        </select>
-      </label>
-      <label>
-        Fan Manager Rating
-        <select value={edges.managerGap} onChange={(e) => setEdges({ managerGap: e.target.value as "gap" | "equal" })}>
-          <option value="gap">Home and away differ</option>
-          <option value="equal">Home and away equal</option>
-        </select>
-      </label>
-      <label>
-        Manager Rating Trend
-        <select value={edges.managerTrend} onChange={(e) => setEdges({ managerTrend: e.target.value as "many" | "one" | "none" })}>
-          <option value="many">Five fixtures</option>
-          <option value="one">One fixture</option>
-          <option value="none">No fixtures</option>
-        </select>
-      </label>
-      <h2>Account &amp; season</h2>
-      <label>
-        Viewer
-        <select value={edges.account} onChange={(e) => setEdges({ account: e.target.value as "in" | "out" | "restricted" })}>
-          <option value="in">Signed in</option>
-          <option value="out">Signed out</option>
-          <option value="restricted">Restricted account</option>
-        </select>
-      </label>
-      <label>
-        Follow request
-        <select value={edges.followResult} onChange={(e) => setEdges({ followResult: e.target.value as "ok" | "fail" })}>
-          <option value="ok">Succeeds</option>
-          <option value="fail">Fails (connection)</option>
-        </select>
-      </label>
-      <label>
-        Season
-        <select value={edges.season} onChange={(e) => setEdges({ season: e.target.value as "current" | "archived" })}>
-          <option value="current">Current season</option>
-          <option value="archived">Season ended (archived)</option>
-        </select>
-      </label>
-      <label>
-        Sample size
-        <select value={edges.sample} onChange={(e) => setEdges({ sample: e.target.value as "full" | "low" })}>
-          <option value="full">16 rated matches</option>
-          <option value="low">Early season (3 matches)</option>
-        </select>
-      </label>
-      <label>
-        Who&apos;s Up, Who&apos;s Down
-        <select value={edges.partial ? "fail" : "ok"} onChange={(e) => setEdges({ partial: e.target.value === "fail" })}>
-          <option value="ok">Loaded</option>
-          <option value="fail">Failed (partial load)</option>
-        </select>
-      </label>
-      <h2>More data states</h2>
-      <label>
-        Team Rating by Result
-        <select value={edges.draws ? "yes" : "no"} onChange={(e) => setEdges({ draws: e.target.value === "yes" })}>
-          <option value="yes">Season has draws</option>
-          <option value="no">Season has no draws</option>
-        </select>
-      </label>
+
+        <div className="rv-states-head">
+          <h2>Prototype states</h2>
+          {changed > 0 && <button type="button" onClick={() => setEdges(DEFAULTS)}>Reset {changed}</button>}
+        </div>
+        {GROUPS.map((g) => {
+          const n = g.items.filter((s) => isChanged(s, edges)).length;
+          return (
+            <details key={g.id} className="rv-group" open={!!open[g.id]} onToggle={(e) => { const o = e.currentTarget.open; setOpen((st) => (!!st[g.id] === o ? st : { ...st, [g.id]: o })); }}>
+              <summary>
+                <span>{g.title}</span>
+                {n > 0 && <em>{n} changed</em>}
+                <span className="rv-group-n num">{g.items.length}</span>
+                <svg className="rv-chev" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m3 4.5 3 3 3-3" /></svg>
+              </summary>
+              <div className="rv-group-body">
+                {g.items.map((s) => {
+                  const cur = s.get(edges);
+                  const opt = s.opts.find((o) => o.v === cur);
+                  return (
+                    <div key={s.id} className={`rv-set${isChanged(s, edges) ? " changed" : ""}`}>
+                      <span className="rv-set-label" id={`rv-${s.id}`}>{s.label}</span>
+                      <div className={`rv-seg n${s.opts.length}`} role="radiogroup" aria-labelledby={`rv-${s.id}`}>
+                        {s.opts.map((o) => (
+                          <button key={o.v} type="button" role="radio" aria-checked={cur === o.v} className={cur === o.v ? "on" : undefined} onClick={() => setEdges(s.set(o.v))}>{o.short}</button>
+                        ))}
+                      </div>
+                      {opt?.hint && <small className="rv-hint">{opt.hint}</small>}
+                    </div>
+                  );
+                })}
+              </div>
+            </details>
+          );
+        })}
+        <p className="rv-foot">Frontend only, using sample data. These controls sit outside the app.</p>
       </div>
     </aside>
   );
