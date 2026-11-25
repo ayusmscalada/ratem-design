@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { usePrototype } from "./Provider";
 import { Img, NavGlyph } from "./ui";
 import { HUB_TAB_ICON, JOURNAL_TAB_ICON } from "./TabIcons";
@@ -225,6 +225,150 @@ function ReviewPanel() {
   );
 }
 
+/* ---------- screen guide (outside the app, right of the phone) ----------
+   25 Nov: what is on the screen in the phone. Every card on it is listed (read from the headings in the phone), the one
+   in view is marked as you scroll, and a click scrolls the phone to it, sideways too when the card sits in a swipe set. */
+
+type GuideItem = { key: string; label: string; kind: "top" | "group" | "child"; stacked: boolean; color: string; el: HTMLElement };
+
+function ScreenGuide({ scroller }: { scroller: RefObject<HTMLDivElement | null> }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [items, setItems] = useState<GuideItem[]>([]);
+  const [active, setActive] = useState<string[]>([]);
+  const [progress, setProgress] = useState(0);
+  const itemsRef = useRef<GuideItem[]>([]);
+  const list = useRef<HTMLOListElement>(null);
+
+  useEffect(() => {
+    const root = scroller.current;
+    if (!root) return;
+    const spy = () => {
+      const all = itemsRef.current;
+      const rt = root.getBoundingClientRect();
+      const max = root.scrollHeight - root.clientHeight;
+      setProgress(max > 4 ? Math.min(1, root.scrollTop / max) : 1);
+      const vertical = all.filter((i) => i.kind !== "child" || i.stacked);
+      let cur = vertical[0];
+      for (const it of vertical) if (it.el.getBoundingClientRect().top - rt.top <= 150) cur = it;
+      if (max > 4 && root.scrollTop >= max - 2 && vertical.length) cur = vertical[vertical.length - 1];
+      const keys = cur ? [cur.key] : [];
+      // In a swipe set, the card on screen is the one nearest the middle of the phone.
+      const nearest = new Map<Element, { key: string; d: number }>();
+      for (const it of all) {
+        if (it.kind !== "child" || it.stacked) continue;
+        const set = it.el.closest(".j-set");
+        if (!set) continue;
+        const r = it.el.getBoundingClientRect();
+        const d = Math.abs(r.left + r.width / 2 - (rt.left + rt.width / 2));
+        const best = nearest.get(set);
+        if (!best || d < best.d) nearest.set(set, { key: it.key, d });
+      }
+      // Marked in full only when its set is the part in view; otherwise just a filled dot.
+      nearest.forEach((v, set) => keys.push(set === cur?.el ? v.key : `~${v.key}`));
+      setActive((prev) => (prev.join("|") === keys.join("|") ? prev : keys));
+    };
+    const scan = () => {
+      const next: GuideItem[] = [...root.querySelectorAll<HTMLElement>("h2")].filter((h) => h.offsetParent !== null).map((h, i) => {
+        const sec = (h.closest("section") ?? h.parentElement ?? h) as HTMLElement;
+        const set = h.closest(".j-set");
+        const kind = sec.classList.contains("j-set") ? "group" : set ? "child" : "top";
+        const label = (sec.getAttribute("aria-label") && !sec.getAttribute("aria-labelledby") ? sec.getAttribute("aria-label") : h.textContent) ?? "";
+        return { key: `${i}-${label}`, label, kind, stacked: !!set?.classList.contains("open"), color: getComputedStyle(sec).getPropertyValue("--a").trim(), el: sec };
+      });
+      const prev = itemsRef.current;
+      if (prev.length !== next.length || prev.some((p, i) => p.key !== next[i].key || p.el !== next[i].el || p.color !== next[i].color)) {
+        itemsRef.current = next;
+        setItems(next);
+      }
+      spy();
+    };
+    let frame = 0;
+    const onScroll = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(spy); };
+    let timer: ReturnType<typeof setTimeout>;
+    const mo = new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(scan, 150); });
+    mo.observe(root, { childList: true, subtree: true });
+    root.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    scan();
+    return () => { mo.disconnect(); root.removeEventListener("scroll", onScroll, { capture: true }); cancelAnimationFrame(frame); clearTimeout(timer); };
+  }, [scroller, pathname]);
+
+  // Keep the marked row in view inside the guide's own list.
+  useEffect(() => {
+    const l = list.current;
+    const a = l?.querySelector<HTMLElement>("li.on");
+    if (!l || !a) return;
+    if (a.offsetTop < l.scrollTop || a.offsetTop + a.offsetHeight > l.scrollTop + l.clientHeight) l.scrollTop = a.offsetTop - l.clientHeight / 2;
+  }, [active]);
+
+  // [ and ] step through the screens. (The arrow keys already belong to the match stories.)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || (e.target instanceof Element && e.target.closest("input, select, textarea"))) return;
+      if (e.key !== "[" && e.key !== "]") return;
+      const i = Math.max(0, ALL.findIndex((x) => x.screen.match === pathname));
+      const to = ALL[(i + (e.key === "]" ? 1 : -1) + ALL.length) % ALL.length];
+      router.push(to.screen.href, { scroll: false });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [pathname, router]);
+
+  const go = (it: GuideItem) => {
+    const root = scroller.current;
+    if (!root) return;
+    const swipe = it.kind === "child" && !it.stacked;
+    const target = (swipe ? it.el.closest<HTMLElement>(".j-set") : null) ?? it.el;
+    root.scrollTo({ top: target.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop - 52, behavior: "smooth" });
+    // The card sits in a slide inside the set's sideways track.
+    const track = it.el.closest<HTMLElement>(".j-set-track");
+    const slide = it.el.closest<HTMLElement>(".j-set-slide") ?? it.el;
+    if (swipe && track) track.scrollTo({ left: slide.offsetLeft - ((track.firstElementChild as HTMLElement | null)?.offsetLeft ?? 0), behavior: "smooth" });
+  };
+
+  const cards = items.filter((i) => i.kind !== "group").length;
+  return (
+    <aside className="guide" aria-label="What is on this screen">
+      <section className="guide-card guide-outline">
+        <header>
+          <h2>On this screen</h2>
+          {cards > 0 && <span className="num">{cards} {cards === 1 ? "part" : "parts"}</span>}
+        </header>
+        <div className="guide-progress" aria-hidden><i style={{ transform: `scaleX(${progress})` }} /></div>
+        {items.length ? (
+          <ol ref={list}>
+            {items.map((it) => {
+              const on = active.includes(it.key);
+              return (
+                <li key={it.key} className={`${it.kind}${on ? " on" : ""}${active.includes(`~${it.key}`) ? " showing" : ""}`} style={it.color ? ({ "--c": it.color } as CSSProperties) : undefined}>
+                  <button type="button" onClick={() => go(it)} aria-current={on ? "true" : undefined}><i aria-hidden /><span>{it.label}</span></button>
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <p className="guide-empty">A full-screen story. Move through it with the arrows in the phone, or the <kbd>←</kbd> <kbd>→</kbd> keys.</p>
+        )}
+      </section>
+      <section className="guide-card guide-key">
+        <h2>Colour key</h2>
+        <ul>
+          <li><span className="k you">7.3</span>Your ratings</li>
+          <li><span className="k fan">7.1</span>The fans&apos; ratings</li>
+          <li><span className="k live"><i />Live</span>Fans are still rating</li>
+        </ul>
+      </section>
+      <section className="guide-card guide-keys">
+        <h2>Shortcuts</h2>
+        <ul>
+          <li><span><kbd>[</kbd><kbd>]</kbd></span>Previous / next screen</li>
+          <li><span><kbd>←</kbd><kbd>→</kbd></span>Story cards</li>
+        </ul>
+      </section>
+    </aside>
+  );
+}
+
 function BottomNav() {
   const { showToast } = usePrototype();
   const pathname = usePathname();
@@ -290,6 +434,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
         <div id="sheet-root" />
       </div>
+      <ScreenGuide scroller={scroller} />
     </div>
   );
 }
