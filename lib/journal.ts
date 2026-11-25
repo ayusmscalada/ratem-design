@@ -171,7 +171,8 @@ export function kitOf(name: string) {
 export type SplitPair = { a: string; b: string; n: number; matches: JournalMatch[] };
 
 /**
- * Compares your MOTM with the fans'. Pass Final matches only (same matches on both sides).
+ * Compares your MOTM with the fans'. Same matches on both sides. A just-rated match is included, and the card shows
+ * the Live line until its window closes (client rule, 17 Nov).
  * - Most common split pair: unordered, so {Van Dijk, Salah} counts whichever side picked whom.
  * - Agreement by fan pick: for each player the fans named MOTM, how often you picked him too.
  */
@@ -257,7 +258,8 @@ export function motmPicks(matches: JournalMatch[]) {
 
 /** Your boldest MOTM call: the pick the smallest share of fans agreed with (Warren). Needs enough fan votes. */
 export function motmBoldest(matches: JournalMatch[]) {
-  const b = matches.filter((m) => m.fansRated >= MOTM_MIN.boldVotes).sort((x, y) => x.fanMotmShare - y.fanMotmShare)[0];
+  // 25 Nov: only picks that differed from the fans' top MOTM count, so the card can never call the fans' own favourite bold.
+  const b = matches.filter((m) => m.fansRated >= MOTM_MIN.boldVotes && m.myMotm !== m.fanMotm).sort((x, y) => x.fanMotmShare - y.fanMotmShare)[0];
   return b ?? null;
 }
 
@@ -311,7 +313,10 @@ export function playerMatches(p: MyPlayer) {
 }
 
 export function patternOf(v: number, base: number): Pattern {
-  return v >= base + 0.3 ? "above" : v <= base - 0.3 ? "below" : "around";
+  // 25 Nov: "at least 0.3" with a tiny tolerance, because 8.4 + 0.3 is 8.700000000000001 in floating point and an 8.7
+  // against a usual of 8.4 used to read as "around".
+  const d = v - base;
+  return d >= 0.3 - 1e-9 ? "above" : d <= -0.3 + 1e-9 ? "below" : "around";
 }
 
 /* ---------- one match, player by player (feeds the post-match story) ---------- */
@@ -516,6 +521,8 @@ export type StoryExtras = {
   high: { p: LineupRating; prevBest: number; prevAt: string; others: string[] } | null;
   /** Every season high this match, biggest jump first (high = the first). */
   highs: { p: LineupRating; prevBest: number; prevAt: string }[];
+  /** Every season low this match, biggest drop first (25 Nov, the twin of highs). */
+  lows: { p: LineupRating; prevLow: number; prevAt: string }[];
   run: { up: StoryRun | null; down: StoryRun | null } | null;
   weakest: { p: LineupRating } | null;
   manager: { you: number; fans: number; gap: number } | null;
@@ -572,6 +579,14 @@ export function storyExtras(m: JournalMatch, matches: JournalMatch[]): StoryExtr
   }).sort((a, b) => b.jump - a.jump || b.p.you - a.p.you);
   const high = highs.length ? { p: highs[0].p, prevBest: highs[0].prevBest, prevAt: highs[0].prevAt, others: highs.slice(1).map((h) => h.p.short) } : null;
 
+  // Season low (25 Nov): a player rated below his lowest earlier rating this season (same minimum history as the high).
+  const lows = lineup.flatMap((p) => {
+    const prev = older.map((x) => ({ x, v: at(x, p.short).you }));
+    if (prev.length < STORY_EXTRA.highMin) return [];
+    const worst = prev.reduce((a, b) => (b.v < a.v ? b : a));
+    return p.you < worst.v ? [{ p, prevLow: worst.v, prevAt: `${fxLabel(worst.x)}, ${worst.x.date}`, drop: worst.v - p.you }] : [];
+  }).sort((a, b) => b.drop - a.drop || a.p.you - b.p.you);
+
   // On a run: run+ matches in a row above (or below) your usual for a player, ending with this match.
   const streak = (test: (x: JournalMatch) => boolean) => { let n = 0; for (const x of chain) { if (test(x)) n++; else break; } return n; };
   const chips = (short: string, n: number, withFans = false): RunChip[] => chain.slice(0, Math.min(n, 5)).reverse().map((x) => {
@@ -619,7 +634,7 @@ export function storyExtras(m: JournalMatch, matches: JournalMatch[]): StoryExtr
     if (Math.abs(shift) >= TEAM_SHIFT.shift - 1e-9) teamShift = { usual, today, shift, n: older.length, you: m.you, fans: m.fans };
   }
 
-  return { result, high, highs: highs.map(({ p, prevBest, prevAt }) => ({ p, prevBest, prevAt })), run, weakest, manager, fanRun, lastVs, teamShift };
+  return { result, high, highs: highs.map(({ p, prevBest, prevAt }) => ({ p, prevBest, prevAt })), lows: lows.map(({ p, prevLow, prevAt }) => ({ p, prevLow, prevAt })), run, weakest, manager, fanRun, lastVs, teamShift };
 }
 
 /* ---------- 17 Nov: the last of TechAhead's original cards ---------- */
@@ -790,12 +805,13 @@ export function motmRange(matches: JournalMatch[]) {
   };
 }
 
-/** Your average rating for a player after a win, a draw and a loss. */
+/** Your average rating for a player after a win, a draw and a loss. `raw` is unrounded, for comparisons. */
+export const RESULT_MIN = 2;
 export function playerByResult(short: string) {
   const rows = playerSeason(short);
   return (["W", "D", "L"] as Result[]).map((r) => {
     const vs = rows.filter((x) => x.m.result === r).map((x) => x.v);
-    return { r, n: vs.length, avg: vs.length ? round1(avg(vs)) : null };
+    return { r, n: vs.length, avg: vs.length ? round1(avg(vs)) : null, raw: vs.length ? avg(vs) : null };
   });
 }
 

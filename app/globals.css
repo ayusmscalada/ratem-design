@@ -2298,3 +2298,78 @@ button.step:disabled { cursor: default; }
 .ga-val.fan { align-self: stretch; padding-top: 7px; border-top: 1px solid rgba(255,255,255,.12); }
 .ga-val.fan i { color: var(--text-secondary); font-weight: 600; }
 .ga-val.fan b { font-size: 24px; line-height: 1; font-weight: 800; color: var(--fan-text); }
+
+/* 25 Nov, Vs Fans Final state: same spot as the Live line, but quiet and settled (no pulse, no timer). */
+.sm-live.final { background: rgba(255,255,255,.07); color: var(--text-secondary); }
+.sm-live .final-tick { width: 16px; height: 16px; flex: none; display: grid; place-items: center; border-radius: 50%; font-style: normal; font-size: 10px; font-weight: 800; color: #1a1300; background: var(--fan-text); }
+
+/* 25 Nov, navy everywhere (mobile dev's idea, client agreed): My Journal takes the same deep navy as Club Hub instead of
+   black, with a faint green light at the top so it still reads as "yours". Stories end in the same navy. */
+.screen { background: #030b2c; }
+.journal { min-height: 100%; background: radial-gradient(120% 40% at 50% 0%, rgba(3,200,108,.10), transparent 70%), linear-gradient(180deg, #030b2c 0%, #041039 50%, #05123f 100%); }
+.insights.journal { background: radial-gradient(120% 40% at 50% 0%, rgba(3,200,108,.10), transparent 70%), linear-gradient(180deg, #030b2c 0%, #041039 50%, #05123f 100%); }
+.j-header::before { background: linear-gradient(180deg, rgba(3,60,45,.42) 0%, rgba(2,40,40,.5) 40%, rgba(3,10,40,.93) 86%, #030b2c 100%); }
+.story { background: radial-gradient(130% 80% at 50% 0%, var(--tone), #030b2c 70%); }
+
+/* Story "Season low" (25 Nov): the coral twin of Season high. Same label spots on the player's back, in coral. */
+.sm-dip .pk-name { top: 60%; color: rgba(255,196,188,.66); }
+.sm-dip .pk-no { top: 73%; color: rgba(255,165,156,.06); -webkit-text-stroke: 1.1px rgba(255,165,156,.6); }
+.sm-scene .sl-light { animation: mt-on .7s ease-out .05s both; }
+.sm-scene .sl-haze { animation: mt-on .8s ease-out .15s both; }
+.sm-scene .sl-rain { animation: sl-rain .7s ease-out .1s both; }
+@keyframes sl-rain { from { opacity: 0; transform: translate(3px, -14px); } }
+@media (prefers-reduced-motion: reduce) { .sm-scene .sl-light, .sm-scene .sl-haze, .sm-scene .sl-rain { animation: none; } }
+
+/* 25 Nov, Season MOTM Race card v2 (mobile dev's note: make a close race feel like one). Leader in focus with a lit
+   kit, gold halo and faint crown over a quiet stadium scene; a chase strip with one pip per award so the gap is
+   visible; a bold gap badge; movement as a tag on its player; one countdown line; a frosted button with the next
+   players' kits. Same blues and purples, about the same size. */
+.race-hero.v2 { gap: 0; padding: 16px 18px 18px; background: radial-gradient(120% 70% at 88% 0%, rgba(124,92,255,.42) 0%, transparent 62%), radial-gradient(120% 95% at 12% 8%, #1f4dff 0%, #0b1f8f 46%, #070f4a 100%); box-shadow: 0 18px 44px rgba(7,74,255,.3), inset 0 0 0 1px rgba(255,255,255,.11); }
+.race-hero.v2::after { background: linear-gradient(180deg, transparent 46%, rgba(6,14,61,.5) 100%); }
+.rh-scene { position: absolute; left: 0; right: 0; top: 0; height: 240px; z-index: -1; pointer-events: none; }
+.rh-scene svg { display: block; width: 100%; height: 100%; }
+.race-hero.v2 .rh-eyebrow { margin-bottom: 2px; }
+.race-hero.v2 .rh-main { gap: 14px; min-height: 116px; align-items: center; }
+.race-hero.v2 .rh-kits { position: relative; width: 100px; flex: none; justify-content: center; }
+.race-hero.v2 .rh-kit { filter: drop-shadow(0 0 16px rgba(255,211,77,.36)) drop-shadow(0 10px 14px rgba(0,0,0,.42)); }
+.race-hero.v2.tie .rh-kits { width: 118px; }
+.race-hero.v2.tie .rh-kit.k1 { margin-left: -24px; }
+.race-hero.v2 .rh-copy { gap: 3px; }
+.rh-kicker { font-size: 10.5px; line-height: 1; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase; color: rgba(255,228,148,.9); }
+.race-hero.v2 .rh-copy h2 { font-size: 46px; text-shadow: 0 2px 18px rgba(0,0,0,.35); }
+.race-hero.v2.tie .rh-copy h2 { font-size: 32px; line-height: 1; }
+.race-hero.v2 .rh-stat { gap: 9px; }
+.race-hero.v2 .rh-stat strong { font-size: 60px; background: linear-gradient(180deg, #fff4c8 0%, #ffd34d 48%, #e2a900 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 14px rgba(255,211,77,.42)); }
+.race-hero.v2 .rh-stat span { font-size: 12.5px; line-height: 15px; font-weight: 600; color: rgba(255,228,148,.9); }
+
+.race-hero.v2 .rh-chase { display: grid; gap: 6px; margin-top: 8px; padding: 10px 12px 11px; border-radius: 16px; background: rgba(4,10,48,.55); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.rh-chase-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1px; font-size: 10.5px; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase; color: var(--text-meta); }
+.race-hero.v2 .rh-gap { margin: 0; display: inline-flex; align-items: baseline; gap: 3px; padding: 4px 11px 4px 10px; border-radius: 99px; font-size: 12.5px; font-weight: 800; letter-spacing: .2px; text-transform: none; color: #1a1300; background: linear-gradient(180deg, #ffe58a, #ffc933); box-shadow: 0 0 0 3px rgba(255,211,77,.16), 0 4px 14px rgba(255,201,51,.32); }
+.race-hero.v2 .rh-gap .num { font-size: 16px; line-height: 1; color: #1a1300; }
+.race-hero.v2 .rh-gap.level { color: #0b1323; background: linear-gradient(180deg, #ffffff, #c9d3f2); box-shadow: 0 0 0 3px rgba(201,211,242,.16); }
+.rh-lane { display: grid; grid-template-columns: 24px 104px 1fr 20px; align-items: center; gap: 8px; min-height: 24px; }
+.rh-lane-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13.5px; font-weight: 700; color: #fff; white-space: nowrap; }
+.rh-up { font-style: normal; font-size: 10px; font-weight: 800; letter-spacing: .3px; color: #8fd8ff; padding: 1px 6px; border-radius: 99px; background: rgba(143,216,255,.14); }
+.rh-pips { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 4px; height: 10px; }
+.rh-pips i { display: block; border-radius: 3px; }
+.rh-pips.lead i.on { background: linear-gradient(180deg, #ffeaa8, #ffc933); box-shadow: 0 0 8px rgba(255,201,51,.42); }
+.rh-pips.chase i.on { background: linear-gradient(180deg, #eef2ff, #a6bcff); }
+.rh-pips i.gap { border: 1.5px dashed rgba(255,211,77,.85); background: rgba(255,211,77,.07); }
+.rh-pips.bar { display: block; border-radius: 99px; background: rgba(255,255,255,.08); }
+.rh-pips.bar i { height: 100%; border-radius: 99px; }
+.rh-pips.lead.bar i { background: linear-gradient(90deg, #ffc933, #ffeaa8); }
+.rh-pips.chase.bar i { background: linear-gradient(90deg, #a6bcff, #eef2ff); }
+.rh-lane-n { font-size: 19px; line-height: 1; text-align: right; color: #fff; }
+.rh-lane.lead .rh-lane-n { color: var(--gold); }
+.rh-chase-note { font-size: 12px; line-height: 1.4; color: var(--text-secondary); }
+
+.race-hero.v2 .rh-next { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 12px; color: var(--text-secondary); }
+.race-hero.v2 .rh-next b { color: var(--fan-text); }
+.race-hero.v2 .rh-cta { margin-top: 10px; display: grid; grid-template-columns: 30px 1fr 30px; align-items: center; gap: 8px; padding: 0 8px; min-height: 46px; border-radius: 15px; color: #fff; background: linear-gradient(180deg, rgba(255,255,255,.17), rgba(255,255,255,.07)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2), 0 10px 22px rgba(0,0,0,.24); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+/* The left pad mirrors the arrow, so the label sits in the true centre of the button. */
+.rh-cta-pad { width: 30px; height: 30px; }
+.rh-cta-label { flex: 1; text-align: center; font-size: 14.5px; font-weight: 700; letter-spacing: .1px; }
+.rh-cta-go { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(180deg, #ffe58a, #ffc933); box-shadow: 0 4px 12px rgba(255,201,51,.35); }
+.race-hero.v2 .rh-cta .rh-cta-go img { filter: brightness(0) opacity(.85); }
+@media (hover: hover) { .race-hero.v2 .rh-cta:hover { background: linear-gradient(180deg, rgba(255,255,255,.24), rgba(255,255,255,.1)); } }
+@media (max-width: 360px) { .rh-lane { grid-template-columns: 22px 88px 1fr 18px; } .race-hero.v2 .rh-copy h2 { font-size: 40px; } }

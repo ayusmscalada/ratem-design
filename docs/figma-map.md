@@ -173,6 +173,28 @@ Below the core row (rows 1180 apart from y 3440, "only when it happens"): after 
 
 If you didn't rate · the fans' story (y 9640): 01 Fans' match rating `399:781`, 02 MOTM vote `402:781`, 03 Highest and lowest `400:781`, 04 Most divisive `405:781`, 05 Widest ranges `403:781`, 06 End · not rated `414:781`, 06b End · nothing open to rate `415:781`.
 
+Records & milestones band (25 Nov, Michel): record cards have their own band at the bottom of the section (frames at y 11400). Launch band (gold): Season high `546:14417` (x 1000) and the new Season low `1139:15528` (x 1600, scene `1139:15794`, prototype `/my-journal/match/arsenal?m=low`). After-launch band (orange): Biggest gap ever `663:14663`, vs Man City 1/3 `677:14951` · 2/3 `663:14821` · 3/3 `677:15025`, Boldest MOTM call `663:14952`, rules board `678:15399`, Rare note `978:15587`. Their labels and prototype links moved with them. The old "after 02" pipe, the rare pipe and their labels were removed; a short pointer text sits where the cards used to be (x 1600 and x 6400, y 3290). Row labels on the main flow: FIXED (y 2012), FLUID · only when it happens (y 3222), FLUID · swaps in (y 842). Created `1140:15528`–`1140:15542`; the legend entry "Rare moment (after launch)" was recreated as `1142:15528`.
+
+Vs Fans · Final band (25 Nov): below Records & milestones (section now 10000 × 14300; frames at y 12900). Final versions of 06 MOTM vs fans `1146:15528` (x 1000), 07 Agreement `1146:15688` (x 1600) and 08 Biggest difference `1146:16236` (x 2200), cloned from the live frames: "so far" removed, the Live line renamed "Final line" (tick + "Final · 666 fans rated", quiet white fill, no timer). Prototype links `/my-journal/match/open?window=closed&m=motm|agreement|difference` (review param `window=closed`). Band `Group · Vs Fans · Final`, heading "Vs Fans · Live and Final" at y 12400. The main-flow Vs Fans band label `977:15531` now reads "VS FANS · LIVE · \"so far\" until the window closes".
+
+One story per player (25 Nov, product): Season high `546:14417` now shows Núñez 7.8 (was Salah; Salah's season high is one line on the standout card). New frame "02 Clear standout · with a season high (vs Man City)" `1168:15725` at x 2200 in the launch band (line `1168:15909`, link `mci-home?m=podium`, labels `1168:15910`/`1168:15911`). The launch band is 1650 wide, and both Records bands start 235 above the frames. Records heading `1140:15534` and Live/Final heading `1146:16499` now state each band's purpose and the overlap rules. The Season low crest `1139:15547` is now Arsenal red.
+
+Manager tab (25 Nov): Home vs Away in `30:14063` is season-only ("Fan manager rating · 2025/26 · 8 home, 8 away fixtures", 6.8 / 6.0, averaging the 6.4 season figure). New frame "Insights / Manager / Manager vs Team · level" `1168:15546` at x 3370 in section 05 (now 3860 wide) with label `1168:15706`: Team 6.4, neutral gap badge `1168:15632` "0.0 · Level", line "Manager and team rated equally".
+
+Manager tab, second pass (25 Nov): a third state frame "Insights / Manager / Manager vs Team · manager higher" `1179:15562` at x 3840 (section 05 now 4330 wide), with label `1179:15722`, Team 6.1 and a yellow "+0.3" badge. The three state labels now say what each shows: `33:14342` (sample, manager lower), `1168:15706` (level), `1179:15722` (higher). The season is now named on Team Rating by Result `30:14045`, Who's Up `29:14017`, and the Manager Trend context in `30:14128`, `1168:15660` and `1179:15676`. The Season low label now says 4+ earlier ratings (same as Season high; it said 5+).
+
+Journal calculation fixes (25 Nov), the text that changed in Figma: the Where You Differ context reads "Your usual rating vs the fans'" (`361:903`, `359:904`, `363:900`, `464:913`). The Boldest Call note now gives the real rule (`459:1158`, `455:1159`, `465:1155`). The Manager vs Team last-match line now compares with your usual from earlier matches only: −0.5 vs 6.4 (`471:885`/`471:889`, `472:878`/`472:882`) and, in the live state, +1.0 vs 6.3 (`470:885`/`470:889`). In the MOTM every-card mockup `465:798`, SwipeSet `465:997` now hugs its stacked cards: the grid row had been 538px too short for the four cards (Home or Away hung over the next set). The frame is now 5208 tall, with the BottomNav moved to match.
+
+Season MOTM Race card v2 (25 Nov, the mobile dev's note): it replaces the old card in Club Hub Default `25:13555` (new card `1211:15899`; frame now 2706 tall, hugs) and Overview after rating `62:14248` (new card `1211:16005`; frame now 673). A states row in section 05 at y 2300 has the leader `1210:15578` (x 550), the tie `1210:15785` (x 940) and the end of season `1210:16009` (x 1330), with label `1211:16111` at y 2200. Each card is editable:
+- the scene is vectors from `components/RaceScene.tsx`;
+- the kits are RATEM kit instances (`23:13641`);
+- the chase strip has one rectangle per award (the missing award has a dashed gold stroke);
+- the badge is a gold gradient pill;
+- the button is frosted, with the label centred between an empty 30px pad and the gold arrow (25 Nov pm: the small kits that were in it were dropped as clutter).
+Prototype links: `/club-hub`, `/club-hub?racetie=1`, `/club-hub?season=archived`.
+
+Navy background (25 Nov): the variable `surface/page` (`22:13560`) is #030B2C instead of black, which recolours the 67 My Journal and story frames bound to it. 240 icon vectors that used the same token were set to plain black first. Six header gradient stops in section 08 now end in navy.
+
 Removed 23 Nov: an exact duplicate of the two-runs row (`965:*`, frames and labels stacked on the originals) and the old row headings (their notes are now in the note boxes).
 
 ## Phase 2 (`0:1`), TechAhead originals

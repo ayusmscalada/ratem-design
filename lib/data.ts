@@ -91,6 +91,8 @@ export type EdgeStates = {
   mood: "normal" | "none";
   history: "ready" | "loading" | "error";
   managerGap: "gap" | "equal";
+  /** Manager vs Team review state (25 Nov): the sample is below; "level" shows the equal case, "above" the manager ahead. */
+  mvt: "below" | "level" | "above";
   managerTrend: "many" | "one" | "none";
   draws: boolean;
   /** Who is looking: signed in, signed out (Club Hub stays public), or an account that can't follow. */

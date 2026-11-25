@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { ALIGNED_WITHIN, MANAGER_USUAL_MIN, MY_POSITIONS, STORY_EXTRA, TOP3_STANDOUT, avg, managerUsualBefore, fanSplitFor, lineupFor, rareMoments, runPairDemo, storyExtras, type JournalMatch, type LineupRating, type RareRecord, type RunChip, type StoryRun } from "@/lib/journal";
 import { fanMatchFor, motmTieDemo, motmVotesFor, voteLeaders } from "@/lib/fanMatch";
 import { PosIcon } from "./Insights";
+import { DipScene } from "./DipScene";
 import { ManagerScene } from "./ManagerScene";
 import { MotmScene } from "./MotmScene";
 import { VsScene } from "./VsScene";
@@ -116,12 +117,31 @@ function RunPair({ up, down }: { up: StoryRun; down: StoryRun }) {
  * only appear once the 48h window has closed, so a live sample can never produce a claim that later turns out wrong.
  * The backend should enforce the same rule; this is the design's copy of it.
  */
+const ordinal = (n: number) => (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th");
+/** Your Clear standout player, or null: top rating at least TOP3_STANDOUT.gap above the second (no ties). */
+function standoutOf(lineup: LineupRating[]) {
+  const by = [...lineup].sort((a, b) => b.you - a.you);
+  return by.length > 1 && r1(by[0].you - by[1].you) >= TOP3_STANDOUT.gap - 1e-9 ? by[0] : null;
+}
+
 function extraMoments(m: JournalMatch, matches: JournalMatch[], soFar: string, fansLine: ReactNode, rare: RareRecord[], finalized: boolean, runPair = false) {
   const e = storyExtras(m, matches);
   const you: { after: string; moment: StoryMoment }[] = [];
   const fans: { after: string; moment: StoryMoment }[] = [];
-  // A season high that is also your all-time high shows once, as the rare moment: Season high moves on to the next player.
-  const highs = e.highs.filter((x) => !rare.some((r) => r.kind === "high" && r.p?.short === x.p.short));
+  // No overlapping stories (Warren, 25 Nov). Each player tells one story per match in Your Patterns:
+  // 1. An all-time record (Rare moment) beats the season record for the same player: the season card moves on.
+  // 2. The Clear standout player's season high folds into the standout card as one line (see buildMoments).
+  // 3. A season high / low absorbs that player's run as one line instead of a second card.
+  // 4. "On a run" skips the Clear standout player (a tough run right after "stood above the rest" reads as a contradiction).
+  const lead = standoutOf(lineupFor(m))?.short;
+  const run = runPair ? runPairDemo(e.run, lineupFor(m)) : e.run;
+  const highs = e.highs.filter((x) => x.p.short !== lead && !rare.some((r) => r.kind === "high" && r.p?.short === x.p.short));
+  const lows = e.lows.filter((x) => !rare.some((r) => r.kind === "low" && r.p?.short === x.p.short));
+  const upFold = run?.up && run.up.p.short === highs[0]?.p.short ? run.up : null;
+  const downFold = run?.down && run.down.p.short === lows[0]?.p.short ? run.down : null;
+  const keepRun = (x: StoryRun | null | undefined) => (x && x !== upFold && x !== downFold && x.p.short !== lead ? x : null);
+  const runUp = keepRun(run?.up), runDown = keepRun(run?.down);
+  const runLine = (x: StoryRun, dir: "up" | "down") => <p className="sm-line muted">It&apos;s also his <b className="num">{x.n}</b>{ordinal(x.n)} match in a row {dir === "up" ? "above" : "below"} your usual.</p>;
   if (highs.length) {
     const h = { ...highs[0], others: highs.slice(1).map((x) => x.p.short) };
     you.push({ after: "podium", moment: {
@@ -138,15 +158,39 @@ function extraMoments(m: JournalMatch, matches: JournalMatch[], soFar: string, f
             <div><small>Previous best</small><strong className="num">{f1(h.prevBest)}</strong></div>
           </div>
           <p className="sm-line">Your highest rating for him this season. Your previous best was {h.prevAt}.</p>
+          {upFold && runLine(upFold, "up")}
           {h.others.length > 0 && <p className="sm-line muted">Also a season high from you: {h.others.slice(0, 3).join(", ")}{h.others.length > 3 ? ` and ${h.others.length - 3} more` : ""}.</p>}
         </>
       ),
     } });
   }
+  // Season low (25 Nov): the twin of Season high, in the same slot. Coral, with its own quiet scene (DipScene).
+  if (lows.length) {
+    const l = { ...lows[0], others: lows.slice(1).map((x) => x.p.short) };
+    you.push({ after: "podium", moment: {
+      key: "low", group: "you", tone: "coral",
+      body: (
+        <>
+          <Eyebrow>Season low</Eyebrow>
+          <DipScene name={l.p.short} no={l.p.no} />
+          <h2 className="sm-title">{l.p.short}</h2>
+          <div className="sm-duo">
+            <div className="you"><small>Today</small><strong className="num">{f1(l.p.you)}</strong></div>
+            <Delta value={r1(l.p.you - l.prevLow)} className="big" />
+            <div><small>Previous lowest</small><strong className="num">{f1(l.prevLow)}</strong></div>
+          </div>
+          <p className="sm-line">Your lowest rating for him this season. Your previous lowest was {l.prevAt}.</p>
+          {downFold && runLine(downFold, "down")}
+          {l.others.length > 0 && <p className="sm-line muted">Also a season low from you: {l.others.slice(0, 3).join(", ")}{l.others.length > 3 ? ` and ${l.others.length - 3} more` : ""}.</p>}
+        </>
+      ),
+    } });
+  }
   // Last vs this opponent (the original "Last vs Manchester City", 17 Nov). It ranks above "After a win": a repeat
-  // fixture is the rarer story. The player is the biggest change since then, skipping one already shown as a season high.
+  // fixture is the rarer story. The player is the biggest change since then, skipping one already shown in another card.
   const lv = e.lastVs;
-  const lvRow = lv?.rows.find((x) => x.p.short !== highs[0]?.p.short);
+  // Also skips the Clear standout player and a season low, so no player tells two stories (25 Nov).
+  const lvRow = lv?.rows.find((x) => ![highs[0]?.p.short, lows[0]?.p.short, lead].includes(x.p.short));
   if (lv && lvRow) {
     const { p, before } = lvRow;
     you.push({ after: "usual", moment: {
@@ -184,7 +228,6 @@ function extraMoments(m: JournalMatch, matches: JournalMatch[], soFar: string, f
       ),
     } });
   }
-  const run = runPair ? runPairDemo(e.run, lineupFor(m)) : e.run;
   const rule = <p className="sm-line muted">Above / below = at least 0.3 from your usual (median) rating for him.</p>;
   const single = (r: StoryRun, dir: "up" | "down") => (
     <>
@@ -193,10 +236,10 @@ function extraMoments(m: JournalMatch, matches: JournalMatch[], soFar: string, f
       {rule}
     </>
   );
-  if (run?.up && run.down) {
+  if (runUp && runDown) {
     // Warren (23 Nov): a strong run and a harsh run at once stay in one card family, not a double-sided card. The first
     // view sums up the contrast; a swipe (or tap) opens each run. One progress segment, one count, like the rare records.
-    const { up, down } = run;
+    const up = runUp, down = runDown;
     const fam = (key: string, tone: string, k: number, body: ReactNode): { after: string; moment: StoryMoment } => ({
       after: "usual",
       moment: { key, card: "run", group: "you", tone, body: <><FamilyDots i={k} n={3} /><Eyebrow>On a run</Eyebrow>{body}</> },
@@ -213,10 +256,10 @@ function extraMoments(m: JournalMatch, matches: JournalMatch[], soFar: string, f
       fam("run-up", "you", 1, single(up, "up")),
       fam("run-down", "coral", 2, single(down, "down")),
     );
-  } else if (run) {
+  } else if (runUp || runDown) {
     you.push({ after: "usual", moment: {
-      key: "run", group: "you", tone: run.up ? "you" : "coral",
-      body: <><Eyebrow>On a run</Eyebrow>{run.up ? single(run.up, "up") : single(run.down!, "down")}</>,
+      key: "run", group: "you", tone: runUp ? "you" : "coral",
+      body: <><Eyebrow>On a run</Eyebrow>{runUp ? single(runUp, "up") : single(runDown!, "down")}</>,
     } });
   }
   // Not your usual with the fans (19 Nov): the old Team rating card, now only on a strong deviation from your usual
@@ -418,6 +461,8 @@ function buildMoments(m: JournalMatch, lineup: LineupRating[], matches: JournalM
   const standout = topGap >= TOP3_STANDOUT.gap - 1e-9;
   // The next closest can be shared (e.g. three players on 5.9); the caption then says "joint next closest".
   const secondShared = byYou[2]?.you === byYou[1].you;
+  // Rule 2 (25 Nov): the standout player's season high is one line on this card, not a second card (unless it is an all-time record).
+  const standoutHigh = standout ? storyExtras(m, matches).highs.find((x) => x.p.short === byYou[0].short && !rare.some((r) => r.kind === "high" && r.p?.short === x.p.short)) : undefined;
 
   const usualPick = [...lineup].sort((a, b) => Math.abs(b.you - b.usual) - Math.abs(a.you - a.usual))[0];
   const usualGap = r1(usualPick.you - usualPick.usual);
@@ -461,6 +506,9 @@ function buildMoments(m: JournalMatch, lineup: LineupRating[], matches: JournalM
     : <>. {listNames(leaders)} are level at the top</>;
   const soFar = live ? " so far" : "";
   const fansLine = live ? <p className="sm-live"><i className="live-dot" aria-hidden />Fans&apos; numbers update as they rate · final in <b className="num">{live.remaining}</b></p> : null;
+  // 25 Nov (client: "a clear Final state"): once the window has closed, the Live line becomes a quiet Final line on the core Vs Fans cards.
+  const finalLine = <p className="sm-live final"><i className="final-tick" aria-hidden>✓</i>Final · {m.fansRated} fans rated</p>;
+  const statusLine = fansLine ?? finalLine;
 
   const core: StoryMoment[] = [
     {
@@ -495,6 +543,7 @@ function buildMoments(m: JournalMatch, lineup: LineupRating[], matches: JournalM
             <Delta value={topGap} suffix=" clear" className="big" />
             <div><small>{byYou[1].short}</small><strong className="num">{f1(byYou[1].you)}</strong><small className="sm-duo-n">{secondShared ? "joint next closest" : "next closest"}</small></div>
           </div>
+          {standoutHigh && <p className="sm-line muted">Also your highest rating for him this season (was <b className="num">{f1(standoutHigh.prevBest)}</b>, {standoutHigh.prevAt}).</p>}
         </>
       ),
     },
@@ -581,7 +630,7 @@ function buildMoments(m: JournalMatch, lineup: LineupRating[], matches: JournalM
             <li className="rest"><span className="fm-vn">Others</span><span className="fm-bar"><i style={{ width: `${(votes.others / topShare) * 100}%` }} /></span><b className="num">{votes.others}%</b></li>
           </ul>
           <p className="sm-line"><b className="num fan">{m.fanMotmShare}%</b> of fans{soFar} also picked {m.myMotm}{motmLine}</p>
-          {fansLine}
+          {statusLine}
         </>
       ),
     },
@@ -600,7 +649,7 @@ function buildMoments(m: JournalMatch, lineup: LineupRating[], matches: JournalM
               return <li key={p.short} className={ok ? "ok" : ""}>{ok ? "✓ " : ""}{p.short}{!ok && <Delta value={p.you - p.fans} />}</li>;
             })}
           </ul>
-          {fansLine}
+          {statusLine}
         </>
       ),
     },
@@ -618,7 +667,7 @@ function buildMoments(m: JournalMatch, lineup: LineupRating[], matches: JournalM
             <div className="fan"><small>Fans{soFar}</small><strong className="num">{f1(biggest.fans)}</strong></div>
           </div>
           <p className="sm-line">You rated him <b className="num">{f1(Math.abs(bigGap))}</b> {bigGap > 0 ? "higher" : "lower"} than the fans{soFar}.</p>
-          {fansLine}
+          {statusLine}
         </>
       ),
     },
@@ -668,7 +717,7 @@ function buildMoments(m: JournalMatch, lineup: LineupRating[], matches: JournalM
           <div className="sm-player"><Kit no={biggest.no} size={64} keeper={biggest.pos === "GK"} /><h2 className="sm-title">{biggest.short}</h2></div>
           <strong className="sm-hero num you">{higher ? share : 100 - share}<small>%</small></strong>
           <p className="sm-sub">of the {m.fansRated} fans who rated him{soFar} gave him {higher ? "less" : "more"} than your <b className="num">{f1(biggest.you)}</b></p>
-          {fansLine}
+          {statusLine}
         </>
       ),
     }]);
@@ -696,7 +745,7 @@ function buildMoments(m: JournalMatch, lineup: LineupRating[], matches: JournalM
             {row("you", "You", teamYou, null)}
           </ul>
           <p className="sm-line"><b className="num">{f1(Math.abs(gap))}</b> apart{soFar}. You rated closer to {closer}.</p>
-          {fansLine}
+          {statusLine}
         </>
       ),
     }]);

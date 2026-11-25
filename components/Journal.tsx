@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import {
-  AGREEMENT, ALIGNED_WITHIN, BASELINE, CLUB, JOURNAL_MATCHES, JOURNAL_TABS, MIN_MATCHES, MY_PLAYERS, MY_POSITIONS, OPEN_MATCH,
+  AGREEMENT, ALIGNED_WITHIN, BASELINE, CLUB, JOURNAL_MATCHES, JOURNAL_TABS, MIN_MATCHES, MY_PLAYERS, MY_POSITIONS, OPEN_MATCH, RESULT_MIN, managerUsualBefore,
   PLAYER_VS_FANS, RANGE_ALL, SEASON, STREAK, STRONG_DISAGREE, STRONG_GAP, playerByResult, playerSeason, avg,
   ABOVE_BELOW, ALL_SCORES, GA_ALL, GA_MIN, HOW_MIN, PLAYER_GA_FANS, SALAH_FULL_DEMO, countScores, motmRange, playerGoalEffect, scoreHabits, fansManagerFor, FAN_MIN_RATINGS, kitOf, lineupFor, motmBoldest, motmByPosition, motmOutput, motmPicks, motmProfile, motmStandout, MOTM_MIN, patternOf, playerMatches, season, subsFor, type JournalMatch, type Result, type JournalTabId, type LineupRating, type MyPlayer,
   archetype, fanDna, type DnaTrait, managerByResult, managerVsFans, motmByResult, motmByVenue, MOTM_INDEPENDENCE, PERCENTILES,
@@ -1173,7 +1173,7 @@ function MotmBoldest({ matches }: { matches: JournalMatch[] }) {
   return (
     <Moment id="boldest" accent="coral" question="What was your boldest MOTM call?" title="Your Boldest Call"
       context={`Your MOTM vs the fans' votes · ${matches.length} matches · ${SEASON}`}
-      note={<>Share of fans who named the same MOTM as you in that match. Only matches with {MOTM_MIN.boldVotes}+ fan votes count.</>}>
+      note={<>Share of fans who named the same MOTM as you in that match. Only matches where your MOTM wasn&apos;t the fans&apos; top pick and {MOTM_MIN.boldVotes}+ fans rated count.</>}>
       {b ? (
         <>
           <div className="bold-hero">
@@ -1190,7 +1190,7 @@ function MotmBoldest({ matches }: { matches: JournalMatch[] }) {
           <p className="answer-line">Most fans went with <b>{b.fanMotm}</b>. <span className="num">{b.fansRated}</span> fans rated this match.</p>
           {live?.id === b.id && <SettledLine live={live} remaining={remaining} count={matches.length} />}
         </>
-      ) : <p className="answer-line">Shows once a match you rated has {MOTM_MIN.boldVotes}+ fan MOTM votes.</p>}
+      ) : <p className="answer-line">Shows once you pick a different MOTM from the fans in a match that {MOTM_MIN.boldVotes}+ fans rated.</p>}
     </Moment>
   );
 }
@@ -1689,6 +1689,8 @@ function GoalEffect({ matches }: { matches: JournalMatch[] }) {
 function Agreement({ matches }: { matches: JournalMatch[] }) {
   const { compared, live, remaining } = useSettled(matches);
   const change = AGREEMENT.last5 - AGREEMENT.prev5;
+  // 25 Nov: the trend compares the latest 5 matches with the 5 before, so it needs 10 matches of its own.
+  const trend = matches.length >= 10;
   return (
     <Moment id="agree" accent="gold" question="How often do you agree with the fans?" title="Agreement with Fans"
       context={`${AGREEMENT.seasonN} comparisons with ${FAN_MIN_RATINGS}+ fan ratings · ${SEASON}`}
@@ -1697,13 +1699,15 @@ function Agreement({ matches }: { matches: JournalMatch[] }) {
         <strong className="answer-big"><span className="num">{AGREEMENT.season}%</span> agreed</strong>
         <span className="answer-line">of your <b className="num">{AGREEMENT.seasonN}</b> comparisons were close to the fans&apos;</span>
       </div>
+      {trend && <>
       <div className="shift-nums j-trend">
         <div><small>Previous 5 matches</small><strong className="num">{AGREEMENT.prev5}%</strong><small className="j-count num">{AGREEMENT.prev5N} comparisons</small></div>
         <span className="shift-arrow" aria-hidden>→</span>
         <div><small>Latest 5 matches</small><strong className="num">{AGREEMENT.last5}%</strong><small className="j-count num">{AGREEMENT.last5N} comparisons</small></div>
       </div>
-      <p className="j-pp"><span className={`delta ${change >= 0 ? "up" : "down"}`}>{change >= 0 ? "+" : "−"}{Math.abs(change)} pts</span></p>
-      <p className="answer-line">{change >= 0 ? "You've been agreeing with the fans more lately." : "You've been drifting from the fans lately."}</p>
+      <p className="j-pp"><span className={`delta${change > 0 ? " up" : change < 0 ? " down" : ""}`}>{change > 0 ? "+" : change < 0 ? "−" : ""}{Math.abs(change)} pts</span></p>
+      <p className="answer-line">{change > 0 ? "You've been agreeing with the fans more lately." : change < 0 ? "You've been drifting from the fans lately." : "About as close to the fans as before."}</p>
+      </>}
       <SettledLine live={live} remaining={remaining} count={compared.length} />
     </Moment>
   );
@@ -1714,6 +1718,7 @@ function PlayerDiffSheet({ p, onClose }: { p: MyPlayer | null; onClose: () => vo
   const rows = p ? playerMatches(p) : [];
   const gap = p ? p.you - p.fans : 0;
   const lower = rows.filter((r) => r.you < r.fans).length;
+  const higher = rows.filter((r) => r.you > r.fans).length;
   return (
     <Sheet open={Boolean(p)} onClose={onClose} label={p ? `${p.short}: you vs the fans, match by match` : "Player"}>
       {p && (
@@ -1730,10 +1735,10 @@ function PlayerDiffSheet({ p, onClose }: { p: MyPlayer | null; onClose: () => vo
               <Kit no={p.no} size={52} keeper={p.pos === "GK"} />
               <div>
                 <strong className="answer-big">{gap < 0 ? "You rate him lower" : gap > 0 ? "You rate him higher" : "You rate him the same"}</strong>
-                <span className="answer-line">Season: <b className="num">{f1(p.you)}</b> from you, <b className="num">{f1(p.fans)}</b> from the fans</span>
+                <span className="answer-line">Usual: <b className="num">{f1(p.you)}</b> from you, <b className="num">{f1(p.fans)}</b> from the fans</span>
               </div>
             </div>
-            <p className="answer-line">{gap < 0 ? "Lower" : "Higher"} than the fans in <b className="num">{gap < 0 ? lower : rows.length - lower} of {rows.length}</b> of these matches.</p>
+            <p className="answer-line">{gap === 0 ? <>Higher than the fans in <b className="num">{higher}</b>, lower in <b className="num">{lower}</b> of these {rows.length} matches.</> : <>{gap < 0 ? "Lower" : "Higher"} than the fans in <b className="num">{gap < 0 ? lower : higher} of {rows.length}</b> of these matches.</>}</p>
             <div className="j-table jd-table" role="table" aria-label={`${p.short}, match by match`}>
               <div className="j-tr head" role="row"><span role="columnheader">Match</span><span role="columnheader">You</span><span role="columnheader">Fans</span><span role="columnheader">Gap</span><span aria-hidden /></div>
               {rows.map((r) => {
@@ -1771,10 +1776,10 @@ function WhereYouDiffer({ matches }: { matches: JournalMatch[] }) {
   const openP = sorted.find((p) => p.short === openName) ?? null;
   return (
     <Moment id="differ" accent="coral" question="Who do you rate differently from the fans?" title="Where You Differ"
-      context={`Your season average vs the fans', same fixtures · ${SEASON}`}
+      context={`Your usual rating vs the fans', same fixtures · ${SEASON}`}
       note={<>Ranked by the size of the gap, either way. Same fixtures only: a match counts when you and {FAN_MIN_RATINGS}+ fans rated that player. Players need {MIN_MATCHES}+ of your ratings.</>}>
       <div className="answer">
-        <strong className="answer-big">You rate {lead.short} {lead.you < lead.fans ? "lower" : "higher"}</strong>
+        <strong className="answer-big">{lead.you === lead.fans ? "You rate your players like the fans do" : <>You rate {lead.short} {lead.you < lead.fans ? "lower" : "higher"}</>}</strong>
         <span className="answer-line"><b className="num">{f1(lead.you)}</b> from you, <b className="num">{f1(lead.fans)}</b> from the fans</span>
       </div>
       <p className="movers-key"><span>You · Fans · gap · tap a player for match by match</span></p>
@@ -1823,21 +1828,23 @@ function AboveBelowFans({ matches }: { matches: JournalMatch[] }) {
   const { above, level, below } = ABOVE_BELOW;
   const n = above + level + below;
   const pct = (x: number) => Math.round((x / n) * 100);
-  const down = below >= above;
+  const down = below > above;
+  const tie = below === above;
   const parts = [["up", "Above", above], ["level", "Level", level], ["down", "Below", below]] as const;
   return (
     <Moment id="abovebelow" accent="coral" question="When you and the fans differ, which way do you go?" title="Above or Below the Fans"
       context={`${n} ratings you can compare with the fans · ${SEASON}`}
       note={<>Above / below = more than {ALIGNED_WITHIN} from the fans&apos; average for that player in that match; level = within {ALIGNED_WITHIN}, the same as Agreement. A rating counts when {FAN_MIN_RATINGS}+ fans rated him. The player list needs {MIN_MATCHES}+ of your ratings.</>}>
       <div className="answer">
-        <strong className="answer-big"><span className="num">{pct(down ? below : above)}%</span> {down ? "below" : "above"} the fans</strong>
-        <span className="answer-line">of your ratings, against <b className="num">{pct(down ? above : below)}%</b> {down ? "above" : "below"}. The other <b className="num">{pct(level)}%</b> were level with them.</span>
+        {tie ? <strong className="answer-big">As often above as below</strong>
+          : <strong className="answer-big"><span className="num">{pct(down ? below : above)}%</span> {down ? "below" : "above"} the fans</strong>}
+        <span className="answer-line">{tie ? <>of your ratings: <b className="num">{pct(above)}%</b> above and <b className="num">{pct(below)}%</b> below.</> : <>of your ratings, against <b className="num">{pct(down ? above : below)}%</b> {down ? "above" : "below"}.</>} The other <b className="num">{pct(level)}%</b> were level with them.</span>
       </div>
       <div className="ab-split" role="img" aria-label={`Above the fans ${pct(above)}%, level ${pct(level)}%, below ${pct(below)}%, of ${n} ratings`}>
         <span className="ab-split-bar" aria-hidden>{parts.map(([k, , v]) => <i key={k} className={k} style={{ flexGrow: v }} />)}</span>
         <ul className="ab-split-key">
           {parts.map(([k, word, v]) => (
-            <li key={k} className={k === (down ? "down" : "up") ? `${k} lead` : k}>
+            <li key={k} className={!tie && k === (down ? "down" : "up") ? `${k} lead` : k}>
               <small><i className={k} />{word}</small>
               <b className="num">{pct(v)}%</b>
               <span className="num">{v} ratings</span>
@@ -1845,8 +1852,8 @@ function AboveBelowFans({ matches }: { matches: JournalMatch[] }) {
           ))}
         </ul>
       </div>
-      <Takeaway title={down ? "When you differ, it's usually downwards" : "When you differ, it's usually upwards"}>
-        <b className="num">{down ? below : above} of {above + below}</b> times you weren&apos;t level with the fans, you were {down ? "below" : "above"} them.
+      <Takeaway title={tie ? "When you differ, it goes both ways" : down ? "When you differ, it's usually downwards" : "When you differ, it's usually upwards"}>
+        {tie ? <>Of the <b className="num">{above + below}</b> times you weren&apos;t level with the fans, half were above and half below.</> : <><b className="num">{down ? below : above} of {above + below}</b> times you weren&apos;t level with the fans, you were {down ? "below" : "above"} them.</>}
       </Takeaway>
       <p className="ab-by-head"><b>By player</b><span>How often you were above, level or below the fans on each one</span></p>
       <p className="ab-key"><span><i className="up" />Above the fans</span><span><i className="level" />Level</span><span><i className="down" />Below</span></p>
@@ -1958,8 +1965,10 @@ function AgreeMost({ matches }: { matches: JournalMatch[] }) {
  */
 function ManagerVsTeamYou({ matches }: { matches: JournalMatch[] }) {
   const s = season(matches);
-  const usual = median(matches.map((m) => m.manager));
   const last = matches[0];
+  // 25 Nov: the usual leaves the match itself out and only counts the same manager (managerUsualBefore, like the story).
+  const { usual: before } = managerUsualBefore(last, matches);
+  const usual = before ?? median(matches.map((m) => m.manager));
   const diff = s.managerAvg - s.teamAvg;
   const lastGap = Math.round((last.manager - usual) * 10) / 10;
   return (
@@ -1972,7 +1981,10 @@ function ManagerVsTeamYou({ matches }: { matches: JournalMatch[] }) {
         <div><small>Team</small><strong className="num">{f1(s.teamAvg)}</strong></div>
       </div>
       <p className="j-same"><i aria-hidden>=</i><span>Like for like: both use the same <b className="num">{s.rated}</b> matches</span></p>
-      <p className="answer-line center">You rate the manager <b className="num">{f1(Math.abs(diff))}</b> {diff < 0 ? "below" : "above"} the team</p>
+      {/* 25 Nov, same rule as the Club Hub card: above / below / level from the unrounded averages; a real gap under
+          0.05 reads "slightly" instead of a misleading 0.0. */}
+      <p className="answer-line center">{Math.abs(diff) < 1e-9 ? "You rate the manager and the team equally"
+        : <>You rate the manager {Math.abs(diff) < 0.05 ? "slightly" : <b className="num">{f1(Math.abs(diff))}</b>} {diff < 0 ? "below" : "above"} the team</>}</p>
       <div className="j-baseline-row">
         <span>Last match · {label(last)}, {last.date}</span>
         <b className="num">{f1(last.manager)}</b>
@@ -1983,6 +1995,14 @@ function ManagerVsTeamYou({ matches }: { matches: JournalMatch[] }) {
 }
 
 const RESULT_WORD = { W: "wins", D: "draws", L: "losses" } as const;
+/** A gap shown on its own: a minus when the fans went the other way, otherwise as before. */
+const signed = (g: number) => (g < 0 ? `−${f1(-g)}` : f1(g));
+/** "1.6 higher" / "0.4 lower" / "slightly higher" / "the same": direction from the unrounded gap, size from the shown numbers. */
+function byResultWords(raw: number, shown: number) {
+  if (Math.abs(raw) < 1e-9) return <>the same</>;
+  const dir = raw > 0 ? "higher" : "lower";
+  return Math.abs(shown) < 0.05 ? <>slightly {dir}</> : <><b className="num">{f1(Math.abs(shown))}</b> {dir}</>;
+}
 const RESULT_ONE = { W: "win", D: "draw", L: "loss" } as const;
 const matchesWord = (n: number) => `${n} ${n === 1 ? "match" : "matches"}`;
 
@@ -2072,6 +2092,7 @@ function ResultEffect({ matches }: { matches: JournalMatch[] }) {
   const youGap = have.length > 1 && best.you !== null && worst.you !== null ? Number(f1(best.you)) - Number(f1(worst.you)) : null;
   const fanGap = have.length > 1 && best.fans !== null && worst.fans !== null ? Number(f1(best.fans)) - Number(f1(worst.fans)) : null;
   const single = have.filter((r) => r.n === 1);
+  const youRaw = have.length > 1 && best.you !== null && worst.you !== null ? best.you - worst.you : null;
   const sheet = picked && picked in RESULT_TITLE ? (picked as Result) : null;
   return (
     <Moment id="result" accent="sky" question="Does the result change how you rate the team?" title="Your Rating by Result"
@@ -2099,7 +2120,7 @@ function ResultEffect({ matches }: { matches: JournalMatch[] }) {
           </div>
           <p className="movers-key"><span>Tap a result to see the matches behind it</span></p>
           {youGap !== null && (
-            <p className="answer-line">After {RESULT_WORD[best.r]} you rate the squad <b className="num">{f1(youGap)}</b> higher than after {RESULT_WORD[worst.r]}.{fanGap !== null && <> Fans: <b className="num j-fan">{f1(fanGap)}</b>.</>}</p>
+            <p className="answer-line">After {RESULT_WORD[best.r]} you rate the squad {byResultWords(youRaw ?? 0, youGap)} than after {RESULT_WORD[worst.r]}.{fanGap !== null && <> Fans: <b className="num j-fan">{signed(fanGap)}</b>.</>}</p>
           )}
           {single.length > 0 && (
             <p className="j-onematch">Your {single.map((r) => RESULT_ONE[r.r]).join(" and ")} average is based on a single match, so treat it as a first read.</p>
@@ -2216,6 +2237,8 @@ function ManagerByResult({ matches }: { matches: JournalMatch[] }) {
   const best = rows[0], worst = rows[rows.length - 1];
   const gapOf = (k: "you" | "fans" | "team") => (rows.length > 1 && best[k] !== null && worst[k] !== null ? Number(f1(best[k]!)) - Number(f1(worst[k]!)) : null);
   const you = gapOf("you"), fans = gapOf("fans"), team = gapOf("team");
+  const youRaw = rows.length > 1 && best.you !== null && worst.you !== null ? best.you - worst.you : 0;
+  const single = rows.filter((r) => r.n === 1);
   return (
     <Moment id="mgrresult" accent="sky" question="Does the result change how you rate the manager?" title="The Manager by Result"
       context={`Your manager rating · ${compared.length} matches · ${SEASON}`}
@@ -2229,19 +2252,21 @@ function ManagerByResult({ matches }: { matches: JournalMatch[] }) {
         <>
           <div className="result-tiles" style={{ gridTemplateColumns: `repeat(${rows.length}, 1fr)` }}>
             {rows.map((r) => (
-              <div key={r.r} className={`rtile static ${r.r}`}>
+              <div key={r.r} className={`rtile static ${r.r}${r.n === 1 ? " one" : ""}`}>
                 <em className={`res ${r.r}`}>{r.r}</em>
                 <strong className="num">{r.you === null ? "—" : f1(r.you)}</strong>
                 <small>{RESULT_TITLE[r.r]}</small>
                 <b className="rtile-n">{matchesWord(r.n)}</b>
+                {r.n === 1 && <span className="rtile-flag">First read</span>}
               </div>
             ))}
           </div>
-          {you !== null && <p className="answer-line">After {RESULT_WORD[best.r]} you rate the manager <b className="num">{f1(you)}</b> higher than after {RESULT_WORD[worst.r]}.{fans !== null && <> Fans: <b className="num j-fan">{f1(fans)}</b>.</>}</p>}
+          {you !== null && <p className="answer-line">After {RESULT_WORD[best.r]} you rate the manager {byResultWords(youRaw, you)} than after {RESULT_WORD[worst.r]}.{fans !== null && <> Fans: <b className="num j-fan">{signed(fans)}</b>.</>}</p>}
+          {single.length > 0 && <p className="j-onematch">Your {single.map((r) => RESULT_ONE[r.r]).join(" and ")} average is based on a single match, so treat it as a first read.</p>}
           {you !== null && team !== null && (
             <p className="ga-impact">
               <span className="ga-impact-tag">Next to the team</span>
-              <span>{team > you ? <>The result moves your team rating more: <b className="num">{f1(team)}</b> between {RESULT_WORD[best.r]} and {RESULT_WORD[worst.r]}. You put results on the players more than the manager.</> : <>The result moves your manager rating as much as your team rating (<b className="num">{f1(team)}</b>), or more.</>}</span>
+              <span>{Math.abs(team) > Math.abs(you) ? <>The result moves your team rating more: <b className="num">{f1(team)}</b> between {RESULT_WORD[best.r]} and {RESULT_WORD[worst.r]}. You put results on the players more than the manager.</> : <>The result moves your manager rating as much as your team rating (<b className="num">{f1(team)}</b>), or more.</>}</span>
             </p>
           )}
           <SettledLine live={live} remaining={remaining} count={compared.length} />
@@ -2588,7 +2613,9 @@ function PlayerPattern() {
 const resultRows = eligible.map((p) => {
   const rs = playerByResult(p.short);
   const w = rs[0].avg, l = rs[2].avg;
-  return { p, rs, swing: w !== null && l !== null ? Math.round((w - l) * 10) / 10 : null };
+  // 25 Nov: both sides need RESULT_MIN ratings, so a swing never rests on a single match.
+  const ok = w !== null && l !== null && rs[0].n >= RESULT_MIN && rs[2].n >= RESULT_MIN;
+  return { p, rs, swing: ok ? Math.round((w! - l!) * 10) / 10 : null };
 });
 
 function ResultsPlayers() {
@@ -2628,8 +2655,8 @@ function ResultsPlayers() {
       ) : (
         <div className="swap-in">
           <div className="answer">
-            <strong className="answer-big">Results move {lead.p.short} most</strong>
-            <span className="answer-line"><b className="num">{f1(lead.swing!)}</b> lower after a loss than after a win</span>
+            <strong className="answer-big">{Math.abs(lead.swing!) < ALIGNED_WITHIN ? "Results barely move your ratings" : <>Results move {lead.p.short} most</>}</strong>
+            <span className="answer-line"><b className="num">{f1(Math.abs(lead.swing!))}</b> {lead.swing! > 0 ? "lower" : "higher"} after a loss than after a win{Math.abs(lead.swing!) < ALIGNED_WITHIN ? `, for ${lead.p.short}, the most of anyone` : ""}</span>
           </div>
           <ul className="movers j-patterns j-rlist">
             {ranked.map((x) => (

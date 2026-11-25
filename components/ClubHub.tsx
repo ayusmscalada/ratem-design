@@ -7,6 +7,7 @@ import { MatchCard, type RatingsSheet } from "./MatchCard";
 import { matchesFilter, usePrototype, type HistoryFilter } from "./Provider";
 import { FilterSheet } from "./FilterSheet";
 import { useRace } from "./Insights";
+import { RaceScene } from "./RaceScene";
 import { Delta, Img, Kit, Photo, RatingPill, Sheet, TeamLogo } from "./ui";
 
 /*
@@ -87,6 +88,23 @@ function Crown() {
 }
 
 /** Season MOTM Race teaser: the first thing on the Overview once the fan is up to date. */
+/**
+ * Season MOTM Race card (redesigned 25 Nov after the mobile dev's note: a close race should feel like one). The leader
+ * is the focus: a big kit in a lit stadium scene with a gold halo and a faint crown, the name, and his award count in
+ * gold. The chase strip makes the gap visible: one pip per award, the leader's gold, the chaser's light, his missing
+ * award(s) as a dashed gold slot, and a bold "N behind" badge. The movement is a small tag on the player it is about,
+ * the countdown is one short line, and the button is a frosted bar in the card's colours with a gold arrow (25 Nov: the small kits in it were dropped, they read as clutter).
+ * Tie and end-of-season states keep the same structure. Fanbase only: no personal data, no green.
+ */
+function RacePips({ n, of, tone }: { n: number; of: number; tone: "lead" | "chase" }) {
+  const total = Math.max(of, 1);
+  return (
+    <span className={`rh-pips ${tone}${total > 12 ? " bar" : ""}`} aria-hidden style={{ ["--n" as string]: Math.min(total, 12) }}>
+      {total > 12 ? <i style={{ width: `${(n / total) * 100}%` }} /> : Array.from({ length: total }, (_, i) => <i key={i} className={i < n ? "on" : "gap"} />)}
+    </span>
+  );
+}
+
 function RaceHero() {
   const race = useRace();
   const { fixtures, edges } = usePrototype();
@@ -98,37 +116,51 @@ function RaceHero() {
   const leader = race[0];
   const gap = leader.awards - chaser.awards;
   const mover = race.find((p) => p.move > 0);
+  // The chase strip: the leader and the closest chaser, or the two who share the lead.
+  const pair = tie ? leaders.slice(0, 2) : [leader, chaser];
+  // In a tie the kicker already says "Level at the top", so no movement tag on the player who drew level.
+  const moverInPair = mover && !tie && pair.includes(mover) ? mover : null;
+  const moveWhen = UPDATED.label.replace("Updated ", "");
+  const kicker = archived ? (tie ? "Shared the season" : "Season winner") : tie ? "Level at the top" : "Leads the race";
 
   return (
-    <section className="race-hero" aria-labelledby="race-hero-title">
-      <Photo className="rh-photo" src="/photos/floodlight.jpg" />
-      <div className="rh-glow" aria-hidden />
+    <section className={`race-hero v2${tie ? " tie" : ""}`} aria-labelledby="race-hero-title">
+      <RaceScene />
       <p className="rh-eyebrow"><Crown />Season MOTM Race · {SEASON}{archived && " · Final"}</p>
       <div className="rh-main">
         <div className="rh-kits" aria-hidden>
-          {leaders.slice(0, 2).map((p, i) => <span key={p.name} className={`rh-kit k${i}`}><Kit no={p.no} size={tie ? 62 : 84} keeper={p.pos === "GK"} /></span>)}
+          {leaders.slice(0, 2).map((p, i) => <span key={p.name} className={`rh-kit k${i}`}><Kit no={p.no} size={tie ? 66 : 92} keeper={p.pos === "GK"} /></span>)}
         </div>
         <div className="rh-copy">
-          <h2 id="race-hero-title">{tie ? `${leaders.map((p) => p.short).join(" & ")}` : leader.short}</h2>
+          <span className="rh-kicker">{kicker}</span>
+          <h2 id="race-hero-title">{tie ? leaders.map((p) => p.short).join(" & ") : leader.short}</h2>
           <p className="rh-stat"><strong className="num">{leader.awards}</strong><span>fan MOTM<br />awards{tie ? " each" : ""}</span></p>
         </div>
       </div>
-      <div className="rh-chase">
-        {tie ? (
-          <span>Level at the top. The next match can break the tie.</span>
-        ) : (
-          <>
-            <Kit no={chaser.no} size={26} keeper={chaser.pos === "GK"} />
-            <span><b>{chaser.short}</b> <span className="num">{chaser.awards}</span></span>
-            <span className="rh-gap"><b className="num">{gap}</b> behind</span>
-          </>
-        )}
+      <div className="rh-chase" role="group" aria-label={tie ? `${pair.map((p) => p.short).join(" and ")} level on ${leader.awards} awards` : `${chaser.short} ${chaser.awards} awards, ${gap} behind ${leader.short}`}>
+        <div className="rh-chase-head">
+          <span>{archived ? "Final standings" : tie ? "The race" : "The chase"}</span>
+          <b className={`rh-gap${tie ? " level" : ""}`}>{tie ? "Level" : archived ? <>Won by <span className="num">{gap}</span></> : <><span className="num">{gap}</span> behind</>}</b>
+        </div>
+        {pair.map((p, i) => (
+          <div key={p.name} className={`rh-lane${i === 0 || tie ? " lead" : ""}`}>
+            <Kit no={p.no} size={24} keeper={p.pos === "GK"} />
+            <span className="rh-lane-name">{p.short}{moverInPair === p && !archived && <em className="rh-up" title={`Moved up to ${p.rank === 2 ? "2nd" : `#${p.rank}`} ${moveWhen}`}>▲ {p.rank === 2 ? "2nd" : `#${p.rank}`}</em>}</span>
+            <RacePips n={p.awards} of={leader.awards} tone={i === 0 || tie ? "lead" : "chase"} />
+            <b className="num rh-lane-n">{p.awards}</b>
+          </div>
+        ))}
+        {tie && !archived && <p className="rh-chase-note">The next match can break the tie.</p>}
+        {mover && !moverInPair && !tie && !archived && <p className="rh-chase-note">▲ {mover.short} moved up to #{mover.rank} {moveWhen}</p>}
       </div>
       {edges.sample === "low" && !archived && <p className="low-sample">Early days: only {LOW_SAMPLE_MATCHES} matches rated so far, so the race can still change a lot.</p>}
-      {archived && <p className="rh-next">{tie ? "Shared" : `${leader.short} won`} the fans&apos; season MOTM race.</p>}
-      {mover && !tie && !archived && <p className="rh-move">▲ {mover.short} moved up to {mover.rank === 2 ? "2nd" : `#${mover.rank}`} {UPDATED.label.replace("Updated ", "")}</p>}
-      {next && <p className="rh-next">Standings update when rating closes in <b className="num">{next}</b></p>}
-      <Link href="/club-hub/insights/race" scroll={false} className="rh-cta">View full race<Img src="chevron-right.svg" size={16} /></Link>
+      {archived && tie && <p className="rh-next">The fans&apos; season MOTM race ended level.</p>}
+      {next && <p className="rh-next"><Img src="stopwatch.svg" size={14} /><span>Standings update in <b className="num">{next}</b>, when rating closes</span></p>}
+      <Link href="/club-hub/insights/race" scroll={false} className="rh-cta">
+        <span className="rh-cta-pad" aria-hidden />
+        <span className="rh-cta-label">View full race</span>
+        <span className="rh-cta-go" aria-hidden><Img src="chevron-right.svg" size={14} /></span>
+      </Link>
     </section>
   );
 }

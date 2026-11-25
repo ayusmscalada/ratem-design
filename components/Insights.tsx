@@ -167,7 +167,7 @@ function FanConfidenceShift() {
 
   return (
     <Moment id="shift" accent="violet" isNew failed={edges.partial ? { onRetry: () => setEdges({ partial: false }) } : undefined} question="Which players are fans warming to, or cooling on?" title="Who's Up, Who's Down"
-      context={player ? `${player.name} · his last 5 matches vs his whole season` : "Fan ratings in the last 5 matches, compared with the whole season"}
+      context={player ? `${player.name} · his last 5 matches vs his ${SEASON} season` : `Fan ratings in the last 5 matches, compared with the whole ${SEASON} season`}
       filter={<PlayerFilter label="Player" options={options} value={value} onChange={(id) => setPlayerFilter("shift", id)} />}
       note={<>We compare each player&apos;s average fan rating in the last 5 matches with his season average. Players need 8+ fan-rated matches.</>}>
       {loading ? <Skeleton rows={4} /> : player ? (
@@ -302,7 +302,7 @@ function WidestRange() {
 
   return (
     <Moment id="range" accent="gold" question="Which player’s ratings varied the most?" title="Widest Rating Range"
-      context={shown === "all" ? `Widest spread in the squad · ${SEASON}` : `${p.name} · ${p.apps} fan-rated appearances`}
+      context={shown === "all" ? `Widest spread in the squad · ${SEASON}` : `${p.name} · ${p.apps} fan-rated appearances · ${SEASON}`}
       filter={<PlayerFilter label="Player" options={options} value={value} onChange={(id) => setPlayerFilter("range", id)} />}
       note={<>Range = the difference between a player&apos;s highest and lowest fan rating this season. Players need 5+ rated appearances to qualify.</>}>
       {loading ? <Skeleton rows={3} /> : (
@@ -394,7 +394,7 @@ function TeamByResult() {
     { label: "Losses", n: edges.draws ? 2 : 4, v: 6.2, tone: "L" },
   ];
   return (
-    <Moment id="result" accent="sky" question="Does the result change how fans rate the team?" title="Team Rating by Result" context={`Fan squad rating · ${RATED_FIXTURES} rated fixtures`}>
+    <Moment id="result" accent="sky" question="Does the result change how fans rate the team?" title="Team Rating by Result" context={`Fan squad rating · ${SEASON} · ${RATED_FIXTURES} rated fixtures`}>
       <div className="result-tiles">
         {rows.map((r) => (
           <div key={r.label} className={`rtile ${r.tone}`}>
@@ -412,25 +412,40 @@ function TeamByResult() {
 /* ---------- Manager ---------- */
 
 /** The gap between two scores, set into the seam between them: coral when the first is lower, yellow when higher. */
+/**
+ * Gap badge (25 Nov, product + mobile dev): above / below / level is decided on the unrounded values from the same
+ * fixtures, then shown to one decimal. Level only when they are truly equal: neutral 0.0. A real gap smaller than 0.05
+ * keeps its colour and reads "<0.1", so a rounded 0.0 never looks level when it isn't.
+ */
+function gapLabel(value: number) {
+  if (value === 0) return "0.0";
+  const a = Math.abs(value);
+  return a < 0.05 ? "<0.1" : `${value > 0 ? "+" : "−"}${a.toFixed(1)}`;
+}
+
 function GapBadge({ value }: { value: number }) {
-  const r = Math.round(value * 10) / 10;
-  const tone = r > 0 ? "up" : r < 0 ? "down" : "flat";
+  const tone = value > 0 ? "up" : value < 0 ? "down" : "flat";
   return (
     <span className={`h2h-gap ${tone}`} aria-hidden="true">
-      <b className="num">{r > 0 ? `+${r.toFixed(1)}` : r < 0 ? `−${Math.abs(r).toFixed(1)}` : "0.0"}</b>
-      <small>{r === 0 ? "level" : "gap"}</small>
+      <b className="num">{gapLabel(value)}</b>
+      <small>{value === 0 ? "level" : "gap"}</small>
     </span>
   );
 }
 
 function ManagerVsTeam() {
-  const diff = MANAGER_SEASON - TEAM_SEASON;
+  const { edges } = usePrototype();
+  // Review states: the sample (manager below), level, and manager above. The manager keeps his season figure.
+  const team = edges.mvt === "level" ? MANAGER_SEASON : edges.mvt === "above" ? 6.1 : TEAM_SEASON;
+  const diff = Math.round((MANAGER_SEASON - team) * 1000) / 1000;
+  const level = diff === 0;
+  const size = Math.abs(diff) < 0.05 ? "slightly" : <b className="num">{Math.abs(diff).toFixed(1)}</b>;
   return (
     <Moment id="mvt" accent="blue" question="Do fans rate the manager above or below the players?" title="Manager vs Team" context={`Fan ratings · same ${RATED_FIXTURES} fixtures · ${SEASON}`}
       note="Team = average of all fan player ratings. Both figures use the same fixtures.">
       {/* 24 Nov (mobile dev's note): the gap is the point of this card, so it's the round badge set into the seam between the
           two scores, and Manager / Team each get an icon medallion (tie, ball). */}
-      <div className="h2h" role="group" aria-label={`Manager ${MANAGER_SEASON.toFixed(1)}, team ${TEAM_SEASON.toFixed(1)}: the manager is ${Math.abs(diff).toFixed(1)} ${diff < 0 ? "below" : "above"} the team`}>
+      <div className={`h2h${level ? " level" : ""}`} role="group" aria-label={`Manager ${MANAGER_SEASON.toFixed(1)}, team ${team.toFixed(1)}: ${level ? "rated equally" : `the manager is ${gapLabel(Math.abs(diff))} ${diff < 0 ? "below" : "above"} the team`}`}>
         <div className="h2h-side">
           <span className="h2h-icon tie"><TieIcon /></span>
           <small>Manager</small>
@@ -439,11 +454,11 @@ function ManagerVsTeam() {
         <div className="h2h-side">
           <span className="h2h-icon ball"><BallIcon /></span>
           <small>Team</small>
-          <strong className="num">{TEAM_SEASON.toFixed(1)}</strong>
+          <strong className="num">{team.toFixed(1)}</strong>
         </div>
         <GapBadge value={diff} />
       </div>
-      <p className="answer-line center">Fans rate the manager <b className="num">{Math.abs(diff).toFixed(1)}</b> {diff < 0 ? "below" : "above"} the team</p>
+      <p className="answer-line center">{level ? "Manager and team rated equally" : <>Fans rate the manager {size} {diff < 0 ? "below" : "above"} the team</>}</p>
     </Moment>
   );
 }
@@ -451,10 +466,12 @@ function ManagerVsTeam() {
 function HomeAway() {
   const { edges } = usePrototype();
   const equal = edges.managerGap === "equal";
-  const home = equal ? 7.7 : 7.2;
-  const away = equal ? 7.7 : 6.4;
+  // Season only (25 Nov, backend now counts this season from 1 July): 8 home + 8 away = the 16 rated fixtures, and the
+  // two averages meet at the manager's season average (6.4), like the Manager vs Team and Trend cards.
+  const home = equal ? MANAGER_SEASON : 6.8;
+  const away = equal ? MANAGER_SEASON : 6.0;
   return (
-    <Moment id="venue" accent="sky" question="Is the manager rated differently home and away?" title="Manager: Home vs Away" context={`Fan manager rating · ${equal ? "5 home, 7 away" : "8 home, 8 away"} fixtures`}>
+    <Moment id="venue" accent="sky" question="Is the manager rated differently home and away?" title="Manager: Home vs Away" context={`Fan manager rating · ${SEASON} · 8 home, 8 away fixtures`}>
       <div className="vs-pair">
         <div><small><Img src="stadium.svg" w={16} h={16} />Home</small><strong className="num">{home.toFixed(1)}</strong></div>
         <span className="vs">vs</span>
@@ -472,7 +489,7 @@ function ManagerTrend() {
   const first = MANAGER_TREND[0];
   const last = MANAGER_TREND[MANAGER_TREND.length - 1];
   return (
-    <Moment id="mtrend" accent="violet" question="How has the manager's fan rating moved?" title="Manager Rating Trend" context={`Last ${MANAGER_TREND.length} fixtures · season average ${MANAGER_SEASON.toFixed(1)}`}>
+    <Moment id="mtrend" accent="violet" question="How has the manager's fan rating moved?" title="Manager Rating Trend" context={`Last ${MANAGER_TREND.length} fixtures · ${SEASON} average ${MANAGER_SEASON.toFixed(1)}`}>
       {edges.managerTrend === "none" && <div className="empty-state"><strong>No trend yet</strong><span>The trend appears once fans have rated the manager in a fixture.</span></div>}
       {edges.managerTrend === "one" && <div className="empty-state"><strong className="num">7.7</strong><span>Only one rated fixture so far (vs Inter, 1 Mar). A trend needs at least two.</span></div>}
       {edges.managerTrend === "many" && (
