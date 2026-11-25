@@ -1313,9 +1313,10 @@ function MotmByPosition({ matches }: { matches: JournalMatch[] }) {
         <span className="answer-line"><b className="num">{top.n} of {n}</b> of your MOTM picks were {top.pos === "GK" ? "goalkeepers" : `in ${top.label.toLowerCase()}`}</span>
       </div>
       <ul className="pos-list" aria-label="Your MOTM picks by position">
+        {/* 25 Nov (Michel): the same small position art as Your Ratings by Position; the leading group's goes green. */}
         {rows.map((r) => (
-          <li key={r.pos}>
-            <span className="pos-name">{r.label}</span>
+          <li key={r.pos} className={r.pos === top.pos ? "is-top" : undefined}>
+            <span className="pos-name"><PosIcon label={r.label} />{r.label}</span>
             <b className="num">{r.n}</b>
             <span className="pos-share num">{Math.round((r.n / Math.max(1, n)) * 100)}%</span>
             <span className="pos-bar" aria-hidden><i style={{ width: `${(r.n / Math.max(1, top.n)) * 100}%` }} /></span>

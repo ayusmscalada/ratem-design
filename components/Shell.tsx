@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { usePrototype } from "./Provider";
 import { Img, NavGlyph } from "./ui";
 import { TABS } from "@/lib/data";
@@ -11,12 +11,25 @@ import { JOURNAL_TABS } from "@/lib/journal";
 function ReviewPanel() {
   const { edges, setEdges } = usePrototype();
   const pathname = usePathname();
+  const body = useRef<HTMLDivElement>(null);
+  // Keep the current screen's link in view inside the panel's own scroll.
+  // Scrolls only the panel body (scrollIntoView could also move the stage).
+  useEffect(() => {
+    const b = body.current;
+    const a = b?.querySelector<HTMLElement>("a.on");
+    if (!b || !a) return;
+    if (a.offsetTop < b.scrollTop || a.offsetTop + a.offsetHeight > b.scrollTop + b.clientHeight) b.scrollTop = a.offsetTop - b.clientHeight / 3;
+  }, [pathname]);
   return (
     <aside className="review">
-      <p className="review-eyebrow">RATEM prototype</p>
-      <h1>Club Hub &amp; My Journal</h1>
-      <p className="review-note">Frontend only, using sample data. These controls sit outside the app.</p>
-      <h2>Screens</h2>
+      {/* 25 Nov: the panel is a fixed-height card next to the phone; only its body scrolls (it had grown to ~2,100px and pushed the phone half a page down). */}
+      <div className="review-head">
+        <p className="review-eyebrow">RATEM prototype</p>
+        <h1>Club Hub &amp;<br />My Journal</h1>
+        <p className="review-note">Frontend only, using sample data. These controls sit outside the app.</p>
+      </div>
+      <div className="review-body" ref={body}>
+      <h2>Club Hub</h2>
       <nav>
         <Link href="/club-hub" scroll={false} className={pathname === "/club-hub" ? "on" : ""}>Hub</Link>
         {TABS.map((t) => (
@@ -37,6 +50,7 @@ function ReviewPanel() {
       <nav>
         <Link href="/club-hub/match/gladbach" scroll={false} className={pathname === "/club-hub/match/gladbach" ? "on" : ""}>Finished match (@ Gladbach)</Link>
       </nav>
+      <h2>Journal settings</h2>
       <label>
         My Journal history
         <select value={edges.journal} onChange={(e) => setEdges({ journal: e.target.value as "full" | "new" })}>
@@ -155,6 +169,7 @@ function ReviewPanel() {
           <option value="no">Season has no draws</option>
         </select>
       </label>
+      </div>
     </aside>
   );
 }

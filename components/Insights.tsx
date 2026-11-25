@@ -255,6 +255,8 @@ const POS_ICONS: Record<string, ReactNode> = {
   Midfield: (<><path d="M5.5 6 12 12l6.5-6M12 12l-6 6.5M12 12l6 6.5M5.5 6h13" /><circle cx="5.5" cy="6" r="2" /><circle cx="18.5" cy="6" r="2" /><circle cx="12" cy="12" r="2.2" /><circle cx="6" cy="18.5" r="2" /><circle cx="18" cy="18.5" r="2" /></>),
   // a shield: protection and solidity
   Defence: (<><path d="M12 2.8 19.2 5.6v5.6c0 4.6-3 8-7.2 10-4.2-2-7.2-5.4-7.2-10V5.6Z" /><path d="M12 6.6v11" /></>),
+  // a keeper's glove with its wrist strap (25 Nov, for MOTM Picks by Position). One path, so the faint stroke has no bright overlaps.
+  Goalkeeper: (<path d="M7.6 17.4 5.3 14.1a1.5 1.5 0 0 1 2.3-1.85V5.8a1.4 1.4 0 0 1 2.8 0V4.6a1.4 1.4 0 0 1 2.8 0v.8a1.4 1.4 0 0 1 2.8 0v2a1.4 1.4 0 0 1 2.8 0V13c0 2.6-1.4 4.4-3.4 4.4M10.4 5.8v5M13.2 5.4v5.4M16 7.4v3.8M8.1 17.4h7a1.2 1.2 0 0 1 1.2 1.2v1.2a1.2 1.2 0 0 1-1.2 1.2h-7a1.2 1.2 0 0 1-1.2-1.2v-1.2a1.2 1.2 0 0 1 1.2-1.2Z" />),
 };
 
 export function PosIcon({ label }: { label: string }) {

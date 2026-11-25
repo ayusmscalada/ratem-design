@@ -143,6 +143,8 @@ Second round (24 Nov, same thread; Warren: one headline, one visual, extra detai
 
 Third round (Michel, 24 Nov pm): Goal Contributions shows the fans' actual averages under yours in each box. Each box got a "You · 8.1" row ("You" label on the big number's baseline, both big numbers green) and a smaller "Fans · 7.8" row under a hairline: card `1042:15581` rows `1084:15538`–`1084:15545`, Rating Identity `456:798` rows `1084:15528`–`1084:15535`. The BottomNav on `456:798`, `361:781` and `359:781` was put back at the bottom of each frame (earlier rounds had changed the frame heights without moving it).
 
+MOTM Picks by Position art (Michel's Figma comment, 25 Nov): every row has the 26px position icon in front of its name, as in Your Ratings by Position (`360:1039`). Attack, Midfield and Defence are clones of `360:1070`/`360:1087`/`360:1104`; Goalkeeper is a new keeper glove (one vector, same 1.625 stroke). The leading row's icon is green, the others white at 45%. Rows are 44 tall (were 36), columns 122/22/36/108, left padding 10. Icons: MOTM Profile `459:798` `1118:15528`–`1118:15542`, Live `455:798` `1118:15544`–`1118:15558`, every-swipe-card mockup `465:798` `1118:15560`–`1118:15574`. The swipe row grid in `459:1430` and the stacked row in `465:1420` grew to fit, and `459:798` and `465:798` grew by the same amount with their BottomNav moved down. `455:798` didn't need to grow, because its tallest card already sets the row height.
+
 390 frames (17 Nov): the last 15 frames at 370 are now 390, flat like `379:781`: `338:781`, `457:798`, `469:798`, `541:14455`, `541:14543`, `541:14629`, `550:14522`, `550:14595`, `550:14897`, `563:14686`, `563:14784`, `563:14969`, `563:15153`, `563:15262`, `564:14660`.
 
 ### 09 · My Journal · Premium (later)

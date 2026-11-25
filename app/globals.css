@@ -487,6 +487,31 @@ button:disabled { cursor: default; }
 .stage::before { content: ""; position: fixed; inset: 0; z-index: -1; background: radial-gradient(60% 60% at 60% 40%, rgba(7,74,255,.22), transparent 70%), linear-gradient(180deg, rgba(7,11,28,.82), #070b1c 80%), url(/photos/stadium-night.jpg) center / cover no-repeat; filter: saturate(.7); }
 .review h1 { font-family: var(--display); font-size: 34px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; }
 
+/* 25 Nov, review layout: the panel had grown to ~2,100px of controls and the stage centred the phone against it, so the
+   phone sat half a page down. Now the stage is exactly one viewport, the panel is a card as tall as the phone, and only
+   the panel's body scrolls. */
+.stage { height: 100dvh; min-height: 0; overflow: hidden; gap: 40px; padding: 24px; }
+.phone { height: min(844px, calc(100dvh - 48px)); }
+.review { width: 288px; height: min(844px, calc(100dvh - 48px)); flex: none; display: flex; flex-direction: column; overflow: hidden; border-radius: 28px; background: linear-gradient(180deg, rgba(18,30,78,.72), rgba(7,12,32,.86) 46%); border: 1px solid rgba(255,255,255,.09); box-shadow: 0 24px 70px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.06); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.review-head { flex: none; padding: 22px 22px 16px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.review-head h1 { font-size: 28px; line-height: 1.02; margin: 6px 0 10px; }
+.review-head .review-note { font-size: 12.5px; color: #93a1c9; }
+.review-body { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 14px 28px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.18) transparent;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 16px, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(180deg, transparent 0, #000 16px, #000 calc(100% - 32px), transparent); }
+.review-body::-webkit-scrollbar { width: 6px; }
+.review-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,.16); border-radius: 99px; }
+.review-body h2 { margin: 22px 8px 8px; }
+.review-body h2:first-child { margin-top: 16px; }
+.review-body nav a { display: block; padding: 7px 10px; color: #c9d2ec; }
+.review-body nav a.on { box-shadow: inset 3px 0 0 #fff; }
+.review-body label { margin: 0 8px 12px; font-size: 12.5px; color: #c9d2ec; }
+.review-body select { width: 100%; font-size: 13px; cursor: pointer; }
+@media (max-width: 780px) {
+  .review { display: none; }
+  .stage { padding: 0; }
+  .phone { width: 100%; height: 100dvh; border-radius: 0; box-shadow: none; }
+}
+
 /* section headings */
 .section-head h2, .history-head h2 { font-family: var(--display); font-size: 22px; line-height: 26px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: #fff; }
 
@@ -1457,6 +1482,11 @@ body { font-family: var(--sans); font-size: 14px; line-height: 1.45; }
 
 .pos-list { list-style: none; display: grid; gap: 6px; }
 .pos-list li { display: grid; grid-template-columns: 92px 26px 40px 1fr; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border-radius: 12px; background: rgba(0,0,0,.25); font-size: 13px; }
+/* 25 Nov (Michel): position art next to each name, as in Your Ratings by Position. Wider name column for icon + "Goalkeeper". */
+.pos-list li { grid-template-columns: 122px 22px 36px 1fr; min-height: 44px; padding: 0 12px 0 10px; }
+.pos-list .pos-name { gap: 8px; }
+.pos-list .pos-icon { margin-right: 0; }
+.pos-list li.is-top .pos-icon { color: var(--you); }
 .pos-list li b { font-size: 16px; color: var(--you-text); text-align: right; }
 .pos-share { font-size: 11.5px; color: var(--text-meta); }
 .pos-bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; }
