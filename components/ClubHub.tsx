@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { CLUB, DIVISIVE, LOW_SAMPLE_MATCHES, FAN_MEDIAN, FAN_MOOD, MANAGER, MANAGER_SEASON, SEASON, SHIFTS, SQUAD, TEAM_SEASON, UPDATED, nextUpdate, type Fixture, type Rating } from "@/lib/data";
 import { MatchCard, type RatingsSheet } from "./MatchCard";
@@ -9,7 +9,7 @@ import { FilterSheet } from "./FilterSheet";
 import { useRace } from "./Insights";
 import { RaceScene } from "./RaceScene";
 import { CompetitionArt, CompetitionIcon, competitionKind } from "./CompetitionSkin";
-import { Delta, FanNum, Img, Kit, Photo, Sheet, TeamLogo } from "./ui";
+import { Delta, FanNum, Img, Kit, Photo, Sheet, TeamLogo, useFitName } from "./ui";
 
 /*
  * Club Hub = the fanbase. My Journal = the user. (Client rule, 4 Nov.)
@@ -39,32 +39,14 @@ function FollowButton() {
 }
 
 /**
- * The club name stays on one line (26 Nov pm, like the mock): it starts at its CSS size (38, or 32 on a 360 phone) and
- * steps down to 26 when the row is tight, for a long club name or the wider Following / pending states of the button.
- * Only past that does it wrap. In the app this is the platform's auto-size text.
+ * The club name stays on one line (useFitName): it steps down to 26 when the row is tight, for a long club name or the
+ * wider Following / pending states of the button. Only past that does it wrap.
  */
 function ClubName({ name }: { name: string }) {
   const ref = useRef<HTMLElement>(null);
   const { follow } = usePrototype();
-  useLayoutEffect(() => {
-    const el = ref.current;
-    const row = el?.closest(".club-row");
-    if (!el || !row) return;
-    const fit = () => {
-      el.style.fontSize = "";
-      el.style.whiteSpace = "nowrap";
-      const room = parseFloat(getComputedStyle(row).gridTemplateColumns.split(" ")[1]);
-      if (!room) return;
-      let size = parseFloat(getComputedStyle(el).fontSize);
-      while (el.getBoundingClientRect().width > room && size > 26) { size -= 1; el.style.fontSize = `${size}px`; }
-      if (el.getBoundingClientRect().width > room) el.style.whiteSpace = "normal";
-    };
-    fit();
-    document.fonts?.ready.then(fit);
-    const ro = new ResizeObserver(fit);
-    ro.observe(row);
-    return () => ro.disconnect();
-  }, [name, follow]);
+  // The room is the name column of the club row (the Follow button takes the rest).
+  useFitName(ref, (el) => { const row = el.closest(".club-row"); return row ? { box: row, width: parseFloat(getComputedStyle(row).gridTemplateColumns.split(" ")[1]) } : null; }, [name, follow]);
   return <strong ref={ref} className="club-name">{name}</strong>;
 }
 
@@ -91,7 +73,8 @@ function HubHeader() {
           hot centre, the season line in a dark pill). */}
       <div className="club-row">
         <span className="club-crest">
-          <Img src="logo-sturm.png" size={72} />
+          {/* The club's own crest; with no crest asset, the same shield fallback as everywhere else (27 Nov, D-30). */}
+          <TeamLogo name={CLUB} size={72} />
         </span>
         <div className="club-id">
           <ClubName name={CLUB} />
@@ -305,7 +288,9 @@ function InsightRail() {
     edges.partial
       ? { href: "fan-mood#shift", accent: "violet", label: "Who's Up, Who's Down", big: "—", line: <>Couldn&apos;t load. Open to try again.</>, fresh: true }
       : { href: "fan-mood#shift", accent: "violet", label: "Who's Up, Who's Down", big: <Delta value={shift.recent - shift.season} />, line: <>Fans have {cooled ? "cooled on" : "warmed to"} {shift.short}</>, fresh: true },
-    { href: "fan-mood#divisive", accent: "coral", label: "Most Divisive", big: <span className="tile-name">{DIVISIVE.short.replace("-", "-​")}</span>, line: <>{DIVISIVE.bands[3].share}% gave 8–10, {DIVISIVE.bands[0].share}% gave 1–3</> },
+    // 27 Nov (D-31): his kit with his number above the name, like the race tile, from the shared Kit at the same size so the
+    // RATEM badge matches. No number in the data: the same kit without a number.
+    { href: "fan-mood#divisive", accent: "coral", label: "Most Divisive", art: <span className="tile-art tight"><Kit no={DIVISIVE.no} size={52} keeper={DIVISIVE.pos === "GK"} /></span>, big: <span className="tile-name">{DIVISIVE.short.replace("-", "-​")}</span>, line: <>{DIVISIVE.bands[3].share}% gave 8–10, {DIVISIVE.bands[0].share}% gave 1–3</> },
     { href: "manager#mvt", accent: "blue", label: "Manager vs Team", big: <>{MANAGER_SEASON.toFixed(1)}<small> / {TEAM_SEASON.toFixed(1)}</small></>, line: <>Manager <Delta value={MANAGER_SEASON - TEAM_SEASON} /> vs team</> },
     { href: "matches#extremes", accent: "sky", label: "Best-rated match", big: "8.4", line: <>vs Man City, 4–1 · 12 Jan</> },
   ];

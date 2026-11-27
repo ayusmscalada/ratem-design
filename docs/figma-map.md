@@ -416,3 +416,17 @@ Club Hub MOTM by Position, 27 Nov (Michel's idea, Warren's spec): the swipe behi
 - New frame `1496:16551` "P2 / Insights / Players · By position, card 2 of 2 (MOTM by Position)" in 05 at x1490 y3000, label `1496:16563` above it:
   - head `1496:16552` (2 / 2), card "Moment · MOTM by Position" `1496:16448`, dots `1496:16560`;
   - rows `1496:16498` are the Journal card's rows in fan colours: counts `rating/fan-text`, bars `rating/fan-line`, Attack (most) with the gold 14% fill and 3px gold left edge like the Highest row.
+
+D-30 / RAT-70, 27 Nov (prototype and Figma):
+- Insights header crest: the five Insights screens in 05 already had the frameless crest from D-27 ("Club crest · no circle, rim light", 72 with glow). Staging was behind.
+  - Prototype: both headers use `TeamLogo` (no crest asset → shield with initials, with the same rim light and glow) and the shared `useFitName` (a long name goes from 38 to 26 on one line, then wraps).
+- Race podium: "Spotlight · first place only" `1504:16437` (Beam `1504:16438`, Core `1504:16439`, Pool `1504:16440`) in the lights art `1294:16267` of Insights MOTM Race `29:13784`.
+  - Prototype: when first place is tied, the one light is centred and widened over the tied steps.
+- Handoff note frame `1507:16545` in 05 under the MOTM Race screen. It says the single spotlight replaces the D-28 "all spotlights removed" note.
+- States board: the crown emoji is gone from the season-ended eyebrow `123:14372`.
+
+D-31 / RAT-71, 27 Nov (prototype and Figma), Club Hub Overview Fanbase insights rail (`27:13808` in Default and `62:14253` in Nothing to rate):
+- Every tile is 187 tall, like the prototype (was 168).
+- The Who's Up label reads "Who's Up,⏎Who's Down" (`27:13819`, `62:14264`).
+- The Most Divisive art slot (`27:13825`, `62:14270`) holds a clone of the race tile's "RATEM kit · leader" instance with 66 (`1505:13573`, `1505:13610`). The name is 24 at 94%, with a 4 gap.
+- Handoff frame `1506:16473` in 05 at x2900 y1040, with its label `1506:16604`: every tile in a grid, plus a 360 rail viewport `1506:16504`.

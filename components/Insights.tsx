@@ -8,7 +8,7 @@ import {
   POSITION_RATINGS, RANGES, RATED_FIXTURES, SEASON, SHIFTS, TABS, TEAM_SEASON, UPDATED, nextUpdate, type RaceEntry, type TabId,
 } from "@/lib/data";
 import { usePrototype } from "./Provider";
-import { Delta, FanNum, Img, Kit, Moment, Photo, PlayerFilter, TeamLogo, useSwap } from "./ui";
+import { Delta, FanNum, Img, Kit, Moment, Photo, PlayerFilter, TeamLogo, useFitName, useSwap } from "./ui";
 import { BallIcon, TieIcon } from "./MgrIcons";
 import { SwipeSet } from "./SwipeSet";
 import { HUB_TAB_ICON } from "./TabIcons";
@@ -49,9 +49,9 @@ export function Skeleton({ rows = 3 }: { rows?: number }) {
 /* ---------- MOTM Race ---------- */
 
 /*
- * Podium as an awards stage (26 Nov, mobile dev: "more exciting, like a real football awards experience"): floodlights
- * and a spotlight behind (PodiumLights), the leader raised on a gold step with a halo and a sheen, and subtle silver and
- * bronze for second and third. Step heights follow the rank, like a real podium (equal totals share a rank and a height).
+ * Podium as an awards stage (26 Nov, mobile dev: "more exciting, like a real football awards experience"): a quiet stage
+ * behind (PodiumLights) with one soft spotlight over first place only (27 Nov, D-30), the leader raised on a gold step
+ * with a halo and a sheen, and subtle silver and bronze for second and third. Step heights follow the rank, like a real podium (equal totals share a rank and a height).
  */
 const STEP_H: Record<number, number> = { 1: 196, 2: 156, 3: 132 };
 
@@ -60,7 +60,7 @@ function Podium({ race }: { race: ReturnType<typeof ranked> }) {
   const order = [top[1], top[0], top[2]].filter(Boolean);
   return (
     <div className="race-stage">
-      <PodiumLights />
+      <PodiumLights leaders={top.filter((p) => p.rank === 1).length} />
     <div className="podium" role="list" aria-label="Top three in the season MOTM race">
       {order.map((p) => (
         <div key={p.name} role="listitem" className={`step r${Math.min(p.rank, 3)}`} style={{ ["--h" as string]: `${STEP_H[p.rank] ?? 120}px` }}>
@@ -610,6 +610,12 @@ const CONTENT: Record<TabId, ReactNode> = {
 let lastIndex = -1;
 
 
+function InsightsClubName() {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useFitName(ref, (el) => { const box = el.parentElement; return box ? { box, width: box.getBoundingClientRect().width } : null; }, [CLUB]);
+  return <h1 ref={ref} className="club-name" aria-label={`${CLUB} insights`}>{CLUB}</h1>;
+}
+
 export function Insights({ tab }: { tab: TabId }) {
   const router = useRouter();
   const active = useRef<HTMLAnchorElement>(null);
@@ -641,9 +647,11 @@ export function Insights({ tab }: { tab: TabId }) {
         <span className="ib-page"><svg viewBox="9 13 22 14" width="16" height="10" aria-hidden><path d="M11.4 26 10 24.6l7.4-7.45 4 4 5.2-5.15H24v-2h6v6h-2v-2.6L21.4 24l-4-4-6 6Z" fill="currentColor" /></svg>Insights</span>
         <div className="ib-title">
           {/* 26 Nov: same club identity as the Club Hub header (crest on its own with a glow, metallic name, glowing underline). */}
-          <span className="club-crest"><Img src="logo-sturm.png" size={72} /></span>
+          {/* 27 Nov (D-30): the crest stands on its own, exactly like Club Hub (no circle behind it), and a long club name
+              steps down to fit on one line the same way, so it never runs into the Insights pill. */}
+          <span className="club-crest"><TeamLogo name={CLUB} size={72} /></span>
           <div>
-            <h1 className="club-name" aria-label={`${CLUB} insights`}>{CLUB}</h1>
+            <InsightsClubName />
             <p>{SEASON} · {archived ? "Season ended · final" : `${UPDATED.label}, ${UPDATED.date}`}</p>
             {/* 23 Nov: the strip under the header is gone; one small pill holds the countdown (every card updates together). */}
             {nextHub && <p className="next-pill" title="Club Hub insights update when the open match's rating window closes"><Img src="stopwatch.svg" size={12} />Next update in <b className="num">{nextHub}</b></p>}

@@ -2645,3 +2645,13 @@ button.step:disabled { cursor: default; }
 .jl-list .xs-pill img { width: 11px; height: 11px; }
 /* Same 40px cells as the old pills, so the name column keeps its width and "↑ 0.3 vs fans" never runs into the numbers */
 .j-row-rating .fan-num, .j-row-rating .you-num { min-width: 40px; }
+
+/* 27 Nov (D-31): Most Divisive tile has the player's kit over his name. The kit sits a little closer to the name and a
+   two-line name is set a touch tighter, so the tile stays the rail's usual height (187) instead of growing. The kit stays centred in the space, as on the race tile. */
+.tile-art.tight + .tile-big { margin-top: 0; }
+.tile-art.tight + .tile-big .tile-name { line-height: .92; }
+
+/* 27 Nov (D-30): a crest drawn as a shape (the shield fallback for a club with no crest asset) gets the same white rim
+   light and blue glow as a crest image, in both headers. */
+.club-crest svg { filter: drop-shadow(0 0 1.5px rgba(255,255,255,.95)) drop-shadow(0 0 8px rgba(170,200,255,.8)) drop-shadow(0 0 20px rgba(90,130,255,.55)) drop-shadow(0 6px 12px rgba(0,0,0,.45)); }
+.ib-title > div { min-width: 0; flex: 1; }

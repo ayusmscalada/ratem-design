@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { KIT, LOGOS, LOW_SAMPLE_MATCHES } from "@/lib/data";
 import { usePrototype } from "./Provider";
@@ -65,6 +65,34 @@ export function Card({ title, children, gap = 9 }: { title: string; children: Re
  * list's one "Fans" column header. No circle, no background and no "Fans" label per row: the header and the colour
  * already say whose rating it is.
  */
+/**
+ * A club name stays on one line (26 Nov pm, like the mock): it starts at its CSS size (38, or 32 on a 360 phone) and
+ * steps down to 26 when the room is tight. Only past that does it wrap. Club Hub and Insights headers share it (27 Nov,
+ * D-30), so a long club name behaves the same in both. In the app this is the platform's auto-size text.
+ */
+export function useFitName(ref: RefObject<HTMLElement | null>, roomOf: (el: HTMLElement) => { box: Element; width: number } | null, deps: unknown[]) {
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.fontSize = "";
+      el.style.whiteSpace = "nowrap";
+      const room = roomOf(el);
+      if (!room || !room.width) return;
+      let size = parseFloat(getComputedStyle(el).fontSize);
+      while (el.getBoundingClientRect().width > room.width && size > 26) { size -= 1; el.style.fontSize = `${size}px`; }
+      if (el.getBoundingClientRect().width > room.width) el.style.whiteSpace = "normal";
+    };
+    fit();
+    document.fonts?.ready.then(fit);
+    const box = roomOf(el)?.box;
+    const ro = new ResizeObserver(fit);
+    if (box) ro.observe(box);
+    return () => ro.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+}
+
 export function FanNum({ value }: { value: number }) {
   return <b className="fan-num num" aria-label={`Fans' rating ${value.toFixed(1)}`}>{value.toFixed(1)}</b>;
 }
