@@ -430,3 +430,17 @@ D-31 / RAT-71, 27 Nov (prototype and Figma), Club Hub Overview Fanbase insights 
 - The Who's Up label reads "Who's Up,⏎Who's Down" (`27:13819`, `62:14264`).
 - The Most Divisive art slot (`27:13825`, `62:14270`) holds a clone of the race tile's "RATEM kit · leader" instance with 66 (`1505:13573`, `1505:13610`). The name is 24 at 94%, with a 4 gap.
 - Handoff frame `1506:16473` in 05 at x2900 y1040, with its label `1506:16604`: every tile in a grid, plus a 360 rail viewport `1506:16504`.
+
+D-33 / RAT-73, 27 Nov (prototype and Figma): compact Insights header plus a collapsing pinned bar.
+- All five Insights screens in 05 (`29:13784`, `29:13916`, `30:13850`, `30:13973`, `30:14063`):
+  - The header is 190 → 151 and the tabs 71 → 58 (261 → 209).
+  - Header padding is 6/16/10/16 with a 4 gap. Back is 40.
+  - The Insights pill gains a "Season" text, "· 2025/26".
+  - The crest is 60 (glow 96 at −18) and the name 34. The title row no longer clips.
+  - The update line ("Updated after vs Inter, 1 Mar") and the Next update pill sit in "Meta row · update line + countdown (one row)" (e.g. `1517:13556`), space-between.
+  - Tabs: 38 tall, 6/6 padding.
+- New section "05b · Insights header states · D-33 (27 Nov)" `1519:16545` at x9898 y3921:
+  - component "Insights pinned bar (D-33)" `1519:16546` (48: back 36 and the club name at 22);
+  - frames Expanded `1519:16553`, Collapsing (bar at 50%, scrolled 66) `1519:16718`, Collapsed `1519:16888` (390 × 844);
+  - Small iPhone expanded `1519:17084` and collapsed `1519:17249` (375 × 667);
+  - handoff note `1520:17242`.

@@ -2655,3 +2655,42 @@ button.step:disabled { cursor: default; }
    light and blue glow as a crest image, in both headers. */
 .club-crest svg { filter: drop-shadow(0 0 1.5px rgba(255,255,255,.95)) drop-shadow(0 0 8px rgba(170,200,255,.8)) drop-shadow(0 0 20px rgba(90,130,255,.55)) drop-shadow(0 6px 12px rgba(0,0,0,.45)); }
 .ib-title > div { min-width: 0; flex: 1; }
+
+/* ---------- 27 Nov (D-33): compact Insights header + collapsing pinned bar (Club Hub Insights only) ----------
+   Expanded: about a fifth shorter than before (header 180 → 148, tabs 69 → 59, so 249 → 207 before the first card).
+   Collapsed: a 48 bar with the back button and the club name, the tabs pinned right under it (107 in all). */
+.insights-bar.hub-bar.compact { min-height: 0; justify-content: flex-start; gap: 0; padding: 50px 16px 10px; }
+.hub-bar.compact .ib-back { top: 6px; left: 10px; width: 40px; height: 40px; }
+.hub-bar.compact .ib-back::after { content: ""; position: absolute; inset: -2px; } /* 44 tap area */
+.hub-bar.compact .ib-page { top: 9px; left: 58px; height: 34px; }
+.ib-page .ib-season { margin-left: 5px; font-weight: 600; color: var(--text-secondary); }
+.hub-bar.compact .ib-title { gap: 14px; align-self: stretch; }
+.hub-bar.compact .club-crest { width: 60px; height: 60px; }
+.hub-bar.compact .club-crest img, .hub-bar.compact .club-crest svg { width: 60px; height: 60px; }
+.hub-bar.compact .club-crest::before { inset: -18px; }
+.hub-bar.compact .ib-title h1.club-name { font-size: 34px; margin-bottom: 9px; }
+.hub-bar.compact .ib-name { display: flex; flex-direction: column; align-items: flex-start; } /* no inline line box under the name */
+.ib-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; }
+.ib-meta p { font-size: 12px; line-height: 16px; color: var(--text-secondary); }
+.ib-meta p.next-pill { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 7px; border-radius: 99px; background: rgba(255,228,148,.1); box-shadow: inset 0 0 0 1px rgba(255,228,148,.3); font-size: 11px; line-height: 15px; color: var(--fan-text); white-space: nowrap; }
+.ib-meta p.next-pill b { font-weight: 700; }
+@media (max-width: 360px) {
+  .hub-bar.compact .club-crest, .hub-bar.compact .club-crest img, .hub-bar.compact .club-crest svg { width: 54px; height: 54px; }
+  .hub-bar.compact .ib-title h1.club-name { font-size: 30px; }
+  .ib-meta p { font-size: 11.5px; }
+}
+/* Tighter tab strip (Club Hub Insights): same pill and icons, less air above and below */
+.insights:not(.journal) > .tabs.seg-tabs { top: 48px; padding-top: 6px; padding-bottom: 6px; }
+.insights:not(.journal) > .tabs.seg-tabs .seg-pill a { min-height: 38px; }
+.insights:not(.journal) .moment { scroll-margin-top: 115px; }
+/* The pinned bar: sits over the top of the header (no space in the flow), invisible until the name scrolls under it */
+.ib-pinned { position: sticky; top: 0; z-index: 6; height: 48px; margin-bottom: -48px; display: flex; align-items: center; gap: 10px; padding: 0 16px 0 10px;
+  background: rgba(3,11,44,.94); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  opacity: 0; transform: translateY(-8px); pointer-events: none; transition: opacity .22s var(--ease), transform .22s var(--ease); }
+.insights.pinned .ib-pinned { opacity: 1; transform: none; pointer-events: auto; }
+.ibp-back { flex: none; position: relative; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.08); }
+.ibp-back::after { content: ""; position: absolute; inset: -4px; } /* 44 tap area */
+.ibp-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--display); font-style: italic; font-size: 22px; line-height: 1; font-weight: 800; text-transform: uppercase; letter-spacing: .3px;
+  background: linear-gradient(180deg, #ffffff 0%, #dfe6ff 55%, #aab8e8 100%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: 3px; }
+.insights.pinned > .tabs.seg-tabs { box-shadow: 0 8px 18px rgba(0,0,0,.28); }
+@media (prefers-reduced-motion: reduce) { .ib-pinned { transition: opacity .01s; transform: none; } }

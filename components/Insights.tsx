@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import {
   CLUB, DIVISIVE, FAN_MEDIAN, FAN_MOOD, MANAGER_SEASON, MANAGER_TREND, MOOD_FANS, MOTM_RACE, MOTM_RACE_GAP, MOTM_RACE_TIE, RACE_GAP_FIXTURES,
   POSITION_RATINGS, RANGES, RATED_FIXTURES, SEASON, SHIFTS, TABS, TEAM_SEASON, UPDATED, nextUpdate, type RaceEntry, type TabId,
@@ -613,7 +613,45 @@ let lastIndex = -1;
 function InsightsClubName() {
   const ref = useRef<HTMLHeadingElement>(null);
   useFitName(ref, (el) => { const box = el.parentElement; return box ? { box, width: box.getBoundingClientRect().width } : null; }, [CLUB]);
-  return <h1 ref={ref} className="club-name" aria-label={`${CLUB} insights`}>{CLUB}</h1>;
+  return <div className="ib-name"><h1 ref={ref} className="club-name" aria-label={`${CLUB} insights`}>{CLUB}</h1></div>;
+}
+
+/** Height of the pinned bar once the header has collapsed (D-33). The tabs stick right under it. */
+const PINNED_BAR = 48;
+/** Set when the fan switches tab (tap or swipe) while collapsed, so the next tab keeps the pinned bar and tabs in place. */
+let keepPinned = false;
+
+/**
+ * Collapsing header (27 Nov, D-33). The expanded header scrolls with the page like any content, so nothing changes height
+ * and the cards never jump. Once the club name has scrolled up under the top bar, a slim pinned bar with the name fades
+ * in (one 220ms step) and the tabs stick under it. Scrolling back until the name is in view again fades the bar out.
+ * There is a 12px dead zone between the two, so a quick up-and-down flick can't make it flicker.
+ */
+function useCollapsingHeader(header: RefObject<HTMLElement | null>, bar: RefObject<HTMLElement | null>, tab: string) {
+  const [pinned, setPinned] = useState(false);
+  useEffect(() => {
+    const head = header.current, top = bar.current;
+    const scroller = head?.closest(".screen") as HTMLElement | null;
+    if (!head || !top || !scroller) return;
+    const name = head.querySelector("h1");
+    // Switching tabs while collapsed: keep the pinned bar and the tabs in place, the new tab starts right under them.
+    const collapseAt = head.offsetHeight - PINNED_BAR;
+    if (keepPinned && scroller.scrollTop < collapseAt) scroller.scrollTop = collapseAt;
+    keepPinned = false;
+    // Measured against the top of the scroll area plus the bar's height, not the bar itself: during a scroll event the
+    // browser hasn't moved a sticky element yet, so its rect can be a frame behind.
+    const inset = parseFloat(getComputedStyle(scroller).paddingTop) || 0;
+    const check = () => {
+      if (!name) return;
+      const line = scroller.getBoundingClientRect().top + inset + PINNED_BAR;
+      const gap = name.getBoundingClientRect().bottom - line;
+      setPinned((was) => (was ? gap < 12 : gap < 0));
+    };
+    check();
+    scroller.addEventListener("scroll", check, { passive: true });
+    return () => scroller.removeEventListener("scroll", check);
+  }, [header, bar, tab]);
+  return pinned;
 }
 
 export function Insights({ tab }: { tab: TabId }) {
@@ -629,6 +667,9 @@ export function Insights({ tab }: { tab: TabId }) {
 
   // Slide in from the side the fan is moving towards.
   const [dir] = useState(() => (index >= lastIndex ? "fwd" : "back"));
+  const headerRef = useRef<HTMLElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const pinned = useCollapsingHeader(headerRef, barRef, tab);
 
   useEffect(() => {
     lastIndex = index;
@@ -638,31 +679,40 @@ export function Insights({ tab }: { tab: TabId }) {
   }, [tab, index]);
 
   return (
-    <div className="insights">
+    <div className={`insights${pinned ? " pinned" : ""}`}>
+      {/* 27 Nov (D-33): the pinned bar. Hidden while the header is in view, it fades in once the club name scrolls under it:
+          the back button and the club name only, with the tabs sticking right under it. */}
+      <div className="ib-pinned" ref={barRef} aria-hidden={!pinned}>
+        <Link href="/club-hub" scroll={false} aria-label="Back to Club Hub" className="ibp-back" tabIndex={pinned ? undefined : -1}><Img src="back.svg" w={13} h={10} /></Link>
+        <b className="ibp-name">{CLUB}</b>
+      </div>
       {/* 24 Nov (mobile dev's note): the club leads the header (crest + name), with the season and update line and the timer
-          underneath; "Insights" moves up next to the back button as the screen's label. */}
-      <header className="insights-bar hub-bar">
+          underneath; "Insights" moves up next to the back button as the screen's label.
+          27 Nov (D-33): about a fifth shorter. Tighter spacing, a 60 crest, the season moves into the Insights pill, and the
+          update line and the countdown share one row under the crest and name. */}
+      <header className="insights-bar hub-bar compact" ref={headerRef}>
         <Photo className="ib-photo" src="/photos/pitch-aerial.jpg" priority />
         <Link href="/club-hub" scroll={false} aria-label="Back to Club Hub" className="ib-back"><Img src="back.svg" w={15.5} h={11.5} /></Link>
-        <span className="ib-page"><svg viewBox="9 13 22 14" width="16" height="10" aria-hidden><path d="M11.4 26 10 24.6l7.4-7.45 4 4 5.2-5.15H24v-2h6v6h-2v-2.6L21.4 24l-4-4-6 6Z" fill="currentColor" /></svg>Insights</span>
+        <span className="ib-page"><svg viewBox="9 13 22 14" width="16" height="10" aria-hidden><path d="M11.4 26 10 24.6l7.4-7.45 4 4 5.2-5.15H24v-2h6v6h-2v-2.6L21.4 24l-4-4-6 6Z" fill="currentColor" /></svg>Insights<span className="ib-season">· {SEASON}</span></span>
         <div className="ib-title">
           {/* 26 Nov: same club identity as the Club Hub header (crest on its own with a glow, metallic name, glowing underline). */}
           {/* 27 Nov (D-30): the crest stands on its own, exactly like Club Hub (no circle behind it), and a long club name
               steps down to fit on one line the same way, so it never runs into the Insights pill. */}
-          <span className="club-crest"><TeamLogo name={CLUB} size={72} /></span>
-          <div>
-            <InsightsClubName />
-            <p>{SEASON} · {archived ? "Season ended · final" : `${UPDATED.label}, ${UPDATED.date}`}</p>
-            {/* 23 Nov: the strip under the header is gone; one small pill holds the countdown (every card updates together). */}
-            {nextHub && <p className="next-pill" title="Club Hub insights update when the open match's rating window closes"><Img src="stopwatch.svg" size={12} />Next update in <b className="num">{nextHub}</b></p>}
-          </div>
+          <span className="club-crest"><TeamLogo name={CLUB} size={60} /></span>
+          <InsightsClubName />
+        </div>
+        {/* One row: the update line, then the countdown pill (23 Nov: one small pill, every card updates together). If they
+            don't fit side by side (a narrow phone, a long opponent), the pill wraps under the line instead of clipping. */}
+        <div className="ib-meta">
+          <p>{archived ? "Season ended · final" : `${UPDATED.label}, ${UPDATED.date}`}</p>
+          {nextHub && <p className="next-pill" title="Club Hub insights update when the open match's rating window closes"><Img src="stopwatch.svg" size={12} />Next update in <b className="num">{nextHub}</b></p>}
         </div>
       </header>
       {/* 23 Nov: same pill as the Club Hub section tabs (icons, glow on the active one); five tabs, so the pill scrolls sideways. */}
       <nav className="tabs seg-tabs" aria-label="Insight categories">
         <div className="seg-pill">
           {TABS.map((t) => (
-            <Link key={t.id} ref={t.id === tab ? active : undefined} href={`/club-hub/insights/${t.id}`} scroll={false} aria-current={t.id === tab ? "page" : undefined} className={t.id === tab ? "on" : ""}>
+            <Link key={t.id} ref={t.id === tab ? active : undefined} href={`/club-hub/insights/${t.id}`} scroll={false} aria-current={t.id === tab ? "page" : undefined} className={t.id === tab ? "on" : ""} onClick={() => { keepPinned = pinned; }}>
               <svg className="seg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{HUB_TAB_ICON[t.id]}</svg>
               {t.label}
             </Link>
@@ -680,7 +730,7 @@ export function Insights({ tab }: { tab: TabId }) {
           const dx = e.clientX - s.x;
           if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(e.clientY - s.y) * 1.5) return;
           const to = dx < 0 ? next : prev;
-          if (to) router.push(`/club-hub/insights/${to.id}`, { scroll: false });
+          if (to) { keepPinned = pinned; router.push(`/club-hub/insights/${to.id}`, { scroll: false }); }
         }}
       >
         {CONTENT[tab]}
