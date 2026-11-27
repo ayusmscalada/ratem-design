@@ -2643,3 +2643,5 @@ button.step:disabled { cursor: default; }
 /* In the line-up's list view the numbers sit in a table under You / Fans, so they're a size up and need no shadow */
 .jl-list .xs-pill { font-size: 19px; text-shadow: none; }
 .jl-list .xs-pill img { width: 11px; height: 11px; }
+/* Same 40px cells as the old pills, so the name column keeps its width and "↑ 0.3 vs fans" never runs into the numbers */
+.j-row-rating .fan-num, .j-row-rating .you-num { min-width: 40px; }

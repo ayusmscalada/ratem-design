@@ -397,3 +397,22 @@ D-29 / RAT-68, 27 Nov (prototype and Figma): fan ratings in the rankings are bol
 - Insights › Players › Ratings by Position `30:13884`: the 3 pills are swapped (7.1, 7.0, 7.3), and the header's right edge matches.
 - The Rating pill component itself is unchanged: match cards still use it.
 - My Journal's You vs Fans rows keep their pills.
+
+No rating circles anywhere, 27 Nov (client + team, prototype and Figma): every rating is just the number, bold, fan yellow for the fans and green for you.
+- Components board, "Row · Rating pill" `23:13615`:
+  - Rating pill `23:13626` (Who=You `23:13621`, Who=Fans `23:13625`) and Fans pending `61:14314` have no fill, outline or radius: a 10 caption over a Barlow Condensed Bold 26 number, hugging. The ? is at 50%.
+  - New "Your rating · number" `1493:16437` next to "Fan rating · number", bound to `rating/you-text`.
+  - This replaces the D-29 note above that match cards keep the pill and You vs Fans keeps its pills.
+- About 430 captured rating frames across 05, 06, 08 and 10 were stripped in place (no fill, stroke, radius or star; the cup stays on MOTM):
+  - match card and Journal match-row pills: caption + 24 number;
+  - Journal list rows with a You / Fans header (the 40x52 pills): caption hidden, number only;
+  - line-up pitch numbers: 15 with a soft shadow; line-up list view: 19; manager row: 18; paired You / Fans numbers have an 8 gap;
+  - Where You Differ numbers: 20; Your Ratings by Position: 24;
+  - Fanbase Mood and Manager Rating Trend chart values (`29:13962` strip): 20, with a navy outside stroke so the median line stops at each number; the latest Fan Mood value `29:14003` is sky 24 with a glow.
+- Not changed: W/D/L, Live, Final, Highest chips; Widest Range low/high chips; How You Rate score chips; rank badges; MOTM count chips; the Fan Mood ring gauge.
+
+Club Hub MOTM by Position, 27 Nov (Michel's idea, Warren's spec): the swipe behind Ratings by Position.
+- Players screen `30:13850`: "Swipe set head · By position" `1496:16437` (1 / 2) above Ratings by Position, "Swipe dots · 1 of 2" `1496:16445` under it. The screen grew to 1374.
+- New frame `1496:16551` "P2 / Insights / Players · By position, card 2 of 2 (MOTM by Position)" in 05 at x1490 y3000, label `1496:16563` above it:
+  - head `1496:16552` (2 / 2), card "Moment · MOTM by Position" `1496:16448`, dots `1496:16560`;
+  - rows `1496:16498` are the Journal card's rows in fan colours: counts `rating/fan-text`, bars `rating/fan-line`, Attack (most) with the gold 14% fill and 3px gold left edge like the Highest row.
