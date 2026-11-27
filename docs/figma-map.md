@@ -179,6 +179,39 @@ Vs Fans · Final band (25 Nov): below Records & milestones (section now 10000 ×
 
 One story per player (25 Nov, product): Season high `546:14417` now shows Núñez 7.8 (was Salah; Salah's season high is one line on the standout card). New frame "02 Clear standout · with a season high (vs Man City)" `1168:15725` at x 2200 in the launch band (line `1168:15909`, link `mci-home?m=podium`, labels `1168:15910`/`1168:15911`). The launch band is 1650 wide, and both Records bands start 235 above the frames. Records heading `1140:15534` and Live/Final heading `1146:16499` now state each band's purpose and the overlap rules. The Season low crest `1139:15547` is now Arsenal red.
 
+Season records (26 Nov, client + product). Season highs now share one card, gold is for all-time records only, and season records need a minimum history.
+
+The launch band `1140:15531` is now 3450 wide, with frames at y 11400:
+- x 1000: Season high · one player `546:14417`, now Mac Allister vs Newcastle, 2/10. The "Also a season high" line is gone.
+- x 1600: two players, vs Chelsea `1284:16219`.
+- x 2200: more than three, vs Man City `1283:15987`. It has the kits group `1283:16255`, three panels and a "See all 7 season highs" pill.
+- x 2800: See all `1283:16335`, a bottom sheet over a dimmed, blurred story, 7 rows.
+- x 3400: Season low `1139:15528`.
+- x 4000: Clear standout (vs Man City) `1168:15725`, with no season-high line.
+
+Season high scene:
+- Recoloured from gold to green: about 170 paints mapped, and the story's radial background is now #0b5a3c.
+- On the shared cards, the scene has no player and the RATEM kit instances (Size L) stand in it.
+
+Season low:
+- The player is slimmer: torso and arms in the Rim light left, Rim light and Player groups (`1279:15992`–`1279:16008`).
+- The rain-on-shoulder marks moved to match.
+- The shirt name is 86% of its old size.
+
+Corner badges replace the eyebrows: `1279:15985` (Season high, green) and `1279:15988` (Season low, coral), each in a right-aligned "Badge row".
+
+Moved along with the frames:
+- The after-launch group moved +1800 (Rare frames now x 4600–7000, rules board x 7600, note x 8700).
+- The prototype links in the group `978:15574` moved too.
+- New links: `1285:16255`–`1285:16257`.
+- New labels: `1284:16512`–`1284:16517`.
+
+Prototype links:
+- `/my-journal/match/newcastle?m=high`
+- `/my-journal/match/chelsea?m=high`
+- `/my-journal/match/mci-home?m=high` (then See all)
+- `/my-journal/match/arsenal?m=low`
+
 Manager tab (25 Nov): Home vs Away in `30:14063` is season-only ("Fan manager rating · 2025/26 · 8 home, 8 away fixtures", 6.8 / 6.0, averaging the 6.4 season figure). New frame "Insights / Manager / Manager vs Team · level" `1168:15546` at x 3370 in section 05 (now 3860 wide) with label `1168:15706`: Team 6.4, neutral gap badge `1168:15632` "0.0 · Level", line "Manager and team rated equally".
 
 Manager tab, second pass (25 Nov): a third state frame "Insights / Manager / Manager vs Team · manager higher" `1179:15562` at x 3840 (section 05 now 4330 wide), with label `1179:15722`, Team 6.1 and a yellow "+0.3" badge. The three state labels now say what each shows: `33:14342` (sample, manager lower), `1168:15706` (level), `1179:15722` (higher). The season is now named on Team Rating by Result `30:14045`, Who's Up `29:14017`, and the Manager Trend context in `30:14128`, `1168:15660` and `1179:15676`. The Season low label now says 4+ earlier ratings (same as Season high; it said 5+).
@@ -192,6 +225,15 @@ Season MOTM Race card v2 (25 Nov, the mobile dev's note): it replaces the old ca
 - the badge is a gold gradient pill;
 - the button is frosted, with the label centred between an empty 30px pad and the gold arrow (25 Nov pm: the small kits that were in it were dropped as clutter).
 Prototype links: `/club-hub`, `/club-hub?racetie=1`, `/club-hub?season=archived`.
+
+Club Hub match card, line-up open (26 Nov): what Show opens on a rated full-time card, built to match the prototype (vs Manchester City, 12 Jan, 4–1). It sits in section 05 at y 2300, with label `1267:16316` at y 2200. The section is now 3681 tall.
+- The closed card `1267:15794` (x 1800) is a copy of section 10's watched card `896:13710`, with the data changed: Sturm Graz on top, and Man City keeping the opponent's story ring, dimmed.
+- The open card `1267:15876` (x 2250, 390 × 1241) shows Hide with the arrow flipped. Its line-up frame is `1267:15958`:
+  - the head coach and the fans' rating;
+  - the pitch `1267:15971`: a navy gradient, the markings as vectors, and 11 player cards with RATEM kit instances (`23:13641`; Alisson is the Keeper kit) and fan pills bound to `rating/fan-*`;
+  - the bench `1267:16248`: 3 × 3 auto-layout.
+- The prototype's 358 pitch is widened to the 390 frame (the cards sit 16 from the edges).
+- The line-up ratings are the prototype's sample numbers.
 
 Navy background (25 Nov): the variable `surface/page` (`22:13560`) is #030B2C instead of black, which recolours the 67 My Journal and story frames bound to it. 240 icon vectors that used the same token were set to plain black first. Six header gradient stops in section 08 now end in navy.
 
@@ -250,3 +292,108 @@ Mostly 390-wide screens, with row-header frames (240–256 tall) naming each flo
 | Leave a rating (plus Sections 1 and 2 with variants) | `4:50391`, `4:51890`, `4:52599` |
 | Match: Sturm Graz Vs Inter | `4:50546`, `4:50607`, `4:50668` |
 | Comment / action / likes bottom sheets, Player Ratings | `4:50942`–`4:51402`, `4:51466` |
+
+Season MOTM Race full card (26 Nov, the mobile dev's note), in "P2 / Insights / MOTM Race / Mobile / Default" `29:13784` (moment `29:13809`, now 903 tall, hugs):
+- Context `29:13815` reads "Fan MOTM awards · 2025/26 · after 16 rated fixtures".
+- The answer frame `29:13816` is now the blue-and-gold "Leader banner": a crown medal, "leads by 1" in gold, and a gold sheen, glow and rule.
+- The podium `29:13819` sits in "Race stage" `1294:16262`, with "Stage lights" `1294:16265` behind it (PodiumLights art with a top-fade mask, out to the card edges).
+- The steps follow the rank (gold 200, silver 160, bronze 140) with metal fills and medals. Salah's kit has a halo and the gold step has a sheen.
+- The tie state `31:14031` (States board) uses the same banner (`1294:16312`).
+- Prototype: `/club-hub/insights/race` (tie: `?racetie=1`).
+
+Rating open card (26 Nov, the mobile dev's note), `25:13607` on Club Hub Default `25:13555`:
+- A "Competition" row: the league icon stand-in plus the name.
+- Crests are 54 on 74px "Crest plate"s.
+- A "Result" block: the score at 66 with the dash dimmed, plus a "Full time" pill.
+- The CTA is detached from Button as "Button · Rate CTA (gradient, glow)" `1298:16268`, with a star and a sheen.
+- "Competition art · league" sits behind (absolute, scaled to the card).
+
+Skins row in section 05, at y 2300 with label `1298:16520` at y 2200:
+- league `1298:16289` (x 2700)
+- Europe `1298:16361` (x 3100)
+- cup `1298:16446` (x 3500)
+
+The art and icons come from `components/CompetitionSkin.tsx`. The icons stand in for each competition's own logo, which comes from the match data.
+
+Prototype: `/club-hub` (review `?comp=ucl` / `?comp=cup`).
+
+Season MOTM Race card, big gap (26 Nov, the mobile dev's question about 15 vs 5): the chase strip keeps one pip per award up to 8 and switches to a proportional bar above that.
+- New card "Featured · Season MOTM Race · v2 · big gap (bar)" `1308:16266` in section 05 at x 550, y 2840 (under the leader state), with label `1308:16428` at y 2740 that spells out the rule.
+- Salah 15, Van Dijk 5, badge "10 behind". Each lane's pips frame is now "Bar · proportional (over 8 awards)" (`1308:16330`, `1308:16344`, 116 × 10): the leader's full gold bar with a glow, the chaser's light bar at 5/15, a dashed gold gap slot 4 after it, and 2px notches every 5 awards inside a bar. The number column is 26 wide for two-digit totals.
+- The states label `1211:16113` now says pips go up to 8.
+Prototype: `/club-hub?racegap=1` (review switch Season MOTM Race > Big gap). The full race page uses the same sample, after 30 rated fixtures.
+
+Club identity in the headers (26 Nov, the mobile dev's note): the crest has no circle, is bigger (64) and has a soft blue glow; the club name is metallic white with a thin glowing blue-to-violet underline.
+- Club Hub Default `25:13555`: crest frame `25:13577` ("Club crest · no circle, soft glow", glow ellipse `1311:16320` behind, crest `25:13578` with a blue glow + drop shadow); the name `25:13580` has a chrome gradient fill; "Name + underline" `1311:16321` holds the name and the underline `1311:16322`. The row gap is 12 (was 14).
+- The same on all 7 Insights headers: MOTM Race `29:13784`, Fan Mood `29:13916`, Players `30:13850`, Matches `30:13973`, Manager `30:14063`, Manager vs Team level `1168:15546` and manager higher `1179:15562`. Each has its crest frame renamed, a glow ellipse, and a "Name + underline" wrapper (the header is 8 taller).
+- The My Journal header keeps its round avatar (the fan's photo).
+Header identity, second pass (26 Nov pm, closer to the mobile dev's mock):
+- Crest 72 with a white rim light and a stronger blue glow (glow ellipse 116 at -22).
+- Name in Barlow Condensed Bold Italic 38 with a deeper chrome band. Underline 3 tall, blue → hot white centre → violet, with three glows.
+- Club Hub Default only:
+  - Follow now sits beside the name in "Name row · name + Follow" `1316:16320`.
+  - The season line is in "Season pill" `1316:16321` (dark glass, Inter Semi Bold 12.5) under both.
+  - The photo overlay `25:13558` is lighter so the floodlights come through.
+- In the prototype the name fits on one line (38 down to 26) for the wider Following / pending buttons and long club names, then wraps.
+
+Club Hub match card line-up, 26 Nov pm:
+- The team now attacks up the pitch, like the Journal line-up. Díaz is on top and Alisson at the bottom, and the rows are mirrored (Salah and Trent on the right).
+- Pitch kits are 40 (were 34), on 76 × 85 cards. The pitch `1267:15971` is 656 tall and its markings were moved to match.
+- The bench `1267:16248` uses the same card with a 32 kit, three a row with 8 gaps: Kelleher (keeper kit, 62), Gomez 2, Tsimikas 21, Endo 3, Elliott 19, Jones 17, Jota 20, Gakpo 18, Chiesa 14.
+- The open card `1267:15876` is now 1368 tall.
+
+D-28, 27 Nov (prototype and Figma):
+- Club Hub match card line-up `1267:15876`: all 20 player cards (11 on the pitch `1267:15971`, 9 on the bench `1267:16248`) have no fill now. The kit instances got two drop shadows (a cool glow with radius 7 at 32%, and a shadow 0/6 with radius 8 at 55%), and the names got text shadows (0/1 radius 3 at 90%, plus radius 8 at 55%), the same as the My Journal line-up.
+- Club Hub race card, all six copies: Default `1211:15899`, Nothing to rate `1211:16005`, and the states leader `1210:15578`, tie `1210:15785`, final `1210:16009` and big gap `1308:16266`.
+  - The scene is renamed "Race scene · stadium, gold halo" and keeps only the violet vector, the Stand (without its crowd dots) and the Gold halo. Floodlight beams, Floodlight, Crown and Sparks were deleted.
+  - The eyebrow row is renamed "Eyebrow" and has lost its crown icon.
+- Insights race card `29:13784`:
+  - The Leader banner `29:13816` and the tie banner `1294:16312` on the States board have no Crown medal. Their padding is 13/18/14/18 and Copy fills the width.
+  - The leader's crown `29:13833` was deleted.
+  - Race stage `1294:16262` has a top padding of 16 (was 40) and is 268 tall (was 302).
+  - Stage lights art `1294:16267` keeps Haze, Stand (without its dots) and Floor glow. The beams, spot, rigs and sparks were deleted, and the art sits at y −31.
+- The states label `1211:16113` was rewritten to match.
+
+Club Hub polish from the test build, 27 Nov (prototype and Figma):
+- RATEM kit component `23:13641`, L and M variants for outfield and keeper:
+  - L: the chest badge is centred on the shirt and smaller. Badge shape 12.8 × 5.2 at 25.6/11.2, text 3.8.
+  - M: the R roundel is centred, 7.8 at 28.1/10.7, text 5.4.
+  - S doesn't change.
+- Club Hub race card, all six copies (`1211:15899`, `1211:16005`, `1210:15578`, `1210:15785`, `1210:16009`, `1308:16266`):
+  - Each lane is now kit + "Body". Body holds "Name + count" (full name, wrapping, with the ▲ tag, and the count on the right) and, under it, the pips or bar at full width (10 tall, 5 gaps).
+  - Full names: Mohamed Salah, Virgil van Dijk.
+  - The gap and Level badges are a 26 tall pill with 0/11 padding, centred on the label line. The ring effect is gone; there's one soft shadow.
+  - The chase box has 10 gaps and the cards hug their height (leader card 404).
+- The race tile title in the Fanbase insights rail (`70:14224` Default, `70:14229` Nothing to rate) is set as "Season / MOTM Race" on two lines. It was one line, 126 wide in a 120 space.
+- Follow-up, the same day: the change is now applied across the whole New Phase 2 page, not only in Club Hub.
+  - Kits brought in from the prototype (frames named "Kit", not instances) in sections 08, 09 and 10 got the same chest logo: 25 L badges and 55 M roundels, each scaled to its kit and set in the kit's own coordinates (some kits are tilted). The 164 S kits don't change.
+  - Player filter component `23:13659`: both variants hug their label, with no truncation.
+  - States board example `31:13998` now shows "Alexander-Arnold" in full, and the card title next to it fills and wraps.
+  - Fixture labels in narrow columns ("vs Chels…") still truncate on purpose. They're not player names.
+  - The page copy "New Phase 2 - 1" (`1356:2890`) has its own copy of every component and was left as it was.
+- The Insights race podium columns (`29:13820`, `29:13832`, `29:13846`) are now set to "first on top", so each kit sits over the top of its block like in the prototype. The leader's Halo was moved to the end of the list so it stays underneath. These were the only kit-over-block overlaps in the file.
+
+Team crests, 27 Nov (prototype and Figma):
+- No circle behind any team crest.
+  - The 8 "Crest plate" frames on the Rating open cards (Default plus the Bundesliga, Champions League and ÖFB Cup skins) are now "Crest · no plate (27 Nov)". They have no fill, stroke or radius and hug a 72 crest (was 54 on a 74 disc).
+- All other crests are about 15% bigger, 123 nodes:
+  - fixture rows 24 → 28, including the 6 Match card component variants `27:13802`;
+  - story header 26 → 30;
+  - My Journal lists 28 → 32 and entry 30 → 36;
+  - small inline crest 14 → 16;
+  - Manager trend placeholders 22 → 26;
+  - States board 38 → 44.
+- The 9 story rings are 10 bigger than their crest and re-centred on it.
+- No crowns left anywhere, 27 Nov: following on from D-28, the crowns on the My Journal MOTM Picks podium (`459:933`, `455:933`, `465:933` in 08) and on the fans' MOTM vote story card (`402:847` in 10) were removed. The gold shapes still in the file are the record medals (a star on a medal), not crowns.
+
+D-29 / RAT-68, 27 Nov (prototype and Figma): fan ratings in the rankings are bold yellow numbers.
+- New component "Fan rating · number" `1479:16469`, in "Row · Rating pill" on the Components board:
+  - Barlow Condensed Bold 26 in #FFE494, right-aligned in a 46 column;
+  - a Value text property `Value#1479:1`.
+- Club Hub Default, "Ratings · fans only" table `27:13860`:
+  - the 3 Rating pill instances are swapped for it (7.6, 8.1, 7.8);
+  - the "Fans" header `27:13864` is right-aligned;
+  - rows have 14/14 padding and 14 gaps, and names fill and wrap.
+- Insights › Players › Ratings by Position `30:13884`: the 3 pills are swapped (7.1, 7.0, 7.3), and the header's right edge matches.
+- The Rating pill component itself is unchanged: match cards still use it.
+- My Journal's You vs Fans rows keep their pills.

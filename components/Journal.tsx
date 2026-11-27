@@ -12,12 +12,13 @@ import {
 } from "@/lib/journal";
 import { RATED_FIXTURES } from "@/lib/data";
 import { SEASON_FULL, playerTypes, seasonFromJournal, type TypeId } from "@/lib/playerTypes";
-import { Crown, PosIcon, Skeleton } from "./Insights";
+import { PosIcon, Skeleton } from "./Insights";
 import { JOURNAL_TAB_ICON } from "./TabIcons";
 import { PicksCompare, picksFrom } from "./Picks";
 import { usePrototype } from "./Provider";
 import { CrestHint, StoryCrest } from "./StoryCrest";
-import { Delta, Img, Kit, Moment, NavGlyph, Photo, PlayerFilter, RecordMedal, Sheet, TeamLogo, useSwap } from "./ui";
+import { SwipeSet, noSubscribe, useReviewParam, useReviewValue } from "./SwipeSet";
+import { Delta, FanNum, Img, Kit, Moment, NavGlyph, Photo, PlayerFilter, RecordMedal, Sheet, TeamLogo, YouNum, useSwap } from "./ui";
 
 /**
  * One header photo per page, chosen for what the page is about (credits: public/photos/CREDITS.md).
@@ -60,6 +61,11 @@ export function useRateAndReveal() {
   };
 }
 
+/**
+ * A match rating on its own, with no column header above it (match rows, the insights entry): a small "You" or "Fans"
+ * caption over the bold number. 27 Nov (client, across the app): no circle any more, just the number in your green or
+ * fan yellow. In lists with a You / Fans header, rows use YouNum / FanNum instead.
+ */
 export function YouPill({ value, label = "You" }: { value: number | null; label?: string }) {
   return (
     <span className="rating-pill you" aria-label={`${label}: ${value === null ? "no rating" : f1(value)}`}>
@@ -93,7 +99,7 @@ function JournalHeader({ rated, matched, compared }: { rated: number; matched: n
         <span className="club-avatar j-avatar"><Img src="avatar-user.png" size={60} /></span>
         <div className="club-id">
           <strong>Your season</strong>
-          <span><TeamLogo name={CLUB} size={14} /> {CLUB} supporter · {SEASON}</span>
+          <span><TeamLogo name={CLUB} size={16} /> {CLUB} supporter · {SEASON}</span>
         </div>
       </div>
       <dl className="j-stats">
@@ -119,7 +125,7 @@ function MatchInsightsEntry({ matches }: { matches: JournalMatch[] }) {
   if (open && !open.youRated) {
     return (
       <section className="j-entry compact prompt" aria-labelledby="j-entry-title">
-        <TeamLogo name={open.home} size={30} />
+        <TeamLogo name={open.home} size={36} />
         <div className="je-text">
           <b id="j-entry-title">Rate {open.home} {open.homeScore}–{open.awayScore}</b>
           <small><span className="je-open">Rating open</span> · closes in <b className="num">{open.remaining}</b></small>
@@ -131,7 +137,7 @@ function MatchInsightsEntry({ matches }: { matches: JournalMatch[] }) {
   if (!latest) return null;
   return (
     <Link className="j-entry compact ready" href={`/my-journal/match/${latest.id}`} scroll={false} aria-labelledby="j-entry-title">
-      <TeamLogo name={latest.opp} size={30} />
+      <TeamLogo name={latest.opp} size={36} />
       <div className="je-text">
         <b id="j-entry-title">{latest.id === "open" && <span className="new-dot">New</span>}Your insights · {label(latest)}</b>
         <small>{latest.date} · {latest.score} {latest.result} · your top 3, vs your usual, how fans saw it</small>
@@ -180,14 +186,15 @@ function JournalRail({ matches, enough }: { matches: JournalMatch[]; enough: boo
 }
 
 /**
- * Small rating pill with a star: green = you, yellow = fans (same pattern as the line-up in Club Hub).
- * On that side's MOTM the star becomes a small trophy (Michel, 16 Nov), so the pill keeps its size on the pitch.
+ * A player's rating on the pitch: green = you, yellow = fans (same pattern as the line-up in Club Hub).
+ * 27 Nov (client, across the app): just the number, no pill and no star. On that side's MOTM a small trophy sits in
+ * front of the number (Michel, 16 Nov).
  */
 function Xs({ who, value, provisional, motm }: { who: "you" | "fan"; value: number; provisional?: boolean; motm?: boolean }) {
   const side = who === "you" ? "You" : provisional ? "Fans (live)" : "Fans";
   return (
     <span className={`xs-pill ${who}${motm ? " motm" : ""}`} aria-label={`${side}: ${f1(value)}${motm ? `, ${who === "you" ? "your" : "the fans'"} MOTM` : ""}`}>
-      {motm ? <Img src={`cup-${who}.svg`} size={9} /> : <Img src={`star-xs-${who}.svg`} w={8} h={7.5} />}{f1(value)}
+      {motm && <Img src={`cup-${who}.svg`} size={10} />}{f1(value)}
     </span>
   );
 }
@@ -207,15 +214,6 @@ const PITCH_ROWS = [[10, 9, 8], [7, 6, 5], [4, 3, 2, 1], [0]];
 const POS_GROUPS: { pos: LineupRating["pos"]; label: string }[] = [
   { pos: "GK", label: "Goalkeeper" }, { pos: "DEF", label: "Defence" }, { pos: "MID", label: "Midfield" }, { pos: "FWD", label: "Attack" },
 ];
-
-const noSubscribe = () => () => {};
-/**
- * Review links (?lineup=pitch, ?players=all, ?dna=1) open a view straight away. Read after hydration so
- * the server render and the first client render match.
- */
-function useReviewParam(key: string, value: string) {
-  return useSyncExternalStore(noSubscribe, () => new URLSearchParams(window.location.search).get(key) === value, () => false);
-}
 
 /**
  * Player-by-player comparison for one rated match (Michel and Warren, 9 Nov): always available once
@@ -423,8 +421,9 @@ function MyRatingRow({ p, rank }: { p: MyPlayer; rank: number }) {
           <VsFansGap value={p.you - p.fans} />
         </span>
       </div>
-      <span role="cell"><YouPill value={p.you} /></span>
-      <span role="cell"><FanPill value={p.fans} /></span>
+      {/* 27 Nov: no circles. The You / Fans header names the columns, so each row is just the two numbers. */}
+      <span role="cell"><YouNum value={p.you} /></span>
+      <span role="cell"><FanNum value={p.fans} /></span>
     </div>
   );
 }
@@ -509,8 +508,8 @@ function MyPlayerRatings({ matches }: { matches: JournalMatch[] }) {
               <span className="rating-rank num" />
               <span className="coach-badge" aria-hidden><Img src="tie.svg" w={10} h={24} /></span>
               <div className="rating-who" role="rowheader"><strong>Head Coach</strong><small>Manager</small></div>
-              <span role="cell"><YouPill value={s.managerAvg} /></span>
-              <span role="cell"><FanPill value={avg(matches.map(fansManagerFor))} /></span>
+              <span role="cell"><YouNum value={s.managerAvg} /></span>
+              <span role="cell"><FanNum value={avg(matches.map(fansManagerFor))} /></span>
             </div>
           )}
           {inSheet.map((p, i) => <MyRatingRow key={p.name} p={p} rank={i + 1} />)}
@@ -757,7 +756,7 @@ function YourRecords({ matches }: { matches: JournalMatch[] }) {
     return <>{r.p?.short}</>;
   };
   const art = (r: RareRecord) => {
-    if (r.kind === "teamHigh" || r.kind === "teamLow") return <TeamLogo name={r.m.opp} size={30} />;
+    if (r.kind === "teamHigh" || r.kind === "teamLow") return <TeamLogo name={r.m.opp} size={34} />;
     if (r.kind === "mgrHigh" || r.kind === "mgrLow") return <span className="rec-coach"><Img src="tie.svg" w={9} h={22} /></span>;
     return <>{r.p && <Kit no={r.p.no} size={34} keeper={r.p.pos === "GK"} />}{r.q && <Kit no={r.q.no} size={34} keeper={r.q.pos === "GK"} />}</>;
   };
@@ -882,11 +881,6 @@ function Takeaway({ title, children }: { title: string; children: ReactNode }) {
 /* ---------------- MOTM Profile (11 Nov): podium on top, then two sets of cards you swipe through ---------------- */
 
 const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
-
-/** Review links that carry a value (?motm=Salah, ?differ=1, ?results=two). Read after hydration. */
-function useReviewValue(key: string) {
-  return useSyncExternalStore(noSubscribe, () => new URLSearchParams(window.location.search).get(key), () => null);
-}
 
 /* ---------------- Drill-downs (Warren + Michel, 13 Nov): insight → the fixtures behind it → one match ---------------- */
 
@@ -1031,62 +1025,6 @@ export function RatedMatchPage({ id, from }: { id: string; from: string | null }
   );
 }
 
-/**
- * Related cards you swipe through, so the MOTM Profile doesn't become a long scroll (Michel, 10 Nov).
- * The review link ?sets=open stacks every card for the Figma spec.
- */
-function SwipeSet({ id, title, sub, cards }: { id: string; title: string; sub: string; cards: { key: string; node: ReactNode }[] }) {
-  const open = useReviewParam("sets", "open");
-  const track = useRef<HTMLDivElement>(null);
-  const [at, setAt] = useState(0);
-  const step = (el: HTMLDivElement) => el.clientWidth + 12;
-  // The carousel takes the height of the card on screen, so a short card never leaves a gap under it.
-  const [height, setHeight] = useState<number | null>(null);
-  useEffect(() => {
-    const el = track.current?.children[at];
-    if (open || !el) return;
-    const ro = new ResizeObserver(() => setHeight((el as HTMLElement).offsetHeight));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [at, open]);
-  // Review link ?card=split,standout opens a set on that card (e.g. to show a card's Live line in a Figma frame).
-  const linked = useReviewValue("card");
-  const start = linked ? cards.findIndex((c) => linked.split(",").includes(c.key)) : -1;
-  useEffect(() => {
-    const el = track.current;
-    if (open || !el || start <= 0) return;
-    el.scrollTo({ left: start * step(el), behavior: "instant" });
-  }, [open, start]);
-  const go = (i: number) => track.current?.scrollTo({ left: i * step(track.current), behavior: "smooth" });
-  return (
-    <section className={`j-set${open ? " open" : ""}`} aria-labelledby={`${id}-title`} aria-roledescription="carousel">
-      <div className="j-set-head">
-        <div>
-          <h2 id={`${id}-title`}>{title}</h2>
-          <p>{sub}</p>
-        </div>
-        {!open && <span className="j-set-count num" aria-live="polite">{at + 1} / {cards.length}</span>}
-      </div>
-      <div
-        className="j-set-track"
-        ref={track}
-        style={!open && height ? { height } : undefined}
-        onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / step(e.currentTarget)))}
-        // Swiping cards must not also swipe to the next Journal tab.
-        onPointerDown={(e) => e.stopPropagation()}
-        onPointerUp={(e) => e.stopPropagation()}
-      >
-        {cards.map((c, i) => <div className="j-set-slide" key={c.key} aria-roledescription="slide" aria-label={`${i + 1} of ${cards.length}`}>{c.node}</div>)}
-      </div>
-      {!open && (
-        <div className="j-set-dots">
-          {cards.map((c, i) => <button key={c.key} aria-label={`Show card ${i + 1} of ${cards.length}`} aria-current={i === at} className={i === at ? "on" : ""} onClick={() => go(i)} />)}
-        </div>
-      )}
-    </section>
-  );
-}
-
 /** Block height by rank: the leader is always clearly the tallest, then 2nd, then 3rd (Michel, 10 Nov). */
 const STEP_H = [0, 150, 122, 102];
 
@@ -1145,7 +1083,6 @@ function MyMotmPicks({ matches }: { matches: JournalMatch[] }) {
             {order.map((x) => (
               <button key={x.short} disabled={x.picks < MOTM_MIN.filter} onClick={() => setPlayerFilter("jmotm", x.short)} aria-label={`${x.rank === 1 && tie ? "Joint 1st" : `No. ${x.rank}`}: ${x.short}, ${x.picks} picks, average ${f1(x.avg)}. Show the matches`} className={`step r${x.rank}`} style={{ ["--h" as string]: `${STEP_H[x.rank]}px` }}>
                 <span className="step-kit">
-                  {x.rank === 1 && <Crown />}
                   {x.kit && <Kit no={x.kit.no} size={x.rank === 1 ? 56 : 42} keeper={x.kit.keeper} />}
                 </span>
                 <span className="step-name">{x.short}</span>
@@ -2051,7 +1988,7 @@ function ResultSheet({ sample, result, onPick, onClose }: { sample: JournalMatch
                 return (
                   <li key={m.id} className={tag ?? undefined}>
                     <DrillLink m={m} from={`result:${r}`} label={`${label(m)}, ${m.date}, ${m.score}. Your team rating ${f1(m.you)}${tag === "hi" ? ", your highest" : tag === "lo" ? ", your lowest" : ""}. Open the match`}>
-                      <TeamLogo name={m.opp} size={28} />
+                      <TeamLogo name={m.opp} size={32} />
                       <span className="jm-who">
                         <b>{label(m)}</b>
                         <small>{m.date} · {m.competition}</small>
@@ -2691,8 +2628,8 @@ function MyPositions() {
         {MY_POSITIONS.map((r) => (
           <div className={`pos-row j-pos${r.label === top.label ? " is-top you" : ""}`} role="row" key={r.label}>
             <span role="cell" className="pos-name"><PosIcon label={r.label} />{r.label}</span>
-            <span role="cell" className="num pill-you">{f1(r.you)}</span>
-            <span role="cell" className="num pill-fan">{f1(r.fans)}</span>
+            <span role="cell"><YouNum value={r.you} /></span>
+            <span role="cell"><FanNum value={r.fans} /></span>
             <span role="cell"><Delta value={r.you - r.fans} /></span>
           </div>
         ))}

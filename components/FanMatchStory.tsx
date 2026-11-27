@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CLUB } from "@/lib/data";
 import { BANDS, FAN_MATCH_MIN, fanMatchFor, type FanMatch } from "@/lib/fanMatch";
-import { Crown } from "./Insights";
 import { useJournalMatches, useRateAndReveal } from "./Journal";
 import { usePrototype } from "./Provider";
 import { Img, Kit, TeamLogo } from "./ui";
@@ -61,7 +60,7 @@ function buildMoments(d: FanMatch, end: ReactNode): Moment[] {
       body: (
         <>
           <Eyebrow>Fans&apos; MOTM vote</Eyebrow>
-          <div className="sm-player"><Crown size={30} /><Kit no={winner.no} size={72} keeper={winner.pos === "GK"} /><h2 className="sm-title">{first.short}</h2></div>
+          <div className="sm-player"><Kit no={winner.no} size={72} keeper={winner.pos === "GK"} /><h2 className="sm-title">{first.short}</h2></div>
           <ul className="fm-votes" aria-label="Share of fans who picked each player">
             {d.split.map((s, i) => (
               <li key={s.short} className={i === 0 ? "top" : ""}>
@@ -243,7 +242,7 @@ export function FanMatchStory({ id, start = 0 }: { id: string; start?: number })
           {moments.map((x, n) => <i key={x.key} className={n < i ? "done" : n === i ? "on" : ""} />)}
         </div>
         <div className="story-head">
-          <TeamLogo name={opp} size={26} />
+          <TeamLogo name={opp} size={30} />
           <span className="story-fx"><b>{matchName(d)}</b><small>{d.fixture.dateLabel} · Final · {d.fans} fans rated</small></span>
           <Link href="/club-hub" scroll={false} className="story-close" aria-label="Close fan match insights"><Img src="close.svg" size={22} /></Link>
         </div>

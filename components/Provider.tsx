@@ -51,7 +51,7 @@ export function Provider({ children }: { children: ReactNode }) {
   const [fixtures, setFixtures] = useState(FIXTURES);
   const [filter, setFilter] = useState<HistoryFilter>("all");
   const [range, setRange] = useState<DateRange>(null);
-  const [edges, setEdgeState] = useState<EdgeStates>({ raceTie: false, mood: "normal", history: "ready", managerGap: "gap", mvt: "below", managerTrend: "many", draws: true, account: "in", followResult: "ok", season: "current", sample: "full", partial: false, journal: "full", premium: false, rare: false, motmTie: false, runPair: false });
+  const [edges, setEdgeState] = useState<EdgeStates>({ raceTie: false, raceGap: false, mood: "normal", history: "ready", managerGap: "gap", mvt: "below", comp: "match", managerTrend: "many", draws: true, account: "in", followResult: "ok", season: "current", sample: "full", partial: false, journal: "full", premium: false, rare: false, motmTie: false, runPair: false });
   const [follow, setFollow] = useState<FollowState>("not_following");
   const followTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Sample: earlier matches were watched in full, except vs Inter, watched while fans were still rating. Its final Vs
@@ -73,10 +73,12 @@ export function Provider({ children }: { children: ReactNode }) {
     pick("followResult", ["ok", "fail"]);
     pick("season", ["current", "archived"]);
     pick("mvt", ["below", "level", "above"]);
+    pick("comp", ["match", "ucl", "cup"]);
     pick("managerGap", ["gap", "equal"]);
     pick("sample", ["full", "low"]);
     if (q.get("partial") === "1") next.partial = true;
     if (q.get("racetie") === "1") next.raceTie = true;
+    if (q.get("racegap") === "1") next.raceGap = true;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-off read of the review link on load
     if (q.get("rated") === "open") setFixtures((all) => all.map((f) => (f.id === "open" ? { ...f, youRated: true } : f)));
     // 25 Nov: ?window=closed shows the same Rapid Wien match after its rating window closed, so every Live Vs Fans card

@@ -493,7 +493,11 @@ export function managerUsualBefore(m: JournalMatch, matches: JournalMatch[]): { 
   return { usual: earlier.length >= MANAGER_USUAL_MIN ? median1(earlier.map((x) => x.manager)) : null, n: earlier.length };
 }
 
-export const STORY_EXTRA = { resultGap: 0.5, resultMin: 3, highMin: 4, run: 3, managerGap: 0.5, perGroup: 2, steady: 0.8 };
+/**
+ * highMin: the minimum history for a season high or low (product, 26 Nov: no record after just two or three matches).
+ * The player needs at least 5 earlier ratings from you this season, so the earliest record is on his 6th match.
+ */
+export const STORY_EXTRA = { resultGap: 0.5, resultMin: 3, highMin: 5, run: 3, managerGap: 0.5, perGroup: 2, steady: 0.8 };
 /**
  * "Not your usual with the fans" (19 Nov): the old core card 9 (Team rating) came out of the main story, because it only
  * repeated what the match card already shows (client). It comes back only on a strong deviation from your usual

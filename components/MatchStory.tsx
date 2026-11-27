@@ -6,11 +6,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { ALIGNED_WITHIN, MANAGER_USUAL_MIN, MY_POSITIONS, STORY_EXTRA, TOP3_STANDOUT, avg, managerUsualBefore, fanSplitFor, lineupFor, rareMoments, runPairDemo, storyExtras, type JournalMatch, type LineupRating, type RareRecord, type RunChip, type StoryRun } from "@/lib/journal";
 import { fanMatchFor, motmTieDemo, motmVotesFor, voteLeaders } from "@/lib/fanMatch";
 import { PosIcon } from "./Insights";
-import { DipScene } from "./DipScene";
 import { ManagerScene } from "./ManagerScene";
 import { MotmScene } from "./MotmScene";
 import { VsScene } from "./VsScene";
-import { PeakScene } from "./PeakScene";
+import { SEASON_RECORDS_SHOWN, SeasonRecordsCard, type SeasonRecordRow } from "./SeasonRecords";
 import { StandoutScene } from "./StandoutScene";
 import { RopeScene } from "./RopeScene";
 import { PremiumBadge, label, useJournalMatches } from "./Journal";
@@ -128,69 +127,39 @@ function extraMoments(m: JournalMatch, matches: JournalMatch[], soFar: string, f
   const e = storyExtras(m, matches);
   const you: { after: string; moment: StoryMoment }[] = [];
   const fans: { after: string; moment: StoryMoment }[] = [];
-  // No overlapping stories (Warren, 25 Nov). Each player tells one story per match in Your Patterns:
-  // 1. An all-time record (Rare moment) beats the season record for the same player: the season card moves on.
-  // 2. The Clear standout player's season high folds into the standout card as one line (see buildMoments).
-  // 3. A season high / low absorbs that player's run as one line instead of a second card.
+  // No overlapping stories (Warren, 25 Nov), updated 26 Nov (client + product: records get their own spotlight):
+  // 1. An all-time record (Rare moment) beats the season record for the same player: he leaves the season card.
+  // 2. Everyone who set a season high shares one Season high card (up to three on it, "See all" for the rest), the
+  //    Clear standout player included. The standout card goes back to telling only its own story. Same for lows.
+  // 3. A season card absorbs the run of a player shown on it as one line, instead of a second card.
   // 4. "On a run" skips the Clear standout player (a tough run right after "stood above the rest" reads as a contradiction).
   const lead = standoutOf(lineupFor(m))?.short;
   const run = runPair ? runPairDemo(e.run, lineupFor(m)) : e.run;
-  const highs = e.highs.filter((x) => x.p.short !== lead && !rare.some((r) => r.kind === "high" && r.p?.short === x.p.short));
-  const lows = e.lows.filter((x) => !rare.some((r) => r.kind === "low" && r.p?.short === x.p.short));
-  const upFold = run?.up && run.up.p.short === highs[0]?.p.short ? run.up : null;
-  const downFold = run?.down && run.down.p.short === lows[0]?.p.short ? run.down : null;
+  const highs: SeasonRecordRow[] = e.highs.filter((x) => !rare.some((r) => r.kind === "high" && r.p?.short === x.p.short)).map((x) => ({ p: x.p, prev: x.prevBest, prevAt: x.prevAt }));
+  const lows: SeasonRecordRow[] = e.lows.filter((x) => !rare.some((r) => r.kind === "low" && r.p?.short === x.p.short)).map((x) => ({ p: x.p, prev: x.prevLow, prevAt: x.prevAt }));
+  const onCard = (rows: SeasonRecordRow[], x: StoryRun | null | undefined) => (x && rows.slice(0, SEASON_RECORDS_SHOWN).some((r) => r.p.short === x.p.short) ? x : null);
+  const upFold = onCard(highs, run?.up), downFold = onCard(lows, run?.down);
   const keepRun = (x: StoryRun | null | undefined) => (x && x !== upFold && x !== downFold && x.p.short !== lead ? x : null);
   const runUp = keepRun(run?.up), runDown = keepRun(run?.down);
-  const runLine = (x: StoryRun, dir: "up" | "down") => <p className="sm-line muted">It&apos;s also his <b className="num">{x.n}</b>{ordinal(x.n)} match in a row {dir === "up" ? "above" : "below"} your usual.</p>;
+  const runLine = (x: StoryRun, dir: "up" | "down", named: boolean) => <p className="sm-line muted">It&apos;s also {named ? <>{x.p.short}&apos;s</> : "his"} <b className="num">{x.n}</b>{ordinal(x.n)} match in a row {dir === "up" ? "above" : "below"} your usual.</p>;
+  // Season records keep their own colour (green up, coral down); gold is for all-time records only (26 Nov).
   if (highs.length) {
-    const h = { ...highs[0], others: highs.slice(1).map((x) => x.p.short) };
     you.push({ after: "podium", moment: {
-      key: "high", group: "you", tone: "gold",
-      body: (
-        <>
-          <Eyebrow>Season high</Eyebrow>
-          {/* Michel (20 Nov): a single player silhouette with a glow burst, sparks and small fireworks, under the eyebrow like cards 5–7. */}
-          <PeakScene name={h.p.short} no={h.p.no} />
-          <h2 className="sm-title">{h.p.short}</h2>
-          <div className="sm-duo">
-            <div className="you"><small>Today</small><strong className="num">{f1(h.p.you)}</strong></div>
-            <Delta value={r1(h.p.you - h.prevBest)} className="big" />
-            <div><small>Previous best</small><strong className="num">{f1(h.prevBest)}</strong></div>
-          </div>
-          <p className="sm-line">Your highest rating for him this season. Your previous best was {h.prevAt}.</p>
-          {upFold && runLine(upFold, "up")}
-          {h.others.length > 0 && <p className="sm-line muted">Also a season high from you: {h.others.slice(0, 3).join(", ")}{h.others.length > 3 ? ` and ${h.others.length - 3} more` : ""}.</p>}
-        </>
-      ),
+      key: "high", group: "you", tone: "you",
+      body: <SeasonRecordsCard kind="high" rows={highs} run={upFold && runLine(upFold, "up", highs.length > 1)} />,
     } });
   }
-  // Season low (25 Nov): the twin of Season high, in the same slot. Coral, with its own quiet scene (DipScene).
   if (lows.length) {
-    const l = { ...lows[0], others: lows.slice(1).map((x) => x.p.short) };
     you.push({ after: "podium", moment: {
       key: "low", group: "you", tone: "coral",
-      body: (
-        <>
-          <Eyebrow>Season low</Eyebrow>
-          <DipScene name={l.p.short} no={l.p.no} />
-          <h2 className="sm-title">{l.p.short}</h2>
-          <div className="sm-duo">
-            <div className="you"><small>Today</small><strong className="num">{f1(l.p.you)}</strong></div>
-            <Delta value={r1(l.p.you - l.prevLow)} className="big" />
-            <div><small>Previous lowest</small><strong className="num">{f1(l.prevLow)}</strong></div>
-          </div>
-          <p className="sm-line">Your lowest rating for him this season. Your previous lowest was {l.prevAt}.</p>
-          {downFold && runLine(downFold, "down")}
-          {l.others.length > 0 && <p className="sm-line muted">Also a season low from you: {l.others.slice(0, 3).join(", ")}{l.others.length > 3 ? ` and ${l.others.length - 3} more` : ""}.</p>}
-        </>
-      ),
+      body: <SeasonRecordsCard kind="low" rows={lows} run={downFold && runLine(downFold, "down", lows.length > 1)} />,
     } });
   }
   // Last vs this opponent (the original "Last vs Manchester City", 17 Nov). It ranks above "After a win": a repeat
   // fixture is the rarer story. The player is the biggest change since then, skipping one already shown in another card.
   const lv = e.lastVs;
-  // Also skips the Clear standout player and a season low, so no player tells two stories (25 Nov).
-  const lvRow = lv?.rows.find((x) => ![highs[0]?.p.short, lows[0]?.p.short, lead].includes(x.p.short));
+  // Also skips the Clear standout player and anyone with a season high or low, so no player tells two stories.
+  const lvRow = lv?.rows.find((x) => ![...highs, ...lows].some((r) => r.p.short === x.p.short) && x.p.short !== lead);
   if (lv && lvRow) {
     const { p, before } = lvRow;
     you.push({ after: "usual", moment: {
@@ -461,8 +430,6 @@ function buildMoments(m: JournalMatch, lineup: LineupRating[], matches: JournalM
   const standout = topGap >= TOP3_STANDOUT.gap - 1e-9;
   // The next closest can be shared (e.g. three players on 5.9); the caption then says "joint next closest".
   const secondShared = byYou[2]?.you === byYou[1].you;
-  // Rule 2 (25 Nov): the standout player's season high is one line on this card, not a second card (unless it is an all-time record).
-  const standoutHigh = standout ? storyExtras(m, matches).highs.find((x) => x.p.short === byYou[0].short && !rare.some((r) => r.kind === "high" && r.p?.short === x.p.short)) : undefined;
 
   const usualPick = [...lineup].sort((a, b) => Math.abs(b.you - b.usual) - Math.abs(a.you - a.usual))[0];
   const usualGap = r1(usualPick.you - usualPick.usual);
@@ -543,7 +510,6 @@ function buildMoments(m: JournalMatch, lineup: LineupRating[], matches: JournalM
             <Delta value={topGap} suffix=" clear" className="big" />
             <div><small>{byYou[1].short}</small><strong className="num">{f1(byYou[1].you)}</strong><small className="sm-duo-n">{secondShared ? "joint next closest" : "next closest"}</small></div>
           </div>
-          {standoutHigh && <p className="sm-line muted">Also your highest rating for him this season (was <b className="num">{f1(standoutHigh.prevBest)}</b>, {standoutHigh.prevAt}).</p>}
         </>
       ),
     },
@@ -873,7 +839,7 @@ export function MatchStory({ id, reveal, start = 0, startKey }: { id: string; re
           {cards.map((c, n) => <i key={c} className={n < at ? "done" : n === at ? "on" : ""} />)}
         </div>
         <div className="story-head">
-          <TeamLogo name={m.opp} size={26} />
+          <TeamLogo name={m.opp} size={30} />
           <span className="story-fx"><b>{label(m)}</b><small>{m.date} · {m.score} {m.result}</small></span>
           <Link href="/my-journal" scroll={false} className="story-close" aria-label="Close match insights"><Img src="close.svg" size={22} /></Link>
         </div>

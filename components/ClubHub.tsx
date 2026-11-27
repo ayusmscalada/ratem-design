@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { CLUB, DIVISIVE, LOW_SAMPLE_MATCHES, FAN_MEDIAN, FAN_MOOD, MANAGER, MANAGER_SEASON, SEASON, SHIFTS, SQUAD, TEAM_SEASON, UPDATED, nextUpdate, type Fixture, type Rating } from "@/lib/data";
 import { MatchCard, type RatingsSheet } from "./MatchCard";
@@ -8,7 +8,8 @@ import { matchesFilter, usePrototype, type HistoryFilter } from "./Provider";
 import { FilterSheet } from "./FilterSheet";
 import { useRace } from "./Insights";
 import { RaceScene } from "./RaceScene";
-import { Delta, Img, Kit, Photo, RatingPill, Sheet, TeamLogo } from "./ui";
+import { CompetitionArt, CompetitionIcon, competitionKind } from "./CompetitionSkin";
+import { Delta, FanNum, Img, Kit, Photo, Sheet, TeamLogo } from "./ui";
 
 /*
  * Club Hub = the fanbase. My Journal = the user. (Client rule, 4 Nov.)
@@ -37,6 +38,36 @@ function FollowButton() {
   );
 }
 
+/**
+ * The club name stays on one line (26 Nov pm, like the mock): it starts at its CSS size (38, or 32 on a 360 phone) and
+ * steps down to 26 when the row is tight, for a long club name or the wider Following / pending states of the button.
+ * Only past that does it wrap. In the app this is the platform's auto-size text.
+ */
+function ClubName({ name }: { name: string }) {
+  const ref = useRef<HTMLElement>(null);
+  const { follow } = usePrototype();
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const row = el?.closest(".club-row");
+    if (!el || !row) return;
+    const fit = () => {
+      el.style.fontSize = "";
+      el.style.whiteSpace = "nowrap";
+      const room = parseFloat(getComputedStyle(row).gridTemplateColumns.split(" ")[1]);
+      if (!room) return;
+      let size = parseFloat(getComputedStyle(el).fontSize);
+      while (el.getBoundingClientRect().width > room && size > 26) { size -= 1; el.style.fontSize = `${size}px`; }
+      if (el.getBoundingClientRect().width > room) el.style.whiteSpace = "normal";
+    };
+    fit();
+    document.fonts?.ready.then(fit);
+    const ro = new ResizeObserver(fit);
+    ro.observe(row);
+    return () => ro.disconnect();
+  }, [name, follow]);
+  return <strong ref={ref} className="club-name">{name}</strong>;
+}
+
 function HubHeader() {
   const { showToast, fixtures, edges } = usePrototype();
   const archived = edges.season === "archived";
@@ -54,13 +85,17 @@ function HubHeader() {
           <button aria-label="Search" onClick={outside}><Img src="search.svg" size={17.8} /></button>
         </div>
       </div>
+      {/* 26 Nov (mobile dev): the crest stands on its own, bigger and with a soft glow (no circle), and the club name is
+          metallic white with a thin glowing blue-to-violet underline. Same treatment on the Insights header.
+          26 Nov pm: pushed closer to the mock (bigger crest with a rim glow, italic name, brighter underline with a
+          hot centre, the season line in a dark pill). */}
       <div className="club-row">
-        <span className="club-avatar">
-          <Img src="logo-sturm.png" size={42} />
+        <span className="club-crest">
+          <Img src="logo-sturm.png" size={72} />
         </span>
         <div className="club-id">
-          <strong>{CLUB}</strong>
-          <span>Season {SEASON} · {archived ? "final" : "the fanbase"}</span>
+          <ClubName name={CLUB} />
+          <span className="club-season">Season {SEASON} · {archived ? "final" : "the fanbase"}</span>
         </div>
         <FollowButton />
       </div>
@@ -79,28 +114,37 @@ function HubHeader() {
   );
 }
 
-function Crown() {
-  return (
-    <svg width="16" height="11" viewBox="0 0 40 28" aria-hidden>
-      <path d="M3 8 12 16 20 3 28 16 37 8 34 26H6Z" fill="#ffd34d" />
-    </svg>
-  );
-}
-
 /** Season MOTM Race teaser: the first thing on the Overview once the fan is up to date. */
 /**
  * Season MOTM Race card (redesigned 25 Nov after the mobile dev's note: a close race should feel like one). The leader
- * is the focus: a big kit in a lit stadium scene with a gold halo and a faint crown, the name, and his award count in
+ * is the focus: a big kit in a quiet stadium scene with a gold halo (27 Nov, D-28: no crown, sparks or beams), the name, and his award count in
  * gold. The chase strip makes the gap visible: one pip per award, the leader's gold, the chaser's light, his missing
  * award(s) as a dashed gold slot, and a bold "N behind" badge. The movement is a small tag on the player it is about,
  * the countdown is one short line, and the button is a frosted bar in the card's colours with a gold arrow (25 Nov: the small kits in it were dropped, they read as clutter).
  * Tie and end-of-season states keep the same structure. Fanbase only: no personal data, no green.
  */
+/*
+ * Pips up to 8 awards (26 Nov, mobile dev): past that they get too small on a 360 phone, so the strip switches to a
+ * proportional bar on the leader's scale. Same language as the pips: the leader's bar gold, the chaser's light, his
+ * gap one dashed gold slot, and a faint notch every 5 awards so the size of the gap still reads at a glance.
+ */
+export const RACE_PIP_MAX = 8;
+
 function RacePips({ n, of, tone }: { n: number; of: number; tone: "lead" | "chase" }) {
   const total = Math.max(of, 1);
+  if (total > RACE_PIP_MAX) {
+    const share = (n / total) * 100;
+    return (
+      <span className={`rh-pips bar ${tone}`} aria-hidden>
+        <i className="on" style={{ width: `${share}%` }} />
+        {n < total && <i className="gap" style={{ left: `${share}%` }} />}
+        {Array.from({ length: Math.max(0, Math.ceil(n / 5) - 1) }, (_, k) => <b key={k} style={{ left: `${(((k + 1) * 5) / total) * 100}%` }} />)}
+      </span>
+    );
+  }
   return (
-    <span className={`rh-pips ${tone}${total > 12 ? " bar" : ""}`} aria-hidden style={{ ["--n" as string]: Math.min(total, 12) }}>
-      {total > 12 ? <i style={{ width: `${(n / total) * 100}%` }} /> : Array.from({ length: total }, (_, i) => <i key={i} className={i < n ? "on" : "gap"} />)}
+    <span className={`rh-pips ${tone}`} aria-hidden style={{ ["--n" as string]: total }}>
+      {Array.from({ length: total }, (_, i) => <i key={i} className={i < n ? "on" : "gap"} />)}
     </span>
   );
 }
@@ -126,7 +170,7 @@ function RaceHero() {
   return (
     <section className={`race-hero v2${tie ? " tie" : ""}`} aria-labelledby="race-hero-title">
       <RaceScene />
-      <p className="rh-eyebrow"><Crown />Season MOTM Race · {SEASON}{archived && " · Final"}</p>
+      <p className="rh-eyebrow">Season MOTM Race · {SEASON}{archived && " · Final"}</p>
       <div className="rh-main">
         <div className="rh-kits" aria-hidden>
           {leaders.slice(0, 2).map((p, i) => <span key={p.name} className={`rh-kit k${i}`}><Kit no={p.no} size={tie ? 66 : 92} keeper={p.pos === "GK"} /></span>)}
@@ -137,17 +181,18 @@ function RaceHero() {
           <p className="rh-stat"><strong className="num">{leader.awards}</strong><span>fan MOTM<br />awards{tie ? " each" : ""}</span></p>
         </div>
       </div>
-      <div className="rh-chase" role="group" aria-label={tie ? `${pair.map((p) => p.short).join(" and ")} level on ${leader.awards} awards` : `${chaser.short} ${chaser.awards} awards, ${gap} behind ${leader.short}`}>
+      <div className={`rh-chase${leader.awards >= 10 ? " wide" : ""}`} role="group" aria-label={tie ? `${pair.map((p) => p.short).join(" and ")} level on ${leader.awards} awards` : `${chaser.short} ${chaser.awards} awards, ${gap} behind ${leader.short}`}>
         <div className="rh-chase-head">
           <span>{archived ? "Final standings" : tie ? "The race" : "The chase"}</span>
           <b className={`rh-gap${tie ? " level" : ""}`}>{tie ? "Level" : archived ? <>Won by <span className="num">{gap}</span></> : <><span className="num">{gap}</span> behind</>}</b>
         </div>
         {pair.map((p, i) => (
+          // 27 Nov (client): full player names, never cut. Two rows per lane: kit, name (+ ▲ tag) and count on top, the pips or bar full width underneath.
           <div key={p.name} className={`rh-lane${i === 0 || tie ? " lead" : ""}`}>
             <Kit no={p.no} size={24} keeper={p.pos === "GK"} />
-            <span className="rh-lane-name">{p.short}{moverInPair === p && !archived && <em className="rh-up" title={`Moved up to ${p.rank === 2 ? "2nd" : `#${p.rank}`} ${moveWhen}`}>▲ {p.rank === 2 ? "2nd" : `#${p.rank}`}</em>}</span>
-            <RacePips n={p.awards} of={leader.awards} tone={i === 0 || tie ? "lead" : "chase"} />
+            <span className="rh-lane-name"><span className="rh-nm">{p.name}</span>{moverInPair === p && !archived && <em className="rh-up" title={`Moved up to ${p.rank === 2 ? "2nd" : `#${p.rank}`} ${moveWhen}`}>▲ {p.rank === 2 ? "2nd" : `#${p.rank}`}</em>}</span>
             <b className="num rh-lane-n">{p.awards}</b>
+            <RacePips n={p.awards} of={leader.awards} tone={i === 0 || tie ? "lead" : "chase"} />
           </div>
         ))}
         {tie && !archived && <p className="rh-chase-note">The next match can break the tie.</p>}
@@ -179,30 +224,41 @@ function OverviewLead({ task }: { task?: Fixture }) {
   );
 }
 
+/*
+ * Rating open card (26 Nov, mobile dev): bigger crests on a soft light, a bigger score with "Full time" under it, a
+ * gradient button with a glow, and a skin that follows the match's competition (background art + league icon, still in
+ * our blues; see CompetitionSkin). Review switch `comp` (?comp=ucl / ?comp=cup) shows the other skins.
+ */
+const REVIEW_COMP: Record<string, string> = { ucl: "Champions League", cup: "ÖFB Cup" };
+
 function RateCard({ task }: { task: Fixture }) {
   const { rateFixture, edges, showToast } = usePrototype();
   const signedOut = edges.account === "out";
+  const competition = REVIEW_COMP[edges.comp] ?? task.competition;
+  const kind = competitionKind(competition);
   return (
     <section className="centre" aria-labelledby="centre-title">
       <h2 id="centre-title" className="sr-only">Match to rate</h2>
-      <div className="task">
+      <div className={`task comp-${kind}`}>
+        <CompetitionArt kind={kind} />
         <div className="task-head">
           <span className="badge open">Rating open</span>
           <span className="task-clock">Closes in <b className="num">{task.remaining}</b></span>
         </div>
+        <p className="task-comp"><CompetitionIcon kind={kind} size={20} /><span>{competition}</span></p>
         <div className="task-score">
-          <span className="ts-side"><TeamLogo name={task.home} size={36} /><span className="ts-team">{task.home}</span></span>
-          <strong className="num">{task.homeScore}–{task.awayScore}</strong>
-          <span className="ts-side"><TeamLogo name={task.away} size={36} /><span className="ts-team">{task.away}</span></span>
+          <span className="ts-side"><span className="ts-crest"><TeamLogo name={task.home} size={72} /></span><span className="ts-team">{task.home}</span></span>
+          <span className="ts-result"><strong className="num">{task.homeScore}<i>–</i>{task.awayScore}</strong><small>Full time</small></span>
+          <span className="ts-side"><span className="ts-crest"><TeamLogo name={task.away} size={72} /></span><span className="ts-team">{task.away}</span></span>
         </div>
-        <p className="task-meta">{task.competition} · {task.dateLabel} · {task.fans} fans have rated so far</p>
+        <p className="task-meta">{task.dateLabel} · {task.fans} fans have rated so far</p>
         {signedOut ? (
           <>
             <button className="btn primary block" onClick={() => showToast("Sign-in is outside this prototype.")}>Sign in to rate</button>
             <p className="task-hint">Club Hub stays open to everyone. Sign in to add your rating and see this match&apos;s fan verdict straight away.</p>
           </>
         ) : (
-          <button className="btn primary block" onClick={() => rateFixture(task.id)}>Rate this match</button>
+          <button className="btn primary block rate-cta" onClick={() => rateFixture(task.id)}><Img src="star-outline.svg" size={16} />Rate this match</button>
         )}
       </div>
     </section>
@@ -336,7 +392,7 @@ function RatingRow({ r, rank, manager }: { r: Rating; rank?: number; manager?: b
           </span>
         )}
       </div>
-      <span role="cell"><RatingPill value={r.fan} /></span>
+      <span role="cell" className="fan-cell"><FanNum value={r.fan} /></span>
     </div>
   );
 }
@@ -376,7 +432,7 @@ function RatingsBottomSheet({ sheet, onClose }: { sheet: RatingsSheet | null; on
             <div className="sheet-pick" key={r.name}>
               <Kit no={r.no} size={32} keeper={r.pos === "GK"} />
               <span>{r.name}<small>{r.pos}</small></span>
-              <RatingPill value={r.fan} />
+              <FanNum value={r.fan} />
             </div>
           ))}
         </div>

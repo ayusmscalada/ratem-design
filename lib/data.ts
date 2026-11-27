@@ -88,11 +88,15 @@ export const FIXTURES: Fixture[] = [
 
 export type EdgeStates = {
   raceTie: boolean;
+  /** Review only (26 Nov): the season race with a big gap at the top (15 vs 5), where the chase strip uses a bar. */
+  raceGap: boolean;
   mood: "normal" | "none";
   history: "ready" | "loading" | "error";
   managerGap: "gap" | "equal";
   /** Manager vs Team review state (25 Nov): the sample is below; "level" shows the equal case, "above" the manager ahead. */
   mvt: "below" | "level" | "above";
+  /** Review only (26 Nov): show the Rating open card in another competition's skin. "match" = the match's own competition. */
+  comp: "match" | "ucl" | "cup";
   managerTrend: "many" | "one" | "none";
   draws: boolean;
   /** Who is looking: signed in, signed out (Club Hub stays public), or an account that can't follow. */
@@ -144,6 +148,19 @@ export const MOTM_RACE: RaceEntry[] = [
 ];
 /** Edge-state variant: Van Dijk draws level after the latest fixture. */
 export const MOTM_RACE_TIE: RaceEntry[] = MOTM_RACE.map((p) => (p.short === "Van Dijk" ? { ...p, awards: 6 } : p));
+/**
+ * Edge-state variant (26 Nov, mobile dev): a runaway leader late in the season, 15 awards to 5. Too many awards for
+ * pips on a small phone, so the chase strip switches to a proportional bar (see RacePips). Totals add up to the
+ * fixtures rated by then.
+ */
+export const MOTM_RACE_GAP: RaceEntry[] = [
+  { name: "Mohamed Salah", short: "Salah", pos: "FWD", no: 11, awards: 15, move: 0 },
+  { name: "Virgil van Dijk", short: "Van Dijk", pos: "DEF", no: 4, awards: 5, move: 1 },
+  { name: "Alexis Mac Allister", short: "Mac Allister", pos: "MID", no: 10, awards: 4, move: -1 },
+  { name: "Darwin Núñez", short: "Núñez", pos: "FWD", no: 9, awards: 3, move: 0 },
+  { name: "Alisson Becker", short: "Alisson", pos: "GK", no: 1, awards: 3, move: 0 },
+];
+export const RACE_GAP_FIXTURES = 30;
 
 /** Fanbase Mood: fan squad rating per fixture against the fans' own season median. */
 export const FAN_MEDIAN = 6.7;

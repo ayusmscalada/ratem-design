@@ -4,13 +4,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  CLUB, DIVISIVE, FAN_MEDIAN, FAN_MOOD, MANAGER_SEASON, MANAGER_TREND, MOOD_FANS, MOTM_RACE, MOTM_RACE_TIE,
+  CLUB, DIVISIVE, FAN_MEDIAN, FAN_MOOD, MANAGER_SEASON, MANAGER_TREND, MOOD_FANS, MOTM_RACE, MOTM_RACE_GAP, MOTM_RACE_TIE, RACE_GAP_FIXTURES,
   POSITION_RATINGS, RANGES, RATED_FIXTURES, SEASON, SHIFTS, TABS, TEAM_SEASON, UPDATED, nextUpdate, type RaceEntry, type TabId,
 } from "@/lib/data";
 import { usePrototype } from "./Provider";
-import { Delta, Img, Kit, Moment, Photo, PlayerFilter, TeamLogo, useSwap } from "./ui";
+import { Delta, FanNum, Img, Kit, Moment, Photo, PlayerFilter, TeamLogo, useSwap } from "./ui";
 import { BallIcon, TieIcon } from "./MgrIcons";
+import { SwipeSet } from "./SwipeSet";
 import { HUB_TAB_ICON } from "./TabIcons";
+import { PodiumLights } from "./PodiumLights";
 
 /* ---------- helpers ---------- */
 
@@ -22,18 +24,19 @@ export function ranked(list: RaceEntry[]) {
 
 export function useRace() {
   const { edges } = usePrototype();
-  return ranked(edges.raceTie ? MOTM_RACE_TIE : MOTM_RACE);
+  return ranked(edges.raceTie ? MOTM_RACE_TIE : edges.raceGap ? MOTM_RACE_GAP : MOTM_RACE);
+}
+
+/** Fixtures behind the race sample (the big-gap review state is later in the season). */
+export function useRaceFixtures() {
+  const { edges } = usePrototype();
+  return edges.raceGap && !edges.raceTie ? RACE_GAP_FIXTURES : RATED_FIXTURES;
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-export function Crown({ size = 26 }: { size?: number }) {
-  return (
-    <svg className="crown" width={size} height={size * 0.7} viewBox="0 0 40 28" aria-hidden>
-      <path d="M3 8 12 16 20 3 28 16 37 8 34 26H6Z" fill="#ffd34d" stroke="#b8860b" strokeWidth="1.5" strokeLinejoin="round" />
-    </svg>
-  );
-}
+// 27 Nov: no crowns anywhere (D-28 took them off the race cards; the MOTM Picks podium and the fans' MOTM vote card
+// followed), so the leader is marked by the gold step, the rank medal and the numbers alone.
 
 export function Skeleton({ rows = 3 }: { rows?: number }) {
   return (
@@ -45,16 +48,24 @@ export function Skeleton({ rows = 3 }: { rows?: number }) {
 
 /* ---------- MOTM Race ---------- */
 
+/*
+ * Podium as an awards stage (26 Nov, mobile dev: "more exciting, like a real football awards experience"): floodlights
+ * and a spotlight behind (PodiumLights), the leader raised on a gold step with a halo and a sheen, and subtle silver and
+ * bronze for second and third. Step heights follow the rank, like a real podium (equal totals share a rank and a height).
+ */
+const STEP_H: Record<number, number> = { 1: 196, 2: 156, 3: 132 };
+
 function Podium({ race }: { race: ReturnType<typeof ranked> }) {
   const top = race.slice(0, 3);
   const order = [top[1], top[0], top[2]].filter(Boolean);
-  const max = top[0].awards;
   return (
+    <div className="race-stage">
+      <PodiumLights />
     <div className="podium" role="list" aria-label="Top three in the season MOTM race">
       {order.map((p) => (
-        <div key={p.name} role="listitem" className={`step r${p.rank}`} style={{ ["--h" as string]: `${46 + (p.awards / max) * 54}%` }}>
+        <div key={p.name} role="listitem" className={`step r${Math.min(p.rank, 3)}`} style={{ ["--h" as string]: `${STEP_H[p.rank] ?? 120}px` }}>
           <div className="step-kit">
-            {p.rank === 1 && <Crown />}
+            {p.rank === 1 && <span className="step-halo" aria-hidden />}
             <Kit no={p.no} size={p.rank === 1 ? 64 : 50} keeper={p.pos === "GK"} />
           </div>
           <div className="step-block">
@@ -66,27 +77,42 @@ function Podium({ race }: { race: ReturnType<typeof ranked> }) {
         </div>
       ))}
     </div>
+    </div>
   );
 }
 
 function raceHeadline(race: ReturnType<typeof ranked>) {
   const leaders = race.filter((p) => p.rank === 1);
-  if (leaders.length > 1) return { title: `${leaders.map((p) => p.short).join(" and ")} are level`, line: `${plural(leaders[0].awards, "award")} each` };
+  if (leaders.length > 1) return { who: leaders.map((p) => p.short).join(" and "), what: "are level", line: `${plural(leaders[0].awards, "award")} each` };
   const next = race.find((p) => p.rank > 1)!;
   const gap = race[0].awards - next.awards;
-  return { title: `${race[0].short} leads by ${gap}`, line: `${race[0].awards} awards to ${next.short}'s ${next.awards}` };
+  return { who: race[0].short, what: `leads by ${gap}`, line: `${race[0].awards} awards to ${next.short}'s ${next.awards}` };
+}
+
+/**
+ * The answer as its own blue-and-gold banner (26 Nov, mobile dev), straight under the title so the header reads as one
+ * block. 27 Nov (D-28): the gold crown medal came out, the lead message carries the banner on its own.
+ */
+function RaceBanner({ race }: { race: ReturnType<typeof ranked> }) {
+  const head = raceHeadline(race);
+  return (
+    <div className="race-banner plain">
+      <div className="rb-copy">
+        <strong>{head.who} <em>{head.what}</em></strong>
+        <span>{head.line}</span>
+      </div>
+    </div>
+  );
 }
 
 function SeasonMotmRace() {
   const race = useRace();
-  const head = raceHeadline(race);
+  const raceFixtures = useRaceFixtures();
+  // The title says what is counted (26 Nov): the fan vote's Man of the Match awards this season.
   return (
-    <Moment id="race" accent="gold" question="Who leads the season race?" title="Season MOTM Race" context={`${CLUB} · ${SEASON} · after ${RATED_FIXTURES} rated fixtures`}
+    <Moment id="race" accent="gold" question="Who leads the season race?" title="Season MOTM Race" context={`Fan MOTM awards · ${SEASON} · after ${raceFixtures} rated fixtures`}
       note={<>Fan MOTM awards: fixtures where the fan vote named the player Man of the Match. Equal totals share a rank.</>}>
-      <div className="answer">
-        <strong className="answer-big">{head.title}</strong>
-        <span className="answer-line">{head.line}</span>
-      </div>
+      <RaceBanner race={race} />
       <Podium race={race} />
       <ol className="standings" aria-label="Full standings">
         {race.map((p) => (
@@ -283,10 +309,61 @@ function RatingsByPosition() {
         {POSITION_RATINGS.map((p) => (
           <div className={`pos-row fans-only${p.label === top.label ? " is-top" : ""}`} role="row" key={p.label}>
             <span role="cell" className="pos-name"><PosIcon label={p.label} />{p.label}{p.label === top.label && <span className="pos-top">Highest</span>}</span>
-            <span role="cell" className="num pill-fan">{p.fan.toFixed(1)}</span>
+            <span role="cell" className="fan-cell"><FanNum value={p.fan} /></span>
           </div>
         ))}
       </div>
+    </Moment>
+  );
+}
+
+const POS_GROUPS = [
+  { pos: "FWD", label: "Attack", plural: "attackers" },
+  { pos: "MID", label: "Midfield", plural: "midfielders" },
+  { pos: "DEF", label: "Defence", plural: "defenders" },
+  { pos: "GK", label: "Goalkeeper", plural: "goalkeepers" },
+];
+
+/**
+ * MOTM by Position (27 Nov, Michel's idea, Warren's spec): in how many finalised matches each position group won the
+ * fans' MOTM award, with the share. Same groups and the same count as MOTM Picks by Position in My Journal (one pick
+ * per match, keepers included), but from the fans' final MOTM, so it only moves once a rating window closes, like the
+ * race it's counted from. It sits behind Ratings by Position, so the swipe reads "fans rate defence highest… but attackers
+ * win MOTM most often".
+ */
+const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
+
+function MotmByPosition() {
+  const race = useRace();
+  const total = race.reduce((n, p) => n + p.awards, 0);
+  const rows = POS_GROUPS.map((g) => ({ ...g, n: race.filter((p) => p.pos === g.pos).reduce((n, p) => n + p.awards, 0) }));
+  const most = Math.max(...rows.map((r) => r.n));
+  const leaders = rows.filter((r) => r.n === most);
+  const lead = leaders[0];
+  const rated = [...POSITION_RATINGS].sort((a, b) => b.fan - a.fan)[0];
+  const contrast = leaders.length === 1 && lead.label !== rated.label;
+  return (
+    <Moment id="motm-position" accent="blue" question="Which positions win the fans' MOTM?" title="MOTM by Position"
+      context={`Fan MOTM awards · ${SEASON} · ${total} finalised matches`}
+      note={<>One award per match: the fans&apos; final MOTM, counted once the rating window has closed. Goalkeepers included.</>}>
+      <div className="answer">
+        <strong className="answer-big">{leaders.length > 1 ? cap(`${leaders.map((r) => r.plural).join(" and ")} share the most`) : contrast ? `But ${lead.plural} win MOTM most often` : cap(`${lead.plural} win MOTM most often`)}</strong>
+        <span className="answer-line">
+          {leaders.length > 1
+            ? <><b className="num">{most} of {total}</b> fan MOTM awards each</>
+            : <><b className="num">{lead.n} of {total}</b> fan MOTM awards{contrast ? <>, though fans rate {rated.label.toLowerCase()} highest</> : " this season"}</>}
+        </span>
+      </div>
+      <ul className="pos-list fans" aria-label="Fan MOTM awards by position">
+        {rows.map((r) => (
+          <li key={r.pos} className={r.n === most ? "is-top" : undefined}>
+            <span className="pos-name"><PosIcon label={r.label} />{r.label}</span>
+            <b className="num">{r.n}</b>
+            <span className="pos-share num">{Math.round((r.n / Math.max(1, total)) * 100)}%</span>
+            <span className="pos-bar" aria-hidden><i style={{ width: `${(r.n / Math.max(1, most)) * 100}%` }} /></span>
+          </li>
+        ))}
+      </ul>
     </Moment>
   );
 }
@@ -504,7 +581,7 @@ function ManagerTrend() {
               <div className="mt-col" key={p.date}>
                 <div className="mt-track"><span className={`num ${p.value >= MANAGER_SEASON ? "above" : "below"}`} style={{ top: `${y(p.value)}%` }}>{p.value.toFixed(1)}</span></div>
                 {/* Tight chart: crest + three-letter code (Michel, 5 Nov). Roomier cards use crest + full name. */}
-                <TeamLogo name={p.opp} size={24} />
+                <TeamLogo name={p.opp} size={28} />
                 <b title={`${p.venue} ${p.opp}`}>{p.venue} {p.code}</b>
                 <small>{p.date}</small>
               </div>
@@ -521,7 +598,11 @@ function ManagerTrend() {
 const CONTENT: Record<TabId, ReactNode> = {
   race: <SeasonMotmRace />,
   "fan-mood": (<><FanbaseMood /><FanConfidenceShift /><MostDivisive /></>),
-  players: (<><RatingsByPosition /><WidestRange /></>),
+  // 27 Nov: MOTM by Position is the swipe behind Ratings by Position (one set, two cards).
+  players: (<><SwipeSet id="positions" title="By position" sub="How fans rate each part of the team, and who wins their MOTM" cards={[
+    { key: "position", node: <RatingsByPosition /> },
+    { key: "motm-position", node: <MotmByPosition /> },
+  ]} /><WidestRange /></>),
   matches: (<><SeasonExtremes /><Controversial /><TeamByResult /></>),
   manager: (<><ManagerVsTeam /><HomeAway /><ManagerTrend /></>),
 };
@@ -559,9 +640,10 @@ export function Insights({ tab }: { tab: TabId }) {
         <Link href="/club-hub" scroll={false} aria-label="Back to Club Hub" className="ib-back"><Img src="back.svg" w={15.5} h={11.5} /></Link>
         <span className="ib-page"><svg viewBox="9 13 22 14" width="16" height="10" aria-hidden><path d="M11.4 26 10 24.6l7.4-7.45 4 4 5.2-5.15H24v-2h6v6h-2v-2.6L21.4 24l-4-4-6 6Z" fill="currentColor" /></svg>Insights</span>
         <div className="ib-title">
-          <span className="ib-crest"><Img src="logo-sturm.png" size={50} /></span>
+          {/* 26 Nov: same club identity as the Club Hub header (crest on its own with a glow, metallic name, glowing underline). */}
+          <span className="club-crest"><Img src="logo-sturm.png" size={72} /></span>
           <div>
-            <h1 aria-label={`${CLUB} insights`}>{CLUB}</h1>
+            <h1 className="club-name" aria-label={`${CLUB} insights`}>{CLUB}</h1>
             <p>{SEASON} · {archived ? "Season ended · final" : `${UPDATED.label}, ${UPDATED.date}`}</p>
             {/* 23 Nov: the strip under the header is gone; one small pill holds the countdown (every card updates together). */}
             {nextHub && <p className="next-pill" title="Club Hub insights update when the open match's rating window closes"><Img src="stopwatch.svg" size={12} />Next update in <b className="num">{nextHub}</b></p>}

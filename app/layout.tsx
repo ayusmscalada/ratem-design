@@ -5,7 +5,7 @@ import { Shell } from "@/components/Shell";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
-const barlow = Barlow_Condensed({ variable: "--font-display", subsets: ["latin"], weight: "700" });
+const barlow = Barlow_Condensed({ variable: "--font-display", subsets: ["latin"], weight: "700", style: ["normal", "italic"] });
 
 export const metadata: Metadata = {
   title: "RATEM Club Hub & My Journal",

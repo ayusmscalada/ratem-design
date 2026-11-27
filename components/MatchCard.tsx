@@ -12,10 +12,13 @@ import { Img, Kit, PendingPill, RatingPill, TeamLogo } from "./ui";
 
 export type RatingsSheet = { mode: "all" | "top" | "lowest"; scope: "season" | "match"; title?: string };
 
-const LINEUP = [[0], [1, 2], [3, 4], [5], [6, 7], [8, 9], [10]];
+// 26 Nov: the team attacks up the pitch, like the Journal line-up: forwards at the top, the keeper at the bottom. The
+// rows are mirrored too (the pitch turned round), so right-sided players such as Salah and Trent sit on the right.
+const LINEUP = [[10], [9, 8], [7, 6], [5], [4, 3], [2, 1], [0]];
 const SHORT = ["Alisson", "Trent", "Van Dijk", "Konaté", "Robertson", "Mac Allister", "Gravenberch", "Szoboszlai", "Salah", "Núñez", "Díaz"];
 const NUMBERS = [1, 66, 4, 5, 26, 10, 38, 8, 11, 9, 7];
 const BENCH = ["Kelleher", "Gomez", "Tsimikas", "Endo", "Elliott", "Jones", "Jota", "Gakpo", "Chiesa"];
+const BENCH_NO = [62, 2, 21, 3, 19, 17, 20, 18, 14];
 
 function teamRow(f: Fixture, side: "home" | "away") {
   const team = f[side];
@@ -25,7 +28,7 @@ function teamRow(f: Fixture, side: "home" | "away") {
   return (
     <div className={`team-row${lost ? " lost" : ""}`} key={side}>
       {/* The opponent's crest opens the match story (story ring, 20 Nov). It's a plain crest when there's no story. */}
-      {team !== CLUB ? <StoryCrest id={f.id} name={team} size={24} /> : <TeamLogo name={team} size={24} />}
+      {team !== CLUB ? <StoryCrest id={f.id} name={team} size={28} /> : <TeamLogo name={team} size={28} />}
       <span className="team-name">{team}</span>
       {score !== null && <span className="team-score">{score}</span>}
     </div>
@@ -40,22 +43,20 @@ export function result(f: Fixture): "W" | "D" | "L" | null {
   return us > them ? "W" : us < them ? "L" : "D";
 }
 
+/** The fans' rating under a player on the pitch. 27 Nov (client, across the app): just the number in fan yellow, no pill. */
 function FanXs({ value }: { value: string }) {
-  return (
-    <span className="xs-pill fan">
-      <Img src="star-xs-fan.svg" w={8} h={7.5} />
-      {value}
-    </span>
-  );
+  return <span className="xs-pill fan" aria-label={`Fans' rating ${value}`}>{value}</span>;
 }
 
-/** Line-up player: the RATEM kit with his number, his name, and the fans' rating. */
-function PlayerCard({ index }: { index: number }) {
-  const fan = (6.4 + ((index * 7) % 19) / 10).toFixed(1);
+/**
+ * Line-up player: the RATEM kit with his number, his name, and the fans' rating. 26 Nov: kits a little bigger on the
+ * pitch (40, was 34), and the bench uses the same card with a smaller kit (it was a name only).
+ */
+function PlayerCard({ no, name, fan, keeper, bench }: { no: number; name: string; fan: string; keeper?: boolean; bench?: boolean }) {
   return (
-    <div className="player-card">
-      <Kit no={NUMBERS[index]} size={34} keeper={index === 0} />
-      <span className="player-name">{SHORT[index]}</span>
+    <div className={`player-card${bench ? " bench-card" : ""}`}>
+      <Kit no={no} size={bench ? 32 : 40} keeper={keeper} />
+      <span className="player-name">{name}</span>
       <FanXs value={fan} />
     </div>
   );
@@ -66,26 +67,19 @@ function Lineup() {
     <>
       <div className="manager-row">
         <span className="manager-name"><Img src="tie-xs.svg" w={3.2} h={7.8} />{MANAGER.name}</span>
-        <span className="tiny-rating fan"><Img src="star-xs-fan.svg" w={8} h={7.5} />{MANAGER.fan.toFixed(1)}</span>
+        <span className="tiny-rating fan" aria-label={`Fans' rating ${MANAGER.fan.toFixed(1)}`}>{MANAGER.fan.toFixed(1)}</span>
       </div>
       <div className="pitch">
         {LINEUP.map((row, i) => (
           <div className={`pitch-row${row.length === 1 ? " solo" : ""}`} key={i}>
-            {row.map((p) => <PlayerCard key={p} index={p} />)}
+            {row.map((p) => <PlayerCard key={p} no={NUMBERS[p]} name={SHORT[p]} fan={(6.4 + ((p * 7) % 19) / 10).toFixed(1)} keeper={p === 0} />)}
           </div>
         ))}
       </div>
       <div className="bench">
         <h3>On Bench</h3>
-        <div className="bench-grid">
-          {BENCH.map((name, i) => (
-            <div className="bench-player" key={name}>
-              <span className="bench-name">{name}</span>
-              <span className="bench-ratings">
-                <span className="tiny-rating fan"><Img src="star-xs-fan.svg" w={8} h={7.5} />{(6.9 + i / 20).toFixed(1)}</span>
-              </span>
-            </div>
-          ))}
+        <div className="bench-grid kits">
+          {BENCH.map((name, i) => <PlayerCard bench key={name} no={BENCH_NO[i]} name={name} fan={(6.9 + i / 20).toFixed(1)} keeper={i === 0} />)}
         </div>
       </div>
     </>

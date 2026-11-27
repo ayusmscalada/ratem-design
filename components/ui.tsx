@@ -60,7 +60,25 @@ export function Card({ title, children, gap = 9 }: { title: string; children: Re
   );
 }
 
-/** Fans' rating. Club Hub only ever shows fan numbers, in fan yellow. */
+/**
+ * Fans' rating in a player ranking (27 Nov, D-29): just the number, bold and in fan yellow, right-aligned under the
+ * list's one "Fans" column header. No circle, no background and no "Fans" label per row: the header and the colour
+ * already say whose rating it is.
+ */
+export function FanNum({ value }: { value: number }) {
+  return <b className="fan-num num" aria-label={`Fans' rating ${value.toFixed(1)}`}>{value.toFixed(1)}</b>;
+}
+
+/** The same for your own rating (27 Nov, across the app): just the number, bold and in your green. */
+export function YouNum({ value, label = "Your rating" }: { value: number | null; label?: string }) {
+  return <b className="you-num num" aria-label={`${label} ${value === null ? "none" : value.toFixed(1)}`}>{value === null ? "—" : value.toFixed(1)}</b>;
+}
+
+/**
+ * Fans' rating for a match (match cards). Club Hub only ever shows fan numbers, in fan yellow.
+ * 27 Nov (client, across the app): no circle any more. A rating on its own, with no column header above it, keeps a
+ * small "Fans" caption over the number so it still says whose rating it is; in lists with a header it's just FanNum.
+ */
 export function RatingPill({ value }: { value: number }) {
   return (
     <span className="rating-pill fan" aria-label={`Fans' rating ${value.toFixed(1)}`}>
@@ -189,16 +207,17 @@ export function Kit({ no, size = 56, label, keeper, clearNo }: { no?: number | s
         <path d="M26 1Q32 8 38 1L35.5 0.4Q32 4.6 28.5 0.4Z" fill={KIT.deep} />
       </g>
       <path d={SHIRT} fill="none" stroke={KIT.deep} strokeWidth="1.6" strokeLinejoin="round" />
+      {/* 27 Nov (client): the chest logo a little smaller and centred on the shirt, above the number (it sat off to the right, over a stripe edge). */}
       {tier === "L" && (
         <g aria-hidden>
-          <rect x="37.5" y="11" width="16" height="6.4" rx="1.6" fill={KIT.deep} stroke={KIT.sky} strokeWidth=".6" />
-          <text x="45.5" y="15.7" textAnchor="middle" className="kit-badge" fill="#fff" fontSize="4.6">RATEM</text>
+          <rect x="25.6" y="11.2" width="12.8" height="5.2" rx="1.3" fill={KIT.deep} stroke={KIT.sky} strokeWidth=".5" />
+          <text x="32" y="15.05" textAnchor="middle" className="kit-badge" fill="#fff" fontSize="3.7">RATEM</text>
         </g>
       )}
       {tier === "M" && (
         <g aria-hidden>
-          <circle cx="43" cy="15" r="4.6" fill={KIT.deep} stroke={KIT.sky} strokeWidth=".8" />
-          <text x="43" y="17.4" textAnchor="middle" className="kit-badge" fill="#fff" fontSize="6.4">R</text>
+          <circle cx="32" cy="14.6" r="3.9" fill={KIT.deep} stroke={KIT.sky} strokeWidth=".7" />
+          <text x="32" y="16.65" textAnchor="middle" className="kit-badge" fill="#fff" fontSize="5.4">R</text>
         </g>
       )}
       {tier === "S" && (
