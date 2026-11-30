@@ -2807,3 +2807,13 @@ a.fm-note::after { inset: -14px -4px; }
   transform: translateX(calc(var(--at, 1) * (100% + 4px))); transition: transform .38s var(--ease); }
 @media (hover: hover) { .bottom-nav > :not(.on):hover { color: #fff; } }
 @media (prefers-reduced-motion: reduce) { .nav-pill, .nav-ico { transition: none; } }
+
+/* 30 Nov · Figma sync check (prototype side)
+   - The update line and its pill fill the header row (line left, pill right), as drawn in Figma since D-33. The column
+     header's align-items: center (from .hub-bar) had been shrinking the row to its content and centring it.
+   - A rating inside a headline ("7.0 is your most common rating", "+1.5 for a goal or assist") stays inline at the
+     headline's size; .you-num is a right-aligned block only in list cells.
+   - The drill-down "why" line moves from green to Club Hub blue (one app style). */
+.ib-meta { align-self: stretch; }
+.answer-big .you-num { display: inline; min-width: 0; text-align: inherit; font-size: 1em; line-height: inherit; }
+.rm-why { background: rgba(61,123,255,.08); box-shadow: inset 0 0 0 1px rgba(61,123,255,.25); }

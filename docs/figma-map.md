@@ -324,6 +324,33 @@ Report `Nov 30-1.pdf`. Club Hub's UI, not its flows, now applies everywhere. Gre
 - **Section 10:** 52 story close buttons and 102 story arrows are Club Hub glass (black 35%, blur 6, white 10% ring). The chapter colours stay.
 - Section 08's subtitle `179:14335` now says green marks ratings only.
 
+### 30 Nov · Figma ↔ prototype sync check
+
+All 19 screens touched by the one-app-style round were compared side by side with the prototype in the same state: Club Hub Default, 3 Journal homes, 10 Journal tabs, the new-fan tab and 5 drill-downs.
+
+Fixed in Figma:
+- **MOTM Rating Range card.** Moved under MOTM Picks: `1045:15911` in `459:835` and `1045:15986` in `455:835`.
+  - It had been sitting below the Next button.
+  - The just-rated copy now reads 14 matches, "Usually 7.7–8.9", with a wider band.
+- **Above or Below the Fans card.** Moved under Agreement: `1045:16061` in `361:819` and `1045:16296` in `359:819`.
+- **Home fan photo.** Now 72, the crest size, with the crest glow ellipse behind it (`378:799`, `380:799`, `386:799`).
+- **18 rated match cards in 08.**
+  - The old "Insights ›" link is gone, so Player by player is full width.
+  - The crest has the story ring: "Story ring · seen", white 20%, 1.5.
+  - The just-rated Rapid Wien card in 380 has "Story ring · new" `1581:17776` and the crest hint `1581:17777` (cloned from `896:13697`). This matches the 23 Nov prototype.
+- **Bottom bars.** Five had drifted 5–9px off the frame bottom after the header swap; they were re-anchored (361, 359, 360, 363, 456).
+
+Fixed in the prototype:
+- The Insights meta row now runs across the width, as drawn since D-33: the line on the left, the pill on the right.
+- Ratings inside headlines stay inline ("7.0 is your most common rating", "+1.5 for a goal or assist").
+- The drill-down "why" box is blue.
+
+Known differences, left on purpose:
+- Figma frames carry the 38 status bar.
+- The just-rated swipe sets show the Live example cards.
+- The mockup frames (363, 465) show every swipe card.
+- Club Hub Default's match history is an older data state: Gladbach rated instead of Inter.
+
 ## Phase 2 (`0:1`), TechAhead originals
 
 Named frames worth knowing. The page also has many unnamed "Frame" / "Free" frames, pasted screenshots and large backdrop rectangles.
