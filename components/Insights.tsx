@@ -96,11 +96,9 @@ function raceHeadline(race: ReturnType<typeof ranked>) {
  */
 function RaceBanner({ race }: { race: ReturnType<typeof ranked> }) {
   const head = raceHeadline(race);
-  // D-37 (28 Nov, client: "do you see the glare on the banner?"): the diagonal glare as it is, softer (option A) or gone
-  // (option B). Review switch ?glare=soft|none until the client picks one.
-  const { edges } = usePrototype();
+  // D-37: the client chose option A (30 Nov), a soft feathered sheen instead of the hard diagonal glare (see globals.css).
   return (
-    <div className={`race-banner plain${edges.glare === "current" ? "" : ` glare-${edges.glare}`}`}>
+    <div className="race-banner plain">
       <div className="rb-copy">
         <strong>{head.who} <em>{head.what}</em></strong>
         <span>{head.line}</span>

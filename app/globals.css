@@ -2404,7 +2404,9 @@ button.step:disabled { cursor: default; }
 .race-banner { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; margin-top: -4px; padding: 12px 14px 12px 12px; border-radius: 16px;
   background: linear-gradient(105deg, #2350ff 0%, #0b2fb8 46%, #0a1d72 100%);
   box-shadow: inset 0 0 0 1.5px rgba(255,211,77,.8), 0 12px 26px rgba(3,10,50,.45), 0 0 24px rgba(255,211,77,.16); }
-.race-banner::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(112deg, transparent 58%, rgba(255,211,77,.22) 58.5%, rgba(255,211,77,.06) 72%, transparent 72.5%), radial-gradient(70% 130% at 100% 0, rgba(255,211,77,.26), transparent 62%); }
+/* D-37 (client chose option A, 30 Nov): a soft, feathered diagonal sheen, about a third of the old glare's strength,
+   so it no longer cuts through a long name or the gap. The gold corner glow and the top line stay. */
+.race-banner::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(112deg, transparent 50%, rgba(255,211,77,.08) 60%, rgba(255,211,77,.03) 70%, transparent 80%), radial-gradient(70% 130% at 100% 0, rgba(255,211,77,.26), transparent 62%); }
 .race-banner::after { content: ""; position: absolute; left: 16px; right: 16px; top: 0; height: 2px; background: linear-gradient(90deg, transparent, #ffe48a, transparent); }
 .rb-medal { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6d0, #ffd34d 45%, #b8860b); box-shadow: 0 0 0 3px rgba(255,211,77,.28), 0 6px 14px rgba(0,0,0,.35), inset 0 -3px 6px rgba(120,80,0,.35); }
 .rb-copy { min-width: 0; }
@@ -2726,11 +2728,6 @@ a.fm-note::after { inset: -14px -4px; }
 .rh-chase-empty { margin: 2px 0 8px; font-size: 13px; line-height: 18px; color: var(--text-secondary); }
 .race-hero.v2 .rh-chase-note { margin: 0 0 8px; }
 
-/* ---------- D-37 (28 Nov): the race lead banner's glare, options for the client (default unchanged) ---------- */
-/* A · softer: the same diagonal light, feathered (no hard edge) and about a third as strong. */
-.race-banner.glare-soft::before { background: linear-gradient(112deg, transparent 50%, rgba(255,211,77,.08) 60%, rgba(255,211,77,.03) 70%, transparent 80%), radial-gradient(70% 130% at 100% 0, rgba(255,211,77,.26), transparent 62%); }
-/* B · none: no diagonal light, only the gold corner glow and the top line. */
-.race-banner.glare-none::before { background: radial-gradient(70% 130% at 100% 0, rgba(255,211,77,.26), transparent 62%); }
 .rh-when { white-space: nowrap; }
 
 /* =====================================================================

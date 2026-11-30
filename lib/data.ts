@@ -125,8 +125,6 @@ export type EdgeStates = {
   raceSolo: boolean;
   /** D-35 review: who qualifies in Who's Up, Who's Down's All view (warming and cooling, only one side, or nobody). */
   shiftCase: "mixed" | "up" | "down" | "none";
-  /** D-37 review: the lead banner's glare as it is, softer, or none (pending the client's choice). */
-  glare: "current" | "soft" | "none";
 };
 
 /** Low-sample example: early season, only this many rating windows have closed. */

@@ -51,7 +51,7 @@ export function Provider({ children }: { children: ReactNode }) {
   const [fixtures, setFixtures] = useState(FIXTURES);
   const [filter, setFilter] = useState<HistoryFilter>("all");
   const [range, setRange] = useState<DateRange>(null);
-  const [edges, setEdgeState] = useState<EdgeStates>({ raceTie: false, raceGap: false, mood: "normal", history: "ready", managerGap: "gap", mvt: "below", comp: "match", managerTrend: "many", draws: true, account: "in", followResult: "ok", season: "current", sample: "full", partial: false, journal: "full", premium: false, rare: false, motmTie: false, runPair: false, proposal: false, raceSolo: false, shiftCase: "mixed", glare: "current" });
+  const [edges, setEdgeState] = useState<EdgeStates>({ raceTie: false, raceGap: false, mood: "normal", history: "ready", managerGap: "gap", mvt: "below", comp: "match", managerTrend: "many", draws: true, account: "in", followResult: "ok", season: "current", sample: "full", partial: false, journal: "full", premium: false, rare: false, motmTie: false, runPair: false, proposal: false, raceSolo: false, shiftCase: "mixed" });
   const [follow, setFollow] = useState<FollowState>("not_following");
   const followTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Sample: earlier matches were watched in full, except vs Inter, watched while fans were still rating. Its final Vs
@@ -93,8 +93,6 @@ export function Provider({ children }: { children: ReactNode }) {
     if (q.get("race") === "solo") next.raceSolo = true;
     const sc = q.get("shift");
     if (sc === "up" || sc === "down" || sc === "none") next.shiftCase = sc;
-    const gl = q.get("glare");
-    if (gl === "soft" || gl === "none") next.glare = gl;
     if (Object.keys(next).length) setEdgeState((e) => ({ ...e, ...next }));
     const fol = q.get("follow");
     if (fol === "following" || fol === "pending_follow" || fol === "pending_unfollow") setFollow(fol);
