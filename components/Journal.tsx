@@ -14,6 +14,7 @@ import { RATED_FIXTURES } from "@/lib/data";
 import { SEASON_FULL, playerTypes, seasonFromJournal, type TypeId } from "@/lib/playerTypes";
 import { PosIcon, Skeleton } from "./Insights";
 import { JOURNAL_TAB_ICON } from "./TabIcons";
+import { keepPinnedNext, useCollapsingHeader } from "./CollapsingHeader";
 import { PicksCompare, picksFrom } from "./Picks";
 import { usePrototype } from "./Provider";
 import { CrestHint, StoryCrest } from "./StoryCrest";
@@ -90,16 +91,18 @@ export const label = (m: Pick<JournalMatch, "venue" | "opp">) => `${m.venue} ${m
 
 function JournalHeader({ rated, matched, compared }: { rated: number; matched: number; compared: number }) {
   return (
-    <header className="j-header">
+    <header className="hub-header j-header">
       <Photo className="hub-photo" src={JOURNAL_PHOTOS.home.src} position={JOURNAL_PHOTOS.home.pos} priority />
       <div className="hub-bar">
         <div className="hub-title"><NavGlyph name="book" size={20} /><span>My Journal</span></div>
       </div>
+      {/* 29 Nov (one app style): the Club Hub header identity. The photo stands on its own like the club crest (rim light,
+          blue glow), "Your season" is the metallic name with the glowing underline, and the club line is the glass pill. */}
       <div className="club-row">
-        <span className="club-avatar j-avatar"><Img src="avatar-user.png" size={60} /></span>
+        <span className="club-crest you-avatar"><Img src="avatar-user.png" size={72} /></span>
         <div className="club-id">
-          <strong>Your season</strong>
-          <span><TeamLogo name={CLUB} size={16} /> {CLUB} supporter · {SEASON}</span>
+          <strong className="club-name">Your season</strong>
+          <span className="club-season"><TeamLogo name={CLUB} size={16} /> {CLUB} supporter · {SEASON}</span>
         </div>
       </div>
       <dl className="j-stats">
@@ -154,7 +157,7 @@ function JournalRail({ matches, enough }: { matches: JournalMatch[]; enough: boo
   const top = [...MY_PLAYERS].sort((a, b) => b.you - a.you)[0];
   const dash = "—";
   const tiles: { id: JournalTabId; accent: string; label: string; big: ReactNode; line: ReactNode; art?: ReactNode }[] = [
-    { id: "motm", accent: "green", label: "MOTM Profile", big: enough ? <>{sf.motmMatched}<small>/{sf.rated}</small></> : dash, line: enough ? "MOTM picks that matched the fans" : `After ${MIN_MATCHES} rated matches` },
+    { id: "motm", accent: "gold", label: "MOTM Profile", big: enough ? <>{sf.motmMatched}<small>/{sf.rated}</small></> : dash, line: enough ? "MOTM picks that matched the fans" : `After ${MIN_MATCHES} rated matches` },
     { id: "identity", accent: "sky", label: "Rating Identity", big: enough ? f1(BASELINE.you) : dash, line: enough ? <>Your usual rating · fans {f1(BASELINE.fans)}</> : `After ${MIN_MATCHES} rated matches` },
     { id: "vs-fans", accent: "gold", label: "You vs Fans", big: enough ? <>{AGREEMENT.season}<small>%</small></> : dash, line: enough ? `of your ratings within ${ALIGNED_WITHIN} of fans` : `After ${MIN_MATCHES} rated matches` },
     { id: "manager", accent: "blue", label: "Manager & Team", big: enough ? <>{f1(s.managerAvg)}<small> / {f1(s.teamAvg)}</small></> : dash, line: enough ? "Your manager vs team rating" : `After ${MIN_MATCHES} rated matches` },
@@ -1141,7 +1144,7 @@ function MotmSplit({ matches }: { matches: JournalMatch[] }) {
   const [left, right] = pair ? (youPicked(pair.a) >= youPicked(pair.b) ? [pair.a, pair.b] : [pair.b, pair.a]) : ["", ""];
   const kl = kitOf(left), kr = kitOf(right);
   return (
-    <Moment id="split" accent="green" question="Which MOTM call do you and the fans keep splitting on?" title="Your MOTM Split"
+    <Moment id="split" accent="blue" question="Which MOTM call do you and the fans keep splitting on?" title="Your MOTM Split"
       context={`When your MOTM and the fans' were different · ${p.n} matches · ${SEASON}`}
       note={<>A split = you and the fans named different players. The pair counts either way round. Shown once the same pair splits {MOTM_MIN.pair}+ times.</>}>
       {pair ? (
@@ -1244,7 +1247,7 @@ function MotmByPosition({ matches }: { matches: JournalMatch[] }) {
   const n = matches.length;
   const top = [...rows].sort((a, b) => b.n - a.n)[0];
   return (
-    <Moment id="bypos" accent="green" question="Which positions get your MOTM?" title="MOTM Picks by Position"
+    <Moment id="bypos" accent="blue" question="Which positions get your MOTM?" title="MOTM Picks by Position"
       context={`Your Man of the Match in ${n} matches · ${SEASON}`}>
       <div className="answer">
         <strong className="answer-big">{top.label} first</strong>
@@ -1407,7 +1410,7 @@ function Baseline({ matches }: { matches: JournalMatch[] }) {
   const fans = p ? p.fans : BASELINE.fans;
   const n = p ? p.apps : BASELINE.ratings;
   return (
-    <Moment id="baseline" accent="green" question="What's your usual rating, and how does it compare?" title="Your Rating Baseline"
+    <Moment id="baseline" accent="blue" question="What's your usual rating, and how does it compare?" title="Your Rating Baseline"
       context={p ? `${p.name} · your ${p.apps} ratings vs the fans', same matches` : `Your ${BASELINE.ratings} player ratings vs the fans', same matches · ${SEASON}`}
       filter={<PlayerFilter label="Player" options={playerOptions(eligible)} value={value} onChange={(id) => setPlayerFilter("jbase", id)} />}
       note={<>Same method on both sides: the median of the same {n} player ratings, yours and the fans&apos; average for that player in that match. Players need {MIN_MATCHES}+ of your ratings.</>}>
@@ -1501,7 +1504,7 @@ function HowYouRate() {
   // Michel (24 Nov): keep the 9-or-higher line, drop the extra sentence. The count stays, as the sample size (Warren).
   const nineTakeaway = <Takeaway title={nine}>That&apos;s <b className="num">{h.nineUp}</b> of your <b className="num">{h.total}</b> ratings{p ? ` for him` : ""}.</Takeaway>;
   return (
-    <Moment id="howrate" accent="green" question="Which scores do you reach for most?" title={p ? `How You Rate ${p.short}` : "How You Rate"}
+    <Moment id="howrate" accent="blue" question="Which scores do you reach for most?" title={p ? `How You Rate ${p.short}` : "How You Rate"}
       context={p ? `${p.name} · your ${h.total} ratings · ${demo ? "later-season sample" : SEASON}` : `All your ${h.total} player ratings · ${SEASON}`}
       filter={<PlayerFilter label="Player" options={playerOptions(eligible)} value={value} onChange={(id) => setPlayerFilter("jhow", id)} />}
       note={<>Exact scores, to one decimal. Share = that score out of all your {p ? `ratings for ${p.short}` : "player ratings"}. A player needs {HOW_MIN.player}+ of your ratings, and a score needs {HOW_MIN.habit}+ uses to count as a go-to, so a habit never rests on a couple of matches.</>}>
@@ -2666,6 +2669,9 @@ export function JournalTab({ tab }: { tab: JournalTabId }) {
   const prev = JOURNAL_TABS[index - 1];
   const next = JOURNAL_TABS[index + 1];
   const [dir] = useState(() => (index >= lastIndex ? "fwd" : "back"));
+  const headerRef = useRef<HTMLElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const pinned = useCollapsingHeader(headerRef, barRef, tab);
   useEffect(() => {
     lastIndex = index;
     active.current?.scrollIntoView({ inline: "center", block: "nearest" });
@@ -2741,24 +2747,33 @@ export function JournalTab({ tab }: { tab: JournalTabId }) {
   };
 
   return (
-    <div className="insights journal">
-      <header className="insights-bar j-bar">
+    <div className={`insights journal${pinned ? " pinned" : ""}`}>
+      {/* 29 Nov (one app style): the Club Hub Insights header (D-33) for the Journal too. The pinned bar fades in once
+          "My Journal" scrolls under it, with the tabs sticking right under it. */}
+      <div className="ib-pinned" ref={barRef} aria-hidden={!pinned}>
+        <Link href="/my-journal" scroll={false} aria-label="Back to My Journal" className="ibp-back" tabIndex={pinned ? undefined : -1}><Img src="back.svg" w={13} h={10} /></Link>
+        <b className="ibp-name">My Journal</b>
+      </div>
+      <header className="insights-bar hub-bar compact j-bar" ref={headerRef}>
         <Photo className="ib-photo" src={JOURNAL_PHOTOS[tab].src} position={JOURNAL_PHOTOS[tab].pos} priority />
         <Link href="/my-journal" scroll={false} aria-label="Back to My Journal" className="ib-back"><Img src="back.svg" w={15.5} h={11.5} /></Link>
+        <span className="ib-page"><svg viewBox="9 13 22 14" width="16" height="10" aria-hidden><path d="M11.4 26 10 24.6l7.4-7.45 4 4 5.2-5.15H24v-2h6v6h-2v-2.6L21.4 24l-4-4-6 6Z" fill="currentColor" /></svg>Insights<span className="ib-season">· {SEASON}</span></span>
         <div className="ib-title">
-          <span className="ib-crest j-avatar"><Img src="avatar-user.png" size={40} /></span>
-          <div>
-            <h1>My Journal</h1>
-            <p>Your ratings · {matches.length} matches · {SEASON}</p>
-            <p className="j-fresh-line">Updates as soon as you rate</p>
-          </div>
+          {/* Same identity treatment as the club crest: the fan's photo on its own with a rim light and a blue glow. */}
+          <span className="club-crest you-avatar"><Img src="avatar-user.png" size={60} /></span>
+          <div className="ib-name"><h1 className="club-name">My Journal</h1></div>
+        </div>
+        <div className="ib-meta">
+          <p>Your ratings · {matches.length} matches</p>
+          <p className="next-pill you-fresh"><i aria-hidden />Updates as soon as you rate</p>
         </div>
       </header>
-      {/* 23 Nov: same pill as the Club Hub and Insights tabs (icons, glow on the open one), in Journal green. */}
+      {/* 23 Nov: same pill as the Club Hub and Insights tabs (icons, glow on the open one). 29 Nov: the open tab in the
+          same RATEM blue as Club Hub (green now only marks your ratings). */}
       <nav className="tabs seg-tabs" aria-label="Your insight categories">
         <div className="seg-pill">
           {JOURNAL_TABS.map((t) => (
-            <Link key={t.id} ref={t.id === tab ? active : undefined} href={`/my-journal/${t.id}`} scroll={false} aria-current={t.id === tab ? "page" : undefined} className={t.id === tab ? "on" : ""}>
+            <Link key={t.id} ref={t.id === tab ? active : undefined} href={`/my-journal/${t.id}`} scroll={false} aria-current={t.id === tab ? "page" : undefined} className={t.id === tab ? "on" : ""} onClick={() => keepPinnedNext(pinned)}>
               <svg className="seg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{JOURNAL_TAB_ICON[t.id]}</svg>
               {t.label}
             </Link>
@@ -2776,7 +2791,7 @@ export function JournalTab({ tab }: { tab: JournalTabId }) {
           const dx = e.clientX - s.x;
           if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(e.clientY - s.y) * 1.5) return;
           const to = dx < 0 ? next : prev;
-          if (to) router.push(`/my-journal/${to.id}`, { scroll: false });
+          if (to) { keepPinnedNext(pinned); router.push(`/my-journal/${to.id}`, { scroll: false }); }
         }}
       >
         {enough ? content[tab] : (

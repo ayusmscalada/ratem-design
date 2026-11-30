@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { usePrototype } from "./Provider";
-import { Img, NavGlyph } from "./ui";
+import { Img } from "./ui";
 import { HUB_TAB_ICON, JOURNAL_TAB_ICON } from "./TabIcons";
 import { TABS, type EdgeStates } from "@/lib/data";
 import { JOURNAL_TABS } from "@/lib/journal";
@@ -374,27 +374,44 @@ function ScreenGuide({ scroller }: { scroller: RefObject<HTMLDivElement | null> 
   );
 }
 
+/* 29 Nov: the bottom bar in the app's own bar style, the same language as the Club Hub section tabs. One floating glass
+   capsule edge to edge (16 margins), three equal tabs with the icon over the label, and the open tab marked by the RATEM
+   blue pill with its glow, which slides to the tab you open. Icons share one outline set and fill softly when open.
+   A navy fade under the bar lets the page dissolve behind it instead of cutting off. */
+const NAV_ICON = {
+  home: <path d="M4 10.3 12 4l8 6.3V19a1.4 1.4 0 0 1-1.4 1.4H15v-5.2a1.1 1.1 0 0 0-1.1-1.1h-3.8A1.1 1.1 0 0 0 9 15.2v5.2H5.4A1.4 1.4 0 0 1 4 19z" />,
+  hub: <path d="M12 3.2c2.5 1.7 5.2 2.5 8 2.4v6.1c0 4.5-3.1 7.8-8 9.5-4.9-1.7-8-5-8-9.5V5.6c2.8.1 5.5-.7 8-2.4z" />,
+  journal: <><path d="M3.6 5.7c2.9-1 5.7-.8 8.4.9 2.7-1.7 5.5-1.9 8.4-.9v12.7c-2.9-1-5.7-.8-8.4.9-2.7-1.7-5.5-1.9-8.4-.9z" /><path className="nav-line" d="M12 6.6v13" /></>,
+};
+
+function NavIcon({ name }: { name: keyof typeof NAV_ICON }) {
+  return <svg className="nav-ico" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" fillOpacity="0" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{NAV_ICON[name]}</svg>;
+}
+
 function BottomNav() {
   const { showToast } = usePrototype();
   const pathname = usePathname();
-  const journal = pathname.startsWith("/my-journal");
   // Post-match insights are full screen: no bottom nav over the story.
   if (pathname.startsWith("/my-journal/match") || pathname.startsWith("/club-hub/match")) return null;
+  const at = pathname.startsWith("/my-journal") ? 2 : 1;
   return (
-    <nav className="bottom-nav" aria-label="Main">
-      <button onClick={() => showToast("Home isn't part of this prototype.")}>
-        <span className="nav-icon"><NavGlyph name="home" /></span>
-        Home
-      </button>
-      <Link href="/club-hub" scroll={false} aria-current={journal ? undefined : "page"}>
-        <span className={`nav-icon${journal ? "" : " active"}`}><NavGlyph name="shield" /></span>
-        Club Hub
-      </Link>
-      <Link href="/my-journal" scroll={false} aria-current={journal ? "page" : undefined}>
-        <span className={`nav-icon${journal ? " active" : ""}`}><NavGlyph name="book" /></span>
-        My Journal
-      </Link>
-    </nav>
+    <div className="nav-dock">
+      <nav className="bottom-nav" aria-label="Main" style={{ "--at": at } as CSSProperties}>
+        <i className="nav-pill" aria-hidden />
+        <button type="button" onClick={() => showToast("Home isn't part of this prototype.")}>
+          <NavIcon name="home" />
+          <span>Home</span>
+        </button>
+        <Link href="/club-hub" scroll={false} className={at === 1 ? "on" : undefined} aria-current={at === 1 ? "page" : undefined}>
+          <NavIcon name="hub" />
+          <span>Club Hub</span>
+        </Link>
+        <Link href="/my-journal" scroll={false} className={at === 2 ? "on" : undefined} aria-current={at === 2 ? "page" : undefined}>
+          <NavIcon name="journal" />
+          <span>My Journal</span>
+        </Link>
+      </nav>
+    </div>
   );
 }
 

@@ -302,6 +302,28 @@ A new state, no chase yet, is `1548:17614` at (1040, 2908). The big-gap label `1
 
 The banners themselves are not changed until the client picks. They are `29:13816`, `1519:16621`, `1519:16786`, `1519:16956`, `1519:17152`, `1519:17317` and `1294:16312`.
 
+### 29 Nov · One app style (Club Hub UI across the app) + new bottom bar
+
+Report `Nov 30-1.pdf`. Club Hub's UI, not its flows, now applies everywhere. Green marks your ratings only; chrome (headers, tabs, buttons, cards, bottom bar) is Club Hub's navy and RATEM blue.
+
+- **Bottom bar** component set `1566:17452` in 04 (row `1566:17415`): Open tab = Club Hub `1566:17418`, My Journal `1566:17435`. 390×110 with the navy fade; the 358×64 glass capsule sits 16 from the sides and 14 from the bottom; the open tab is a 113×52 blue pill with the section-tab glow. All 22 old navs were replaced by instances: Club Hub Default `1566:17453`, and in 08 `1566:17470` to `1566:17810` (one per screen, flush with the bottom or where the old nav sat on the longer home and drill-down frames).
+- **14 Journal tab screens** (361, 359, 360, 363 ·781, 401:781, 459, 455, 456, 458, 464, 465, 470, 471, 472 ·798): the old green header was replaced by a clone of the Insights compact header `29:13785`, named "Header · Journal (Club Hub compact)" (`1567:17767`, `1567:17800`, `1567:17833`, `1567:17866`, `1567:17899`, `1567:17932`, `1567:17965`, `1567:17998`, `1567:18031`, `1567:18064`, `1567:18097`, `1567:18130`, `1567:18163`, `1567:18196`): Journal photo, the fan's photo in the crest spot (white 2 rim, blue glow), "My Journal", "Your ratings · N matches", and an "Updates pill" (glass, green dot). The tab strips are 6/6 with 38-tall tabs; the open tab is #074AFF with the Club Hub glow.
+- **Home headers** `378:787`, `380:787`, `386:787`: navy overlay, rim-lit photo, "Your season" in Barlow Condensed Bold Italic 38 metallic with the underline, glass "Season pill", glass tiles with white figures, grey update line.
+- **Sweep in 08 and 09:**
+  - 14 Next buttons are `brand/chip`.
+  - 3 sort chips are white with `text/on-light`.
+  - 13 green Moments use the blue accent (#0B2FB8 / #3D7BFF, eyebrow `accent/blue`), and 3 split faces follow.
+  - MOTM Profile rail tiles are gold.
+  - 11 Takeaways take their card's accent.
+  - 3 identity cards use the blue lead-card gradient.
+  - The "Your insights" row is blue.
+  - 19 "Player by player" toggles are white.
+  - The 4 drill-down bars (454, 462, 461, 463) have a grey label and a Barlow Condensed Bold Italic 24 metallic title.
+  - 7 early-state panels are blue.
+  - `rating/you-*` is untouched.
+- **Section 10:** 52 story close buttons and 102 story arrows are Club Hub glass (black 35%, blur 6, white 10% ring). The chapter colours stay.
+- Section 08's subtitle `179:14335` now says green marks ratings only.
+
 ## Phase 2 (`0:1`), TechAhead originals
 
 Named frames worth knowing. The page also has many unnamed "Frame" / "Free" frames, pasted screenshots and large backdrop rectangles.

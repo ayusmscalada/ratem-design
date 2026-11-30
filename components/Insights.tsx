@@ -13,6 +13,7 @@ import { BallIcon, TieIcon } from "./MgrIcons";
 import { SwipeSet } from "./SwipeSet";
 import { HUB_TAB_ICON } from "./TabIcons";
 import { PodiumLights } from "./PodiumLights";
+import { keepPinnedNext, useCollapsingHeader } from "./CollapsingHeader";
 
 /* ---------- helpers ---------- */
 
@@ -677,44 +678,6 @@ function InsightsClubName() {
   return <div className="ib-name"><h1 ref={ref} className="club-name" aria-label={`${CLUB} insights`}>{CLUB}</h1></div>;
 }
 
-/** Height of the pinned bar once the header has collapsed (D-33). The tabs stick right under it. */
-const PINNED_BAR = 48;
-/** Set when the fan switches tab (tap or swipe) while collapsed, so the next tab keeps the pinned bar and tabs in place. */
-let keepPinned = false;
-
-/**
- * Collapsing header (27 Nov, D-33). The expanded header scrolls with the page like any content, so nothing changes height
- * and the cards never jump. Once the club name has scrolled up under the top bar, a slim pinned bar with the name fades
- * in (one 220ms step) and the tabs stick under it. Scrolling back until the name is in view again fades the bar out.
- * There is a 12px dead zone between the two, so a quick up-and-down flick can't make it flicker.
- */
-function useCollapsingHeader(header: RefObject<HTMLElement | null>, bar: RefObject<HTMLElement | null>, tab: string) {
-  const [pinned, setPinned] = useState(false);
-  useEffect(() => {
-    const head = header.current, top = bar.current;
-    const scroller = head?.closest(".screen") as HTMLElement | null;
-    if (!head || !top || !scroller) return;
-    const name = head.querySelector("h1");
-    // Switching tabs while collapsed: keep the pinned bar and the tabs in place, the new tab starts right under them.
-    const collapseAt = head.offsetHeight - PINNED_BAR;
-    if (keepPinned && scroller.scrollTop < collapseAt) scroller.scrollTop = collapseAt;
-    keepPinned = false;
-    // Measured against the top of the scroll area plus the bar's height, not the bar itself: during a scroll event the
-    // browser hasn't moved a sticky element yet, so its rect can be a frame behind.
-    const inset = parseFloat(getComputedStyle(scroller).paddingTop) || 0;
-    const check = () => {
-      if (!name) return;
-      const line = scroller.getBoundingClientRect().top + inset + PINNED_BAR;
-      const gap = name.getBoundingClientRect().bottom - line;
-      setPinned((was) => (was ? gap < 12 : gap < 0));
-    };
-    check();
-    scroller.addEventListener("scroll", check, { passive: true });
-    return () => scroller.removeEventListener("scroll", check);
-  }, [header, bar, tab]);
-  return pinned;
-}
-
 export function Insights({ tab }: { tab: TabId }) {
   const router = useRouter();
   const active = useRef<HTMLAnchorElement>(null);
@@ -773,7 +736,7 @@ export function Insights({ tab }: { tab: TabId }) {
       <nav className="tabs seg-tabs" aria-label="Insight categories">
         <div className="seg-pill">
           {TABS.map((t) => (
-            <Link key={t.id} ref={t.id === tab ? active : undefined} href={`/club-hub/insights/${t.id}`} scroll={false} aria-current={t.id === tab ? "page" : undefined} className={t.id === tab ? "on" : ""} onClick={() => { keepPinned = pinned; }}>
+            <Link key={t.id} ref={t.id === tab ? active : undefined} href={`/club-hub/insights/${t.id}`} scroll={false} aria-current={t.id === tab ? "page" : undefined} className={t.id === tab ? "on" : ""} onClick={() => { keepPinnedNext(pinned); }}>
               <svg className="seg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{HUB_TAB_ICON[t.id]}</svg>
               {t.label}
             </Link>
@@ -791,7 +754,7 @@ export function Insights({ tab }: { tab: TabId }) {
           const dx = e.clientX - s.x;
           if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(e.clientY - s.y) * 1.5) return;
           const to = dx < 0 ? next : prev;
-          if (to) { keepPinned = pinned; router.push(`/club-hub/insights/${to.id}`, { scroll: false }); }
+          if (to) { keepPinnedNext(pinned); router.push(`/club-hub/insights/${to.id}`, { scroll: false }); }
         }}
       >
         {CONTENT[tab]}
