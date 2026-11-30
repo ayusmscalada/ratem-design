@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import {
-  CLUB, DIVISIVE, FAN_MEDIAN, FAN_MOOD, MANAGER_SEASON, MANAGER_TREND, MOOD_FANS, MOTM_RACE, MOTM_RACE_GAP, MOTM_RACE_TIE, RACE_GAP_FIXTURES,
-  POSITION_RATINGS, RANGES, RATED_FIXTURES, SEASON, SHIFTS, TABS, TEAM_SEASON, UPDATED, nextUpdate, type RaceEntry, type TabId,
+  CLUB, DIVISIVE, FAN_MEDIAN, FAN_MOOD, MANAGER_SEASON, MANAGER_TREND, MOOD_FANS, MOTM_RACE, MOTM_RACE_GAP, MOTM_RACE_SOLO, MOTM_RACE_TIE, RACE_GAP_FIXTURES, RACE_SOLO_FIXTURES,
+  POSITION_RATINGS, RANGES, RATED_FIXTURES, SEASON, SHIFT_RULE, TABS, TEAM_SEASON, UPDATED, byMove, nextUpdate, shiftOf, shiftsFor, type RaceEntry, type Shift, type ShiftState, type TabId,
 } from "@/lib/data";
 import { usePrototype } from "./Provider";
 import { Delta, FanNum, Img, Kit, Moment, Photo, PlayerFilter, TeamLogo, useFitName, useSwap } from "./ui";
@@ -24,13 +24,13 @@ export function ranked(list: RaceEntry[]) {
 
 export function useRace() {
   const { edges } = usePrototype();
-  return ranked(edges.raceTie ? MOTM_RACE_TIE : edges.raceGap ? MOTM_RACE_GAP : MOTM_RACE);
+  return ranked(edges.raceTie ? MOTM_RACE_TIE : edges.raceGap ? MOTM_RACE_GAP : edges.raceSolo ? MOTM_RACE_SOLO : MOTM_RACE);
 }
 
 /** Fixtures behind the race sample (the big-gap review state is later in the season). */
 export function useRaceFixtures() {
   const { edges } = usePrototype();
-  return edges.raceGap && !edges.raceTie ? RACE_GAP_FIXTURES : RATED_FIXTURES;
+  return edges.raceTie ? RATED_FIXTURES : edges.raceGap ? RACE_GAP_FIXTURES : edges.raceSolo ? RACE_SOLO_FIXTURES : RATED_FIXTURES;
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -86,7 +86,7 @@ function raceHeadline(race: ReturnType<typeof ranked>) {
   if (leaders.length > 1) return { who: leaders.map((p) => p.short).join(" and "), what: "are level", line: `${plural(leaders[0].awards, "award")} each` };
   const next = race.find((p) => p.rank > 1)!;
   const gap = race[0].awards - next.awards;
-  return { who: race[0].short, what: `leads by ${gap}`, line: `${race[0].awards} awards to ${next.short}'s ${next.awards}` };
+  return { who: race[0].short, what: `leads by ${gap}`, line: `${plural(race[0].awards, "award")} to ${next.short}'s ${next.awards}` };
 }
 
 /**
@@ -95,8 +95,11 @@ function raceHeadline(race: ReturnType<typeof ranked>) {
  */
 function RaceBanner({ race }: { race: ReturnType<typeof ranked> }) {
   const head = raceHeadline(race);
+  // D-37 (28 Nov, client: "do you see the glare on the banner?"): the diagonal glare as it is, softer (option A) or gone
+  // (option B). Review switch ?glare=soft|none until the client picks one.
+  const { edges } = usePrototype();
   return (
-    <div className="race-banner plain">
+    <div className={`race-banner plain${edges.glare === "current" ? "" : ` glare-${edges.glare}`}`}>
       <div className="rb-copy">
         <strong>{head.who} <em>{head.what}</em></strong>
         <span>{head.line}</span>
@@ -182,60 +185,118 @@ function FanbaseMood() {
   );
 }
 
+/*
+ * Who's Up, Who's Down (D-35, 28 Nov, client): two views that mean different things.
+ * - All: only players who really moved, in two groups, Warming up and Cooling down. A group shows only when someone
+ *   qualifies; if nobody does, the card says so instead of filling the space.
+ * - One player: his own deep dive. Last-5 average, season average and the difference, then his last 5 matches one by
+ *   one. No other players.
+ * Who qualifies is a proposal (SHIFT_RULE in lib/data.ts), pending product and engineering.
+ */
+const VERDICT: Record<ShiftState, string> = {
+  up: "Warming up", down: "Cooling down", steady: "Steady", "few-recent": "Too few recent matches", "few-season": "Too early to call", none: "Not rated yet",
+};
+
+function ShiftPlayer({ s, onAll }: { s: Shift; onAll: () => void }) {
+  const t = shiftOf(s);
+  const trend = t.state === "up" || t.state === "down" || t.state === "steady";
+  const f1 = (x: number | null) => (x === null ? "—" : x.toFixed(1));
+  const line = t.state === "up" ? <>Fans rate him <b className="num">{f1(Math.abs(t.diff ?? 0))}</b> higher lately than across the season.</>
+    : t.state === "down" ? <>Fans rate him <b className="num">{f1(Math.abs(t.diff ?? 0))}</b> lower lately than across the season.</>
+    : t.state === "steady" ? (t.diff === 0 ? <>Right on his season average.</> : <>Within {SHIFT_RULE.move} of his season average, so steady.</>)
+    : t.state === "few-recent" ? <>Rated in only <b className="num">{t.recentN}</b> of the last {SHIFT_RULE.of} matches, so no trend yet. A last-{SHIFT_RULE.of} average needs {SHIFT_RULE.minRecent}.</>
+    : t.state === "few-season" ? <>Only <b className="num">{s.seasonN}</b> fan-rated matches this season. Trends start at {SHIFT_RULE.minSeason}.</>
+    : <>The fans haven&apos;t rated him yet this season.</>;
+  const noLast = t.state === "few-recent" || t.state === "none";
+  const noSeason = t.state === "few-season" || t.state === "none";
+  return (
+    <div className={`sp ${t.state}`}>
+      <div className="sp-head">
+        <Kit no={s.no} size={64} keeper={s.pos === "GK"} />
+        <div className="sp-who">
+          <b className="sp-name">{s.name}</b>
+          <small>{s.pos} · {s.seasonN ? `${s.seasonN} fan-rated matches this season` : "no fan ratings yet"}</small>
+          <span className={`sp-verdict ${t.state}`}>{t.state === "up" ? "▲ " : t.state === "down" ? "▼ " : ""}{VERDICT[t.state]}</span>
+        </div>
+      </div>
+      <div className="sp-nums" role="group" aria-label={`Last ${SHIFT_RULE.of} average ${noLast ? "not available" : f1(t.recent)}, season average ${noSeason ? "not available" : f1(s.season)}`}>
+        <div className="sp-last"><small>Last {SHIFT_RULE.of} average</small><strong className="num">{noLast ? "—" : f1(t.recent)}</strong><em>{t.recentN} of {SHIFT_RULE.of} rated</em></div>
+        <div><small>Season average</small><strong className="num">{noSeason ? "—" : f1(s.season)}</strong><em>{t.state === "none" ? "no ratings yet" : noSeason ? `needs ${SHIFT_RULE.minSeason} matches` : `${s.seasonN} matches`}</em></div>
+        <div className="sp-diff"><small>Difference</small>{trend && t.diff !== null ? <Delta value={t.diff} className="big" /> : <strong className="num">—</strong>}</div>
+      </div>
+      <p className="sp-line">{line}</p>
+      <p className="sp-sub">His last {SHIFT_RULE.of} matches</p>
+      <ol className="sp-matches" aria-label={`${s.short}: fan ratings in the last ${SHIFT_RULE.of} matches, oldest first`}>
+        {s.ratings.map((r, i) => {
+          const fx = FAN_MOOD[i];
+          const vs = r === null || s.season === null || !trend ? "" : r > s.season ? "above" : r < s.season ? "below" : "level";
+          return (
+            <li key={i} className={r === null ? "missed" : vs}>
+              <strong className="num">{r === null ? "–" : r.toFixed(1)}{vs === "above" ? <i aria-label="above his season average">▲</i> : vs === "below" ? <i aria-label="below his season average">▼</i> : null}</strong>
+              <b title={`${fx.venue} ${fx.opp}`}>{fx.venue} {fx.code}</b>
+              <small>{r === null ? "Didn't play" : fx.date}</small>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="sp-foot">Each number is the fans&apos; average rating for him in that match.{trend && " ▲ ▼ = above or below his season average."}</p>
+      <button className="sp-all" onClick={onAll}>All players</button>
+    </div>
+  );
+}
+
 function FanConfidenceShift() {
   const { playerFilter, setPlayerFilter, edges, setEdges } = usePrototype();
   const value = playerFilter.shift ?? "all";
   const { shown, loading } = useSwap(value);
-  const sorted = [...SHIFTS].sort((a, b) => Math.abs(b.recent - b.season) - Math.abs(a.recent - a.season));
-  const player = SHIFTS.find((s) => s.short === shown);
-  const options = SHIFTS.map((s) => ({ id: s.short, label: s.name, short: s.short, meta: s.pos }));
-  const lead = sorted[0];
+  const list = shiftsFor(edges.shiftCase);
+  const player = list.find((s) => s.short === shown);
+  const options = list.map((s) => ({ id: s.short, label: s.name, short: s.short, meta: s.pos }));
+  const rows = list.map((s) => ({ s, ...shiftOf(s) }));
+  const up = rows.filter((r) => r.state === "up").sort(byMove);
+  const down = rows.filter((r) => r.state === "down").sort(byMove);
+  const lead = [...up, ...down].sort(byMove)[0];
+  const group = (key: "up" | "down", items: typeof up) => items.length > 0 && (
+    <section className={`mv-group ${key}`} aria-label={key === "up" ? "Warming up" : "Cooling down"}>
+      <h4><i aria-hidden>{key === "up" ? "▲" : "▼"}</i>{key === "up" ? "Warming up" : "Cooling down"}<span className="num">{items.length}</span></h4>
+      <ul className="movers">
+        {items.map(({ s, recent, diff }) => (
+          <li key={s.name}>
+            <button onClick={() => setPlayerFilter("shift", s.short)} aria-label={`${s.name}: season ${s.season}, last ${SHIFT_RULE.of} ${recent}. Show his matches`}>
+              <Kit no={s.no} size={28} keeper={s.pos === "GK"} />
+              <span className="mv-name">{s.short}</span>
+              <span className="mv-from num">{(s.season ?? 0).toFixed(1)} → {(recent ?? 0).toFixed(1)}</span>
+              <Delta value={diff ?? 0} />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 
   return (
     <Moment id="shift" accent="violet" isNew failed={edges.partial ? { onRetry: () => setEdges({ partial: false }) } : undefined} question="Which players are fans warming to, or cooling on?" title="Who's Up, Who's Down"
-      context={player ? `${player.name} · his last 5 matches vs his ${SEASON} season` : `Fan ratings in the last 5 matches, compared with the whole ${SEASON} season`}
+      context={player ? `${player.name} · his last ${SHIFT_RULE.of} matches vs his ${SEASON} season` : `Fan ratings in the last ${SHIFT_RULE.of} matches, compared with the whole ${SEASON} season`}
       filter={<PlayerFilter label="Player" options={options} value={value} onChange={(id) => setPlayerFilter("shift", id)} />}
-      note={<>We compare each player&apos;s average fan rating in the last 5 matches with his season average. Players need 8+ fan-rated matches.</>}>
+      note={<>Each player&apos;s average fan rating in the last {SHIFT_RULE.of} matches, compared with his season average. Warming up or cooling down = {SHIFT_RULE.move}+ apart, with {SHIFT_RULE.minSeason}+ fan-rated matches this season and {SHIFT_RULE.minRecent}+ in the last {SHIFT_RULE.of}.</>}>
       {loading ? <Skeleton rows={4} /> : player ? (
-        <div className="swap-in">
-          <div className="shift-hero">
-            <Kit no={player.no} size={60} keeper={player.pos === "GK"} />
-            <div className="shift-nums">
-              <div><small>All season</small><strong className="num">{player.season.toFixed(1)}</strong></div>
-              <span className="shift-arrow" aria-hidden>→</span>
-              <div><small>Lately</small><strong className="num">{player.recent.toFixed(1)}</strong></div>
-              <Delta value={player.recent - player.season} className="big" />
-            </div>
-          </div>
-          <div className="seq" aria-label={`${player.short}'s fan ratings over the last 5 fixtures`}>
-            {player.ratings.map((r, i) => (
-              <div key={i} className={r >= player.season ? "above" : "below"}>
-                <strong className="num">{r.toFixed(1)}</strong>
-                <b>{FAN_MOOD[i].venue} {FAN_MOOD[i].opp}</b>
-                <small>{FAN_MOOD[i].date}</small>
-              </div>
-            ))}
-          </div>
-        </div>
+        <div className="swap-in"><ShiftPlayer s={player} onAll={() => setPlayerFilter("shift", "all")} /></div>
       ) : (
         <div className="swap-in">
-          <div className="answer">
-            <strong className="answer-big">Fans have {lead.recent < lead.season ? "cooled on" : "warmed to"} {lead.short}</strong>
-            <span className="answer-line">Rated <b className="num">{lead.recent.toFixed(1)}</b> lately, {lead.recent < lead.season ? "down" : "up"} from <b className="num">{lead.season.toFixed(1)}</b> across the season</span>
-          </div>
-          <p className="movers-key"><span>All season → lately</span></p>
-          <ul className="movers">
-            {sorted.map((s) => (
-              <li key={s.name}>
-                <button onClick={() => setPlayerFilter("shift", s.short)} aria-label={`${s.name}: ${s.season} all season, ${s.recent} lately. Show detail`}>
-                  <Kit no={s.no} size={28} keeper={s.pos === "GK"} />
-                  <span className="mv-name">{s.short}</span>
-                  <span className="mv-from num">{s.season.toFixed(1)} → {s.recent.toFixed(1)}</span>
-                  <Delta value={s.recent - s.season} />
-                </button>
-              </li>
-            ))}
-          </ul>
+          {lead ? (
+            <div className="answer">
+              <strong className="answer-big">Fans have {lead.state === "down" ? "cooled on" : "warmed to"} {lead.s.short}</strong>
+              <span className="answer-line">Rated <b className="num">{(lead.recent ?? 0).toFixed(1)}</b> in the last {SHIFT_RULE.of}, {lead.state === "down" ? "down" : "up"} from <b className="num">{(lead.s.season ?? 0).toFixed(1)}</b> across the season</span>
+            </div>
+          ) : (
+            <div className="answer">
+              <strong className="answer-big">No big moves lately</strong>
+              <span className="answer-line">Every player&apos;s last {SHIFT_RULE.of} is within {SHIFT_RULE.move} of his season average. Pick a player to see his matches.</span>
+            </div>
+          )}
+          {lead && <p className="movers-key"><span>Season → last {SHIFT_RULE.of}</span></p>}
+          {group("up", up)}
+          {group("down", down)}
         </div>
       )}
     </Moment>

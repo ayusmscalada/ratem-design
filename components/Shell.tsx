@@ -75,6 +75,7 @@ const GROUPS: Group[] = [
     items: [
       { id: "motmTie", label: "Match MOTM vote", opts: [{ v: "lead", short: "Clear leader", hint: "Story card 6" }, { v: "tie", short: "Tie at the top", hint: "Story card 6" }], get: (e) => (e.motmTie ? "tie" : "lead"), set: (v) => ({ motmTie: v === "tie" }) },
       { id: "runPair", label: "On a run", opts: [{ v: "one", short: "As it happens" }, { v: "pair", short: "Up and down", hint: "Both runs at once (demo)" }], get: (e) => (e.runPair ? "pair" : "one"), set: (v) => ({ runPair: v === "pair" }) },
+      { id: "proposal", label: "Clear standout line", opts: [{ v: "off", short: "As agreed" }, { v: "on", short: "D-09 proposal", hint: "How rare it is for you" }], get: (e) => onOff(e.proposal), set: (v) => ({ proposal: v === "on" }) },
     ],
   },
   {
@@ -82,12 +83,14 @@ const GROUPS: Group[] = [
     items: [
       { id: "history", label: "Match History", opts: [{ v: "ready", short: "Loaded" }, { v: "loading", short: "Loading" }, { v: "error", short: "Failed", hint: "Failed to load" }], get: (e) => e.history, set: (v) => ({ history: v as EdgeStates["history"] }) },
       { id: "comp", label: "Match card competition", opts: [{ v: "match", short: "League", hint: "The match's own (Bundesliga)" }, { v: "ucl", short: "Europe", hint: "Champions League skin" }, { v: "cup", short: "Cup", hint: "ÖFB Cup skin" }], get: (e) => e.comp, set: (v) => ({ comp: v as EdgeStates["comp"] }) },
-      { id: "raceTie", label: "Season MOTM Race", opts: [{ v: "lead", short: "Clear leader" }, { v: "tie", short: "Tie at the top" }, { v: "gap", short: "Big gap", hint: "15 vs 5: the chase strip uses a bar" }], get: (e) => (e.raceTie ? "tie" : e.raceGap ? "gap" : "lead"), set: (v) => ({ raceTie: v === "tie", raceGap: v === "gap" }) },
+      { id: "raceTie", label: "Season MOTM Race", opts: [{ v: "lead", short: "Clear leader" }, { v: "tie", short: "Tie at the top" }, { v: "gap", short: "Big gap", hint: "15 vs 5, one award date missing" }, { v: "solo", short: "No chase yet", hint: "Only the leader has an award" }], get: (e) => (e.raceTie ? "tie" : e.raceGap ? "gap" : e.raceSolo ? "solo" : "lead"), set: (v) => ({ raceTie: v === "tie", raceGap: v === "gap", raceSolo: v === "solo" }) },
+      { id: "glare", label: "Race lead banner", opts: [{ v: "current", short: "As now" }, { v: "soft", short: "Softer glare", hint: "D-37 option A" }, { v: "none", short: "No glare", hint: "D-37 option B" }], get: (e) => e.glare, set: (v) => ({ glare: v as "current" | "soft" | "none" }) },
       { id: "mood", label: "Fanbase Mood", opts: [{ v: "normal", short: "Rated", hint: "Rated fixtures" }, { v: "none", short: "No fixtures", hint: "No fixtures yet" }], get: (e) => e.mood, set: (v) => ({ mood: v as EdgeStates["mood"] }) },
       { id: "mvt", label: "Manager vs Team", opts: [{ v: "below", short: "Lower", hint: "Manager below the team (sample)" }, { v: "level", short: "Level", hint: "Equal: neutral 0.0 badge" }, { v: "above", short: "Higher", hint: "Manager above the team" }], get: (e) => e.mvt, set: (v) => ({ mvt: v as EdgeStates["mvt"] }) },
       { id: "managerGap", label: "Manager: Home vs Away", opts: [{ v: "gap", short: "Differ", hint: "Home and away differ" }, { v: "equal", short: "Equal", hint: "Home and away equal" }], get: (e) => e.managerGap, set: (v) => ({ managerGap: v as EdgeStates["managerGap"] }) },
       { id: "managerTrend", label: "Manager Rating Trend", opts: [{ v: "many", short: "Five", hint: "Five fixtures" }, { v: "one", short: "One", hint: "One fixture" }, { v: "none", short: "None", hint: "No fixtures" }], get: (e) => e.managerTrend, set: (v) => ({ managerTrend: v as EdgeStates["managerTrend"] }) },
       { id: "draws", label: "Team Rating by Result", opts: [{ v: "yes", short: "Has draws" }, { v: "no", short: "No draws" }], get: (e) => (e.draws ? "yes" : "no"), set: (v) => ({ draws: v === "yes" }) },
+      { id: "shiftCase", label: "Who's Up groups", opts: [{ v: "mixed", short: "Both" }, { v: "up", short: "Warming only" }, { v: "down", short: "Cooling only" }, { v: "none", short: "Nobody moving" }], get: (e) => e.shiftCase, set: (v) => ({ shiftCase: v as "mixed" | "up" | "down" | "none" }) },
       { id: "partial", label: "Who's Up, Who's Down", opts: [{ v: "ok", short: "Loaded" }, { v: "fail", short: "Partial", hint: "Failed (partial load)" }], get: (e) => (e.partial ? "fail" : "ok"), set: (v) => ({ partial: v === "fail" }) },
     ],
   },

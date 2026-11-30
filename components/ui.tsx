@@ -66,6 +66,23 @@ export function Card({ title, children, gap = 9 }: { title: string; children: Re
  * already say whose rating it is.
  */
 /**
+ * Story cards (D-10): the card body is remounted on every step, so a live region on it isn't announced reliably.
+ * One stable, visually hidden region says which card opened instead: "3 of 9. Clear standout. Salah stood above the
+ * rest today". The card itself stays readable in order after that.
+ */
+export function useStoryAnnounce(key: string | undefined, at: number, of: number) {
+  const body = useRef<HTMLDivElement>(null);
+  const live = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const b = body.current, l = live.current;
+    if (!b || !l || key === undefined) return;
+    const parts = [b.querySelector(".sm-eyebrow")?.textContent, b.querySelector("h2")?.textContent].map((s) => s?.trim()).filter(Boolean);
+    l.textContent = `${at + 1} of ${of}. ${parts.join(". ")}`;
+  }, [key, at, of]);
+  return { body, live };
+}
+
+/**
  * A club name stays on one line (26 Nov pm, like the mock): it starts at its CSS size (38, or 32 on a 360 phone) and
  * steps down to 26 when the room is tight. Only past that does it wrap. Club Hub and Insights headers share it (27 Nov,
  * D-30), so a long club name behaves the same in both. In the app this is the platform's auto-size text.
@@ -191,7 +208,10 @@ const KIT_NO_FONT = { fontFamily: "var(--font-display), 'Barlow Condensed', 'Ari
 
 const SHIRT = "M20 3 26 1Q32 8 38 1L44 3 62 14 55 28 48 24 48 59 16 59 16 24 9 28 2 14Z";
 
-/** Kit size tiers. Large carries the RATEM wordmark, medium a compact badge, small drops the number so the badge stays readable. */
+/**
+ * Kit size tiers. Small (under 30) drops the number so the mark stays readable. Since D-34 (28 Nov, client) every tier
+ * carries the same RATEM mark, the centred R: the RATEM wordmark is gone from all kits.
+ */
 export function kitTier(size: number): "L" | "M" | "S" {
   return size >= 60 ? "L" : size >= 30 ? "M" : "S";
 }
@@ -235,21 +255,22 @@ export function Kit({ no, size = 56, label, keeper, clearNo }: { no?: number | s
         <path d="M26 1Q32 8 38 1L35.5 0.4Q32 4.6 28.5 0.4Z" fill={KIT.deep} />
       </g>
       <path d={SHIRT} fill="none" stroke={KIT.deep} strokeWidth="1.6" strokeLinejoin="round" />
-      {/* 27 Nov (client): the chest logo a little smaller and centred on the shirt, above the number (it sat off to the right, over a stripe edge). */}
-      {tier === "L" && (
-        <g aria-hidden>
-          <rect x="25.6" y="11.2" width="12.8" height="5.2" rx="1.3" fill={KIT.deep} stroke={KIT.sky} strokeWidth=".5" />
-          <text x="32" y="15.05" textAnchor="middle" className="kit-badge" fill="#fff" fontSize="3.7">RATEM</text>
-        </g>
-      )}
-      {tier === "M" && (
-        <g aria-hidden>
+      {/*
+        D-34 (28 Nov, client): one RATEM mark on every kit, the centred R, never the RATEM wordmark. A navy disc, a white
+        R and a thin ring, in two placements that were already in the library (medium and small kits). The geometry is in
+        viewBox units, so the mark scales with the kit:
+        - With a number (30 px and up, large kits now too): on the chest, centred above the number. Disc r 3.9 (12% of the
+          shirt's width), sky ring 0.7 (it sits on the white centre stripe), R 5.4.
+        - Without a number (none in the data, or a small kit under 30 px): the mark takes the number's place in the middle
+          of the shirt. Disc r 11, white ring 1.6, R 15, readable down to 24 px. No placeholder number.
+      */}
+      {showNo ? (
+        <g aria-hidden className="kit-mark chest">
           <circle cx="32" cy="14.6" r="3.9" fill={KIT.deep} stroke={KIT.sky} strokeWidth=".7" />
           <text x="32" y="16.65" textAnchor="middle" className="kit-badge" fill="#fff" fontSize="5.4">R</text>
         </g>
-      )}
-      {tier === "S" && (
-        <g aria-hidden>
+      ) : (
+        <g aria-hidden className="kit-mark centre">
           <circle cx="32" cy="31" r="11" fill={KIT.deep} stroke="#fff" strokeWidth="1.6" />
           <text x="32" y="36.6" textAnchor="middle" className="kit-badge" fill="#fff" fontSize="15">R</text>
         </g>

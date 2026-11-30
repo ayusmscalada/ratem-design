@@ -51,7 +51,7 @@ export function Provider({ children }: { children: ReactNode }) {
   const [fixtures, setFixtures] = useState(FIXTURES);
   const [filter, setFilter] = useState<HistoryFilter>("all");
   const [range, setRange] = useState<DateRange>(null);
-  const [edges, setEdgeState] = useState<EdgeStates>({ raceTie: false, raceGap: false, mood: "normal", history: "ready", managerGap: "gap", mvt: "below", comp: "match", managerTrend: "many", draws: true, account: "in", followResult: "ok", season: "current", sample: "full", partial: false, journal: "full", premium: false, rare: false, motmTie: false, runPair: false });
+  const [edges, setEdgeState] = useState<EdgeStates>({ raceTie: false, raceGap: false, mood: "normal", history: "ready", managerGap: "gap", mvt: "below", comp: "match", managerTrend: "many", draws: true, account: "in", followResult: "ok", season: "current", sample: "full", partial: false, journal: "full", premium: false, rare: false, motmTie: false, runPair: false, proposal: false, raceSolo: false, shiftCase: "mixed", glare: "current" });
   const [follow, setFollow] = useState<FollowState>("not_following");
   const followTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Sample: earlier matches were watched in full, except vs Inter, watched while fans were still rating. Its final Vs
@@ -89,12 +89,24 @@ export function Provider({ children }: { children: ReactNode }) {
     if (q.get("rare") === "1") next.rare = true;
     if (q.get("motmtie") === "1") next.motmTie = true;
     if (q.get("runs") === "2") next.runPair = true;
+    if (q.get("proposal") === "1") next.proposal = true;
+    if (q.get("race") === "solo") next.raceSolo = true;
+    const sc = q.get("shift");
+    if (sc === "up" || sc === "down" || sc === "none") next.shiftCase = sc;
+    const gl = q.get("glare");
+    if (gl === "soft" || gl === "none") next.glare = gl;
     if (Object.keys(next).length) setEdgeState((e) => ({ ...e, ...next }));
     const fol = q.get("follow");
     if (fol === "following" || fol === "pending_follow" || fol === "pending_unfollow") setFollow(fol);
   }, []);
   const [playerFilter, setFilters] = useState<Record<string, string>>({});
   const setPlayerFilter = useCallback((card: string, player: string) => setFilters((f) => ({ ...f, [card]: player })), []);
+  // D-35 review link: ?player=<short name> opens Who's Up, Who's Down on that player (e.g. ?player=Gakpo).
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search).get("player");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-off read of the review link on load
+    if (p) setFilters((f) => ({ ...f, shift: p }));
+  }, []);
   const [focusFixture, setFocusFixture] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);

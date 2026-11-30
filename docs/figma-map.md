@@ -239,6 +239,69 @@ Navy background (25 Nov): the variable `surface/page` (`22:13560`) is #030B2C in
 
 Removed 23 Nov: an exact duplicate of the two-runs row (`965:*`, frames and labels stacked on the originals) and the old row headings (their notes are now in the note boxes).
 
+Handoff & checks band (27 Nov, D-09 / D-10 / D-11). The section is now 18400 tall. The band starts at y 14420, x 970:
+- Heading `1536:17242` and subline `1536:17243`.
+- D-11 card map `1536:17244` (x 970, 5300 wide): every card in story order with key, rule, timing, Figma frame and prototype link, then the 5 open questions. Same rows as `Nov 27-12.pdf`.
+- D-10 accessibility board `1536:17726` (x 6370).
+- D-09 board `1536:17744` (x 8170).
+- Red D-09 flag tags 56 above three frames: 02 Clear standout `1536:17753`, 05 Manager `1536:17755`, 01 Rating reveal `1536:17757`.
+
+D-10 changes in the story frames:
+- The 48 unselected Your Patterns / Vs Fans tab labels are bound to `text/primary` instead of `text/secondary`.
+- Chapter overlay `856:13711`: a navy #020A1F 74% base, plus a radial glow from #FFE494 at 10% to navy 95% at 72%, shaped 90% × 55% at 50% / 45% (the prototype's CSS).
+- Tap areas aren't drawn on the frames. The D-10 board gives each size.
+
+### 29 Nov · D-34 to D-37 (client feedback, 28 Nov)
+
+**D-34 · one R on every kit.** RATEM kit set `23:13641` (section 04):
+- A new variant property, `Shirt number` (Shown / None).
+- The L variants (`23:13635`, `67:14188`) lost the RATEM plate and wordmark. They now carry the M variant's R on the chest: a disc at r 3.9, a sky ring 0.7, and an R 5.4.
+- New variants with Shirt number=None, where the S variant's centred R takes the number's place: L Outfield `1545:17244`, L Keeper `1545:17264`, M Outfield `1545:17277`, M Keeper `1545:17297`.
+- The S variants are Shirt number=None.
+- The set is a wrapping 4-column grid, with a component description.
+- All 61 instances updated from the main component.
+- The 25 captured kits in sections 08 and 10 (not instances) had their plate and wordmark replaced by an "R mark" ellipse and an "R" text (`1545:*`).
+- No "RATEM" chest text is left in the file.
+
+**D-35 · Who's Up, Who's Down.** The Fan Mood card `29:14009` is now the All view:
+- Key `1551:17271`.
+- Group · Warming up `1551:17272`, with Alexander-Arnold and Salah.
+- Group · Cooling down `1551:17279`, with Núñez.
+- Mac Allister and Van Dijk are steady, so they're no longer listed.
+
+The D-35 states row in section 05 sits at y 5429, with label `1552:17233`. The section is now taller.
+- All views: warming only `1552:17234`, cooling only `1552:17320`, nobody moving `1552:17368`.
+- Player deep dives:
+  - Alexander-Arnold, warming up: `1552:17416`
+  - Núñez, cooling down: `1552:17537`
+  - Van Dijk, steady: `1552:17658`
+  - Gakpo, too few recent matches: `1552:17778`
+  - Elliott, too early to call: `1552:17893`
+  - Chiesa, not rated yet: `1552:18008`
+- Prototype links: `/club-hub/insights/fan-mood?shift=up|down|none` and `?player=<short name>`.
+
+**D-36 · the chase.** THE CHASE is rebuilt as contender rows (no leader row, no pips or bars) in every race card:
+- Default `1211:15899`
+- Overview after rating `1211:16005`
+- Leader state `1210:15578`
+- Tie `1210:15785`, with 3 contenders and the note
+- Final `1210:16081` (inside `1210:16009`)
+- Big gap `1308:16266`, with Mac Allister's "Last awarded —"
+
+Each row has:
+- the M kit instance at 30;
+- the full name, with the ▲ 2nd tag on the mover;
+- "Last awarded vs Inter · 1 Mar" (non-breaking spaces keep the opponent and date together);
+- the count and an "N behind" pill.
+
+A new state, no chase yet, is `1548:17614` at (1040, 2908). The big-gap label `1308:16429` has a note about it.
+
+**D-37 · lead banner glare.** A comparison board, `1555:17415` at (180, 6315) in section 05:
+- Current, A (sheen at 35% with a 10 layer blur) and B (no sheen).
+- At 332 with "Salah leads by 1", and at 302 with "Alexander-Arnold leads by 12".
+
+The banners themselves are not changed until the client picks. They are `29:13816`, `1519:16621`, `1519:16786`, `1519:16956`, `1519:17152`, `1519:17317` and `1294:16312`.
+
 ## Phase 2 (`0:1`), TechAhead originals
 
 Named frames worth knowing. The page also has many unnamed "Frame" / "Free" frames, pasted screenshots and large backdrop rectangles.

@@ -119,6 +119,14 @@ export type EdgeStates = {
   motmTie: boolean;
   /** Story "On a run": review the rare case where one player is on a strong run and another on a harsh run at once (demo pairing). */
   runPair: boolean;
+  /** D-09 proposal (27 Nov, not agreed yet): Clear standout says how rare a standout is for you, so it passes "would they know". */
+  proposal: boolean;
+  /** D-36: only the leader has an award (early season), so the chase has no contenders yet. */
+  raceSolo: boolean;
+  /** D-35 review: who qualifies in Who's Up, Who's Down's All view (warming and cooling, only one side, or nobody). */
+  shiftCase: "mixed" | "up" | "down" | "none";
+  /** D-37 review: the lead banner's glare as it is, softer, or none (pending the client's choice). */
+  glare: "current" | "soft" | "none";
 };
 
 /** Low-sample example: early season, only this many rating windows have closed. */
@@ -137,52 +145,113 @@ export const TABS = [
 ] as const;
 export type TabId = (typeof TABS)[number]["id"];
 
-/** Season MOTM Race. Measure: fan MOTM awards (fixtures where the fan vote named him MOTM). */
-export type RaceEntry = { name: string; short: string; pos: string; no: number; awards: number; move: number };
+/**
+ * Season MOTM Race. Measure: fan MOTM awards (fixtures where the fan vote named him MOTM).
+ * `last` (D-36, 28 Nov): his most recent finalised fixture where the fans named him MOTM, never the team's latest
+ * match or an open vote. null = no award on record yet, or the data is missing: the card shows a dash, never a made-up date.
+ * `at` is that fixture's date, only used to order players level on awards (most recent award first).
+ */
+export type RaceLast = { label: string; date: string; at: string };
+export type RaceEntry = { name: string; short: string; pos: string; no: number; awards: number; move: number; last: RaceLast | null };
+const LAST: Record<string, RaceLast> = {
+  Salah: { label: "@ Brighton", date: "18 Feb", at: "2026-02-18" },
+  "Van Dijk": { label: "vs Inter", date: "1 Mar", at: "2026-03-01" },
+  "Mac Allister": { label: "vs Newcastle", date: "7 Feb", at: "2026-02-07" },
+  "Núñez": { label: "vs LASK", date: "13 Dec", at: "2025-12-13" },
+  Alisson: { label: "@ Man City", date: "9 Nov", at: "2025-11-09" },
+};
 export const MOTM_RACE: RaceEntry[] = [
-  { name: "Mohamed Salah", short: "Salah", pos: "FWD", no: 11, awards: 6, move: 0 },
-  { name: "Virgil van Dijk", short: "Van Dijk", pos: "DEF", no: 4, awards: 5, move: 1 },
-  { name: "Alexis Mac Allister", short: "Mac Allister", pos: "MID", no: 10, awards: 3, move: -1 },
-  { name: "Darwin Núñez", short: "Núñez", pos: "FWD", no: 9, awards: 1, move: 0 },
-  { name: "Alisson Becker", short: "Alisson", pos: "GK", no: 1, awards: 1, move: 0 },
+  { name: "Mohamed Salah", short: "Salah", pos: "FWD", no: 11, awards: 6, move: 0, last: LAST.Salah },
+  { name: "Virgil van Dijk", short: "Van Dijk", pos: "DEF", no: 4, awards: 5, move: 1, last: LAST["Van Dijk"] },
+  { name: "Alexis Mac Allister", short: "Mac Allister", pos: "MID", no: 10, awards: 3, move: -1, last: LAST["Mac Allister"] },
+  { name: "Darwin Núñez", short: "Núñez", pos: "FWD", no: 9, awards: 1, move: 0, last: LAST["Núñez"] },
+  { name: "Alisson Becker", short: "Alisson", pos: "GK", no: 1, awards: 1, move: 0, last: LAST.Alisson },
 ];
 /** Edge-state variant: Van Dijk draws level after the latest fixture. */
 export const MOTM_RACE_TIE: RaceEntry[] = MOTM_RACE.map((p) => (p.short === "Van Dijk" ? { ...p, awards: 6 } : p));
 /**
- * Edge-state variant (26 Nov, mobile dev): a runaway leader late in the season, 15 awards to 5. Too many awards for
- * pips on a small phone, so the chase strip switches to a proportional bar (see RacePips). Totals add up to the
- * fixtures rated by then.
+ * Edge-state variant (26 Nov, mobile dev): a runaway leader late in the season, 15 awards to 5. Totals add up to the
+ * fixtures rated by then. Mac Allister's last award has no fixture on record here, to review the dash (D-36).
  */
 export const MOTM_RACE_GAP: RaceEntry[] = [
-  { name: "Mohamed Salah", short: "Salah", pos: "FWD", no: 11, awards: 15, move: 0 },
-  { name: "Virgil van Dijk", short: "Van Dijk", pos: "DEF", no: 4, awards: 5, move: 1 },
-  { name: "Alexis Mac Allister", short: "Mac Allister", pos: "MID", no: 10, awards: 4, move: -1 },
-  { name: "Darwin Núñez", short: "Núñez", pos: "FWD", no: 9, awards: 3, move: 0 },
-  { name: "Alisson Becker", short: "Alisson", pos: "GK", no: 1, awards: 3, move: 0 },
+  { name: "Mohamed Salah", short: "Salah", pos: "FWD", no: 11, awards: 15, move: 0, last: LAST.Salah },
+  { name: "Virgil van Dijk", short: "Van Dijk", pos: "DEF", no: 4, awards: 5, move: 1, last: LAST["Van Dijk"] },
+  { name: "Alexis Mac Allister", short: "Mac Allister", pos: "MID", no: 10, awards: 4, move: -1, last: null },
+  { name: "Darwin Núñez", short: "Núñez", pos: "FWD", no: 9, awards: 3, move: 0, last: LAST["Núñez"] },
+  { name: "Alisson Becker", short: "Alisson", pos: "GK", no: 1, awards: 3, move: 0, last: LAST.Alisson },
 ];
+/** Edge-state variant (D-36): one rated match into the season, only the leader has an award, so there is no chase yet. */
+export const MOTM_RACE_SOLO: RaceEntry[] = MOTM_RACE.map((p) => (p.short === "Salah" ? { ...p, awards: 1, move: 0 } : { ...p, awards: 0, move: 0, last: null }));
+export const RACE_SOLO_FIXTURES = 1;
 export const RACE_GAP_FIXTURES = 30;
 
 /** Fanbase Mood: fan squad rating per fixture against the fans' own season median. */
 export const FAN_MEDIAN = 6.7;
-export type MoodFixture = { opp: string; venue: "vs" | "@"; date: string; score: string; result: "W" | "D" | "L"; value: number };
+export type MoodFixture = { opp: string; code: string; venue: "vs" | "@"; date: string; score: string; result: "W" | "D" | "L"; value: number };
 export const FAN_MOOD: MoodFixture[] = [
-  { opp: "Chelsea", venue: "vs", date: "24 Jan", score: "2–1", result: "W", value: 7.3 },
-  { opp: "Arsenal", venue: "@", date: "31 Jan", score: "0–2", result: "L", value: 5.8 },
-  { opp: "Newcastle", venue: "vs", date: "7 Feb", score: "1–1", result: "D", value: 6.6 },
-  { opp: "Brighton", venue: "@", date: "18 Feb", score: "2–1", result: "W", value: 6.7 },
-  { opp: "Inter", venue: "vs", date: "1 Mar", score: "3–3", result: "D", value: 7.2 },
+  { opp: "Chelsea", code: "CHE", venue: "vs", date: "24 Jan", score: "2–1", result: "W", value: 7.3 },
+  { opp: "Arsenal", code: "ARS", venue: "@", date: "31 Jan", score: "0–2", result: "L", value: 5.8 },
+  { opp: "Newcastle", code: "NEW", venue: "vs", date: "7 Feb", score: "1–1", result: "D", value: 6.6 },
+  { opp: "Brighton", code: "BHA", venue: "@", date: "18 Feb", score: "2–1", result: "W", value: 6.7 },
+  { opp: "Inter", code: "INT", venue: "vs", date: "1 Mar", score: "3–3", result: "D", value: 7.2 },
 ];
 export const MOOD_FANS = 666;
 
-/** "Who's Up, Who's Down" (was Fan Confidence Shift): fans' average over the last 5 matches vs their season average. */
-export type Shift = { name: string; short: string; pos: string; no: number; season: number; recent: number; ratings: number[] };
+/**
+ * "Who's Up, Who's Down" (was Fan Confidence Shift): the fans' average for a player over the club's last 5 matches vs
+ * his season average. `ratings` follow FAN_MOOD's last 5 fixtures, oldest first; null = he wasn't rated (didn't play).
+ * `season` = his season average (null before his first fan rating), `seasonN` = his fan-rated matches this season.
+ */
+export type Shift = { name: string; short: string; pos: string; no: number; season: number | null; seasonN: number; ratings: (number | null)[] };
 export const SHIFTS: Shift[] = [
-  { name: "Darwin Núñez", short: "Núñez", pos: "FWD", no: 9, season: 6.9, recent: 6.0, ratings: [6.8, 6.1, 5.4, 6.2, 5.5] },
-  { name: "Trent Alexander-Arnold", short: "Alexander-Arnold", pos: "DEF", no: 66, season: 6.4, recent: 7.1, ratings: [6.6, 6.9, 7.0, 7.4, 7.6] },
-  { name: "Mohamed Salah", short: "Salah", pos: "FWD", no: 11, season: 8.1, recent: 8.4, ratings: [8.0, 8.7, 8.1, 8.3, 8.9] },
-  { name: "Alexis Mac Allister", short: "Mac Allister", pos: "MID", no: 10, season: 7.7, recent: 7.5, ratings: [7.9, 7.2, 7.6, 7.4, 7.4] },
-  { name: "Virgil van Dijk", short: "Van Dijk", pos: "DEF", no: 4, season: 7.8, recent: 7.8, ratings: [7.6, 7.9, 8.0, 7.7, 7.8] },
+  { name: "Darwin Núñez", short: "Núñez", pos: "FWD", no: 9, season: 6.9, seasonN: 17, ratings: [6.8, 6.1, 5.4, 6.2, 5.5] },
+  { name: "Trent Alexander-Arnold", short: "Alexander-Arnold", pos: "DEF", no: 66, season: 6.4, seasonN: 18, ratings: [6.6, 6.9, 7.0, 7.4, 7.6] },
+  { name: "Mohamed Salah", short: "Salah", pos: "FWD", no: 11, season: 8.1, seasonN: 18, ratings: [8.0, 8.7, 8.1, 8.3, 8.9] },
+  { name: "Alexis Mac Allister", short: "Mac Allister", pos: "MID", no: 10, season: 7.7, seasonN: 16, ratings: [7.9, 7.2, 7.6, 7.4, 7.4] },
+  { name: "Virgil van Dijk", short: "Van Dijk", pos: "DEF", no: 4, season: 7.8, seasonN: 18, ratings: [7.6, 7.9, 8.0, 7.7, 7.8] },
+  // D-35 states: rated in only 2 of the last 5, too few matches for a season baseline, not rated yet.
+  { name: "Cody Gakpo", short: "Gakpo", pos: "FWD", no: 18, season: 6.8, seasonN: 12, ratings: [null, 6.9, null, null, 7.2] },
+  { name: "Harvey Elliott", short: "Elliott", pos: "MID", no: 19, season: 7.0, seasonN: 6, ratings: [7.1, null, 6.6, 7.3, 6.9] },
+  { name: "Federico Chiesa", short: "Chiesa", pos: "FWD", no: 14, season: null, seasonN: 0, ratings: [null, null, null, null, null] },
 ];
+
+/**
+ * D-35 (28 Nov, client): who counts as warming up or cooling down. PROPOSAL, pending product and engineering:
+ * - a trend needs 8+ fan-rated matches this season (the card's existing rule) and ratings in 3+ of the last 5;
+ * - warming / cooling = the last-5 average at least 0.3 above / below the season average (the same 0.3 the
+ *   Journal uses for "above / below your usual"); less than that is steady;
+ * - the season average is the whole season, last 5 included (the current calculation).
+ */
+export const SHIFT_RULE = { minSeason: 8, minRecent: 3, of: 5, move: 0.3 };
+export type ShiftState = "up" | "down" | "steady" | "few-recent" | "few-season" | "none";
+const one = (x: number) => Math.round(x * 10) / 10;
+export function shiftOf(s: Shift) {
+  const rated = s.ratings.filter((r): r is number => r !== null);
+  const recent = rated.length ? one(rated.reduce((a, b) => a + b, 0) / rated.length) : null;
+  const diff = recent !== null && s.season !== null ? one(recent - s.season) : null;
+  const state: ShiftState = s.seasonN === 0 ? "none"
+    : s.seasonN < SHIFT_RULE.minSeason ? "few-season"
+    : rated.length < SHIFT_RULE.minRecent || diff === null ? "few-recent"
+    : Math.abs(diff) >= SHIFT_RULE.move - 1e-9 ? (diff > 0 ? "up" : "down") : "steady";
+  return { recent, diff, recentN: rated.length, state };
+}
+/** Strongest move first; ties by the higher last-5 average, then the name, so the order never jumps. */
+export const byMove = (a: ReturnType<typeof shiftOf> & { s: Shift }, b: ReturnType<typeof shiftOf> & { s: Shift }) =>
+  Math.abs(b.diff ?? 0) - Math.abs(a.diff ?? 0) || (b.recent ?? 0) - (a.recent ?? 0) || a.s.short.localeCompare(b.s.short);
+/** Review switch `?shift=up|down|none`: only warming, only cooling, or nobody moving (the movers' last 5 set level). */
+const LEVEL: Record<string, (number | null)[]> = {
+  "Núñez": [6.8, 7.0, 6.7, 7.1, 6.9],
+  "Alexander-Arnold": [6.3, 6.6, 6.4, 6.5, 6.2],
+  Salah: [8.0, 8.2, 8.1, 8.0, 8.2],
+};
+export function shiftsFor(mode: "mixed" | "up" | "down" | "none"): Shift[] {
+  if (mode === "mixed") return SHIFTS;
+  const level = (s: Shift) => {
+    const st = shiftOf(s).state;
+    return (mode === "none" && (st === "up" || st === "down")) || (mode === "up" && st === "down") || (mode === "down" && st === "up");
+  };
+  return SHIFTS.map((s) => (level(s) && LEVEL[s.short] ? { ...s, ratings: LEVEL[s.short] } : s));
+}
 
 /** Most Divisive Player: the widest split of fan ratings for one player in one fixture. */
 export const DIVISIVE = {

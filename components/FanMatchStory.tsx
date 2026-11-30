@@ -7,7 +7,7 @@ import { CLUB } from "@/lib/data";
 import { BANDS, FAN_MATCH_MIN, fanMatchFor, type FanMatch } from "@/lib/fanMatch";
 import { useJournalMatches, useRateAndReveal } from "./Journal";
 import { usePrototype } from "./Provider";
-import { Img, Kit, TeamLogo } from "./ui";
+import { Img, Kit, TeamLogo, useStoryAnnounce } from "./ui";
 
 /*
  * Fan match insights (Michel's question, 12 Nov; Jimmy + Warren agreed): the fanbase's story of one
@@ -197,6 +197,7 @@ export function FanMatchStory({ id, start = 0 }: { id: string; start?: number })
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const total = moments.length;
   const go = useCallback((n: number) => setI((cur) => Math.max(0, Math.min(total - 1, cur + n))), [total]);
+  const announce = useStoryAnnounce(moments[i]?.key, i, total);
   // Watched to the end: the crest's ring on that match goes quiet (story ring, 20 Nov).
   useEffect(() => {
     if (total > 0 && i === total - 1) markStorySeen(`fans:${id}`, 1);
@@ -236,7 +237,8 @@ export function FanMatchStory({ id, start = 0 }: { id: string; start?: number })
   const cur = moments[i];
   const opp = d.fixture.home === CLUB ? d.fixture.away : d.fixture.home;
   return (
-    <div className={`story fan-only tone-${cur.tone}`} aria-roledescription="story">
+    <div className={`story fan-only tone-${cur.tone}`} role="region" aria-roledescription="story" aria-label={`Fan match insights, ${matchName(d)}`}>
+      <p className="sr-only" aria-live="polite" ref={announce.live} />
       <div className="story-top">
         <div className="story-progress" aria-hidden>
           {moments.map((x, n) => <i key={x.key} className={n < i ? "done" : n === i ? "on" : ""} />)}
@@ -267,7 +269,7 @@ export function FanMatchStory({ id, start = 0 }: { id: string; start?: number })
           go(e.clientX - box.left < box.width * 0.3 ? -1 : 1);
         }}
       >
-        <div className="sm-body" key={cur.key} aria-live="polite">{cur.body}</div>
+        <div className="sm-body" key={cur.key} data-moment={cur.key} ref={announce.body}>{cur.body}</div>
       </div>
       <div className="story-foot">
         <button onClick={() => go(-1)} disabled={i === 0} aria-label="Previous moment"><Img src="back.svg" w={15.5} h={11.5} /></button>

@@ -14,7 +14,7 @@ import { StandoutScene } from "./StandoutScene";
 import { RopeScene } from "./RopeScene";
 import { PremiumBadge, label, useJournalMatches } from "./Journal";
 import { usePrototype } from "./Provider";
-import { Delta, Img, Kit, RecordMedal, TeamLogo } from "./ui";
+import { Delta, Img, Kit, RecordMedal, TeamLogo, useStoryAnnounce } from "./ui";
 
 /*
  * Post-match insights as full-screen story moments (team decision, 3 Nov): hierarchy, one key
@@ -415,7 +415,7 @@ function RareCard({ r, i, n }: { r: RareRecord; i: number; n: number }) {
   );
 }
 
-function buildMoments(m: JournalMatch, lineup: LineupRating[], matches: JournalMatch[], reveal: boolean, live: { remaining: string } | null, premium: ReactNode, fanView: boolean, premiumOn: boolean, rare: RareRecord[], motmTie = false, runPair = false): StoryMoment[] {
+function buildMoments(m: JournalMatch, lineup: LineupRating[], matches: JournalMatch[], reveal: boolean, live: { remaining: string } | null, premium: ReactNode, fanView: boolean, premiumOn: boolean, rare: RareRecord[], motmTie = false, runPair = false, proposal = false): StoryMoment[] {
   const teamYou = avg(lineup.map((p) => p.you));
   const idx = matches.findIndex((x) => x.id === m.id);
   const older = matches.slice(idx + 1);
@@ -430,6 +430,11 @@ function buildMoments(m: JournalMatch, lineup: LineupRating[], matches: JournalM
   const standout = topGap >= TOP3_STANDOUT.gap - 1e-9;
   // The next closest can be shared (e.g. three players on 5.9); the caption then says "joint next closest".
   const secondShared = byYou[2]?.you === byYou[1].you;
+  // D-09 proposal (27 Nov, review only, ?proposal=1): the card restates ratings the fan just gave, so it adds the one
+  // thing they can't know: how rare a clear standout is for them this season, and for this player.
+  const asOf = matches.slice(Math.max(0, idx));
+  const standouts = asOf.map((x) => standoutOf(lineupFor(x))).filter((x): x is LineupRating => Boolean(x));
+  const hisStandouts = standouts.filter((x) => x.short === byYou[0].short).length;
 
   const usualPick = [...lineup].sort((a, b) => Math.abs(b.you - b.usual) - Math.abs(a.you - a.usual))[0];
   const usualGap = r1(usualPick.you - usualPick.usual);
@@ -510,6 +515,12 @@ function buildMoments(m: JournalMatch, lineup: LineupRating[], matches: JournalM
             <Delta value={topGap} suffix=" clear" className="big" />
             <div><small>{byYou[1].short}</small><strong className="num">{f1(byYou[1].you)}</strong><small className="sm-duo-n">{secondShared ? "joint next closest" : "next closest"}</small></div>
           </div>
+          {proposal && standout && (
+            <p className="sm-line">
+              {standouts.length === 1 ? <>Your first clear standout this season.</>
+                : <>Your <b className="num">{standouts.length}</b>{ordinal(standouts.length)} clear standout in <b className="num">{asOf.length}</b> matches this season, and {hisStandouts > 1 ? <>{byYou[0].short}&apos;s <b className="num">{hisStandouts}</b>{ordinal(hisStandouts)}</> : <>his first</>}.</>}
+            </p>
+          )}
         </>
       ),
     },
@@ -742,7 +753,7 @@ export function MatchStory({ id, reveal, start = 0, startKey }: { id: string; re
   ) : null), [edges.premium]);
   const fanView = Boolean(m && fanMatchFor(m.id));
   const rare = useMemo(() => (edges.rare && m ? rareMoments(matches).shown.get(m.id) ?? [] : []), [edges.rare, m, matches]);
-  const moments = useMemo(() => (m ? buildMoments(m, lineupFor(m), matches, reveal, live, premium, fanView, edges.premium, rare, edges.motmTie, edges.runPair) : []), [m, matches, reveal, live, premium, fanView, edges.premium, rare, edges.motmTie, edges.runPair]);
+  const moments = useMemo(() => (m ? buildMoments(m, lineupFor(m), matches, reveal, live, premium, fanView, edges.premium, rare, edges.motmTie, edges.runPair, edges.proposal) : []), [m, matches, reveal, live, premium, fanView, edges.premium, rare, edges.motmTie, edges.runPair, edges.proposal]);
   const [i, setI] = useState(Math.max(0, start));
   // ?m=<key> opens on that moment: "fans" = the first Vs Fans card, "rare" (or "rare-gap") = the rare moment, otherwise any
   // moment key. Review toggles switch on after the first render and can move the moment, so the story follows the key
@@ -783,6 +794,10 @@ export function MatchStory({ id, reveal, start = 0, startKey }: { id: string; re
     if (m && total > 0 && i === total - 1) markStorySeen(m.id, live ? 1 : 2);
   }, [i, total, m, live, markStorySeen]);
   const go = useCallback((n: number) => setI((cur) => Math.max(0, Math.min(total - 1, cur + n))), [total]);
+  // Records that share the gold card (and the two-runs family) share one progress segment and one count.
+  const cards = useMemo(() => moments.map((x) => x.card ?? x.key).filter((c, n, all) => all.indexOf(c) === n), [moments]);
+  const curCard = moments[i] ? moments[i].card ?? moments[i].key : undefined;
+  const announce = useStoryAnnounce(moments[i]?.key, curCard ? cards.indexOf(curCard) : 0, cards.length);
 
   // A reveal link means "just rated": opened directly (review link), it records that rating.
   const needsRating = reveal && id === "open" && Boolean(openFixture && !openFixture.youRated);
@@ -829,11 +844,10 @@ export function MatchStory({ id, reveal, start = 0, startKey }: { id: string; re
   const cur = moments[i];
   const firstFans = moments.findIndex((x) => x.group === "fans");
   const rareAt = moments.findIndex((x) => x.group === "rare");
-  // Records that share the gold card share one progress segment and one count.
-  const cards = moments.map((x) => x.card ?? x.key).filter((c, n, all) => all.indexOf(c) === n);
   const at = cards.indexOf(cur.card ?? cur.key);
   return (
-    <div className={`story tone-${cur.tone}`} aria-roledescription="story">
+    <div className={`story tone-${cur.tone}`} role="region" aria-roledescription="story" aria-label={`Match insights, ${label(m)}`}>
+      <p className="sr-only" aria-live="polite" ref={announce.live} />
       <div className="story-top">
         <div className="story-progress" aria-hidden>
           {cards.map((c, n) => <i key={c} className={n < at ? "done" : n === at ? "on" : ""} />)}
@@ -873,7 +887,7 @@ export function MatchStory({ id, reveal, start = 0, startKey }: { id: string; re
               : <p className="sc-status final">Final fan ratings · {m.fansRated} fans</p>}
           </div>
         )}
-        <div className="sm-body" key={cur.key} aria-live="polite">{cur.body}</div>
+        <div className="sm-body" key={cur.key} data-moment={cur.key} ref={announce.body}>{cur.body}</div>
       </div>
       <div className="story-foot">
         <button onClick={() => go(-1)} disabled={i === 0} aria-label="Previous moment"><Img src="back.svg" w={15.5} h={11.5} /></button>
