@@ -29,6 +29,20 @@ const ICON = {
 
 const SECTIONS: Section[] = [
   {
+    // 30 Nov: the Phase 1 main screens, redesigned in the one app style (New Phase 1 Figma page).
+    id: "p1", title: "Home & rating", tone: "t-hub",
+    screens: [
+      { href: "/home", match: "/home", label: "Home", sub: "Your matches, the match to rate and your season, with fans rating live.", icon: <path d="M4 10.3 12 4l8 6.3V19a1.4 1.4 0 0 1-1.4 1.4H15v-5.2a1.1 1.1 0 0 0-1.1-1.1h-3.8A1.1 1.1 0 0 0 9 15.2v5.2H5.4A1.4 1.4 0 0 1 4 19z" /> },
+      { href: "/home?first=1", label: "First match", meta: "New fan", sub: "A new fan's first match: 48 hours from sign-up.", icon: ICON.reveal },
+      { href: "/home?tab=following", label: "Following", sub: "Takes from fans you follow, once you've rated or the window closed.", icon: <><circle cx="9" cy="8" r="3.5" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .8 3 2.8 3 6" /></> },
+      { href: "/rate", match: "/rate", label: "Rate the match", meta: "List", sub: "Rate the open match player by player, then pick your MOTM.", icon: ICON.reveal },
+      { href: "/rate?view=pitch", label: "Rate on the pitch", meta: "Pitch", sub: "The same rating, on the line-up: tap a kit to rate.", icon: <><rect x="4" y="3.5" width="16" height="17" rx="2" /><path d="M4 12h16" /><circle cx="12" cy="12" r="2.6" /></> },
+      { href: "/rate?guide=1", label: "First-time guide", sub: "Four steps the first time you rate.", icon: ICON.drill },
+      { href: "/match", match: "/match", label: "Match", meta: "@ Rapid Wien", sub: "You vs the fans, player by player, once you've rated.", icon: ICON.whistle },
+      { href: "/fans", match: "/fans", label: "What fans think", sub: "Fans' takes: most similar to you, biggest disagreement, everyone.", icon: <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /> },
+    ],
+  },
+  {
     id: "hub", title: "Club Hub", tone: "t-hub",
     screens: [
       { href: "/club-hub", match: "/club-hub", label: "Hub", sub: "What the fanbase thinks of the club this season.", icon: ICON.hub },
@@ -114,7 +128,7 @@ function Glyph({ children, size = 16 }: { children: ReactNode; size?: number }) 
 function NowViewing({ pathname }: { pathname: string }) {
   const i = ALL.findIndex((x) => x.screen.match === pathname);
   if (i < 0) {
-    const section = SECTIONS.find((s) => s.id === (pathname.startsWith("/my-journal") ? "journal" : "hub"))!;
+    const section = SECTIONS.find((s) => s.id === (pathname.startsWith("/my-journal") ? "journal" : /^\/(home|rate|match|fans)/.test(pathname) ? "p1" : "hub"))!;
     return (
       <div className={`rv-now ${section.tone}`}>
         <div className="rv-now-top"><span className="rv-now-sec"><i />{section.title}</span></div>
@@ -168,7 +182,7 @@ function ReviewPanel() {
           <span className="review-eyebrow">RATEM prototype</span>
           <span className="rv-pill" title="Frontend only, using sample data. These controls sit outside the app.">Sample data</span>
         </div>
-        <h1>Club Hub &amp;<br />My Journal</h1>
+        <h1>Home, Club Hub<br />&amp; My Journal</h1>
         <NowViewing pathname={pathname} />
       </div>
       <div className="review-body" ref={body}>
@@ -388,19 +402,19 @@ function NavIcon({ name }: { name: keyof typeof NAV_ICON }) {
 }
 
 function BottomNav() {
-  const { showToast } = usePrototype();
   const pathname = usePathname();
-  // Post-match insights are full screen: no bottom nav over the story.
-  if (pathname.startsWith("/my-journal/match") || pathname.startsWith("/club-hub/match")) return null;
-  const at = pathname.startsWith("/my-journal") ? 2 : 1;
+  // Post-match insights are full screen: no bottom nav over the story. Nor over rating a match, the match page or
+  // the fans' takes (30 Nov, Phase 1): each has its own back.
+  if (/^\/(my-journal\/match|club-hub\/match|rate|match|fans)(\/|$)/.test(pathname)) return null;
+  const at = pathname.startsWith("/my-journal") ? 2 : pathname.startsWith("/home") ? 0 : 1;
   return (
     <div className="nav-dock">
       <nav className="bottom-nav" aria-label="Main" style={{ "--at": at } as CSSProperties}>
         <i className="nav-pill" aria-hidden />
-        <button type="button" onClick={() => showToast("Home isn't part of this prototype.")}>
+        <Link href="/home" scroll={false} className={at === 0 ? "on" : undefined} aria-current={at === 0 ? "page" : undefined}>
           <NavIcon name="home" />
           <span>Home</span>
-        </button>
+        </Link>
         <Link href="/club-hub" scroll={false} className={at === 1 ? "on" : undefined} aria-current={at === 1 ? "page" : undefined}>
           <NavIcon name="hub" />
           <span>Club Hub</span>

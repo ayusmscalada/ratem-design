@@ -8,6 +8,92 @@ Node IDs change when a frame is recaptured and replaced, so find frames by name 
 | New Phase 2 | `20:13555` | Current redesign work: 11 numbered sections (00–10). The source of truth. |
 | Phase 2 | `0:1` | TechAhead's original Phase 2 designs (176 top-level items). Reference only. Grey rectangles hide retired frames. |
 | Phase 1 | `4:39482` | The shipped Phase 1 app screens (onboarding, home, Club Hub, journal, profile, settings). |
+| New Phase 1 | `1591:7384` | 30 Nov 2026: Phase 1 rebuilt in the one app style (74 screens in 10 sections, 00–09). Club Hub and My Journal stay on New Phase 2. |
+
+## New Phase 1 (`1591:7384`)
+
+Every frame is `P1 / Area / Screen / Mobile / v1.0`, 390 wide, with a label above it. Built directly with use_figma (the HTML capture tool wasn't available), so the screens use real instances of the RATEM components.
+
+| Section | ID | Contents |
+|---|---|---|
+| 00 · Start here | `1645:17910` | Board `1668:20624`: mandate, sources, rules applied, colour key, index |
+| 01 · Workflow & user flows | `1645:17911` | Board `1668:20691`: flows A–G |
+| 02 · Components | `1645:17912` | See the component table below |
+| 03 · Onboarding & account | `1645:17913` | 17 screens |
+| 04 · Home & rating | `1645:17914` | 11 screens |
+| 05 · Match & fans | `1645:17915` | 14 screens |
+| 06 · Search & social | `1645:17916` | 9 screens |
+| 07 · Profile & settings | `1645:17917` | 19 screens |
+| 08 · Notifications & system | `1645:17918` | 4 screens |
+| 09 · QA, handoff & open questions | `1645:17919` | Board `1668:20913` |
+
+New components (section 02):
+- Icon `1645:18161`: 53 variants, Name=…, including the brand-google / apple / facebook / x marks.
+- Button · Large `1646:13581`: Primary, Primary disabled, Secondary, Danger, Ghost.
+- Text field `1646:13633`, Checkbox row `1646:13644`, Toggle `1646:13649`, Choice row `1646:13659`.
+- Icon button `1648:17929` (M 40, S 32) and Page bar `1648:17943`.
+- Settings row `1648:17969` (Default, Danger) and Code cell `1648:17980`.
+- Search field `1648:18001`, Avatar `1648:18011` (S, M, L), Chip `1648:18018` and Social sign-in `1648:18038`.
+- Fan take `1649:18131`, with Tag = None, Most similar, Biggest disagreement or Following.
+- Badge medal `1649:18172`: Rookie, Regular, Committed, Supporter, Die Hard.
+- Sheet header `1649:18185`, Section title `1649:18194` and Stat tile `1649:18200`.
+- Bottom bar `1566:17452` gained `Open tab=Home` (`1649:18201`).
+- RATEM mark `1688:20664` (30 Nov) is the original Phase 1 logo mark, copied vector for vector from the Phase 1 library "Logo" (remote, key `0241fb19…`): #E8E8E8 R + star with the navy #122172 swoosh.
+- RATEM logo `1688:20686` has two variants: Lockup `1688:20665` and Lockup + tagline `1688:20675`. The wordmark is "ATEM" in Inter Black Italic.
+- Where the logo is used:
+  - Splash (Lockup + tagline, ×1.25, blue glow).
+  - About & legal (Lockup ×0.85).
+  - Share preview watermark (18 tall).
+  - Create account, Log in and Log in · wrong password headers (28 tall, top right).
+
+Screens:
+- 03: Launch / Splash `1651:18028`; Onboarding 1–5 `1651:18060`, `1651:18147`, `1651:18201`, `1651:18255`, `1651:18325`; Create account `1654:13786`; Log in `1654:13918`; Log in · wrong password `1654:14033`; Verify email `1654:14152`; About you `1654:14220`; Profile photo (sheet) `1654:14324`; Pick your club `1655:14041`; Confirm club (sheet) `1655:14155`; Forgot password `1655:14257`; Reset code `1655:14317`; New password `1655:14375`.
+- 04: Home · rating open `1656:14194`; First match · coach mark `1656:14621`; Following `1656:14869`; After rating `1658:14700`; Filter matches (sheet) `1660:14881`; Top-rated tie (sheet) `1660:15100`; Rate the match `1660:15372`; First-time guide `1660:16064`; How rating works (sheet) `1661:15691`; Check & submit (sheet) `1661:15921`; Ratings saved (sheet) `1661:16211`.
+- 05: Match · You vs Fans `1662:16618`; Line-up unavailable `1662:17308`; What fans think, in four states: rated `1662:17387`, before you rate `1662:17749`, you didn’t rate `1662:17806`, first to rate `1662:17944`. Sheets: You vs a fan `1663:17231`, Fan take actions `1663:17351`, Report a take `1663:17493`, Your take actions `1663:17592`, Edit `1663:17862`, Delete `1663:18085`, Share `1663:18308`, Reactions `1663:18562`.
+- 06: Search · recent `1664:19360`, results `1664:19467`, no results `1664:19555`; Fan profile · same club `1664:19593`; Fan profile · other club, private `1664:19801`; Club profile · another club `1664:19944`; Followers & following `1664:20160`; Profile actions (sheet) `1664:20261`; Report a fan (sheet) `1664:20441`.
+- 07: My profile `1665:19895`; Profile details `1665:20119`; Edit profile `1665:20183`; Badges `1665:20294`; Notifications `1665:20407`; Privacy & visibility `1665:20470`; About & legal `1665:20540`; Legal document `1665:20604`; Log out (sheet) `1665:20649`; Account & security `1666:20275`; Devices `1666:20373`; Change password `1666:20433`; Blocked fans `1666:20532`; Export your data `1666:20560`; Export requested `1666:20629`; Delete account · reason `1666:20662`; Delete account · confirm `1666:20732`; Help & support `1666:20823`; Contact us `1666:20887`.
+- 08: Notifications `1667:20541`; Notifications · empty `1667:20634`; Offline `1667:20658`; Home loading (skeleton) `1667:20703`.
+
+Headers:
+- Home uses a clone of the Club Hub header with the fan's avatar and `floodlight.jpg`.
+- Club profile (another club) is the Club Hub header with the Rapid Wien crest.
+
+Photos (30 Nov pm), one per page purpose, logged in `public/photos/CREDITS.md`:
+- Each sits in a `photo / …` layer under an `overlay (…)` gradient. The beam art stays on top at 30–35%.
+- Splash: `splash-sunlit-stadium.jpg` (bright, CROP to the left 69% to drop a sponsor sign). Light fade and a soft royal-blue halo behind the logo; the night beams and glows are hidden.
+- Onboarding 1–5, full screen 390 × 844, each CROPped to its subject: `onboarding-goal-night`, `onboarding-net-dusk`, `onboarding-lone-fan`, `onboarding-worn-ball`, `onboarding-pitch-above`.
+  - The fade is 62% at the top (keeps Skip and the step counter readable), 30–45% through the art, and 84–97% from the copy down.
+- Create account: `account-net-bokeh`, full screen.
+- Log in, plus the wrong-password state: `account-lights-sky`, full screen. The fade goes solid (84%+) from the form down.
+- My profile and the log-out backdrop: `profile-blue-seats`. The beam art is hidden.
+- Fan profiles and their two sheet backdrops: `fan-profile-seats`.
+- Match header on both match screens and the 5 sheet backdrops: `match-stadium-night`.
+
+Client feedback (30 Nov pm):
+- Main screens first. Home and rating get more warmth, like the Club Hub redesign.
+- A new fan's first match runs 48 hours from sign-up.
+- Rating gets a List / Pitch view.
+- Report: `docs/updates/Nov 30-5.pdf`.
+
+Home (4 frames):
+- amber "Matchday light" in the header;
+- the flame streak chip;
+- "Matchday strip (warmth)";
+- "Fans rating now (live)" under the Rate card;
+- "Your season so far (warm)", which replaces the season teaser.
+
+Rating:
+- Every rate frame (screen, guide, sheet backdrops) has a "Matchday card (warmth)" instead of the plain match strip, and a "View row · List / Pitch" toggle.
+- New: "Rate the match · pitch view" `1704:20742` and "Rate on the pitch · player sheet" `1704:21766`.
+- Rules sheet rule 4 adds the sign-up rule.
+
+Start here has a "Client priorities · 30 Nov" note. The first-match question in QA is resolved.
+
+Prototype (30 Nov, main screens; the secondary screens are Figma only for now):
+- `/home`. Review links: `?first=1`, `?tab=following`, `?rated=1`, `?loading=1`.
+- `/rate`. Review links: `?view=pitch`, `?guide=1`, `?rate=fresh|full`, `?sheet=rules|review|saved`.
+- `/match` (`?tab=lineup|takes`, `?lineup=none`) and `/fans` (`?state=gate|closed|first`).
+- Code is in `components/p1/` and `app/phase1.css`. The bottom bar's Home tab is now a real link.
 
 ## New Phase 2 (`20:13555`)
 
@@ -23,7 +109,7 @@ Node IDs change when a frame is recaptured and replaced, so find frames by name 
 | 07 · QA, handoff & open questions | `22:13614` | Board `33:14181` (open questions `33:14259`) |
 | 08 · My Journal (mobile 390) | `151:14334` | My Journal screens, see below |
 | 09 · My Journal · Premium (later) | `358:14334` | Premium previews and backlog |
-| 10 · Post-match insights (mobile 390) | `398:14334` | Everything after a match in one flow with lines: ways in, your match story, the fans' view, the fans' story (23 Nov; was Fan Match Insights) |
+| 10 · Post-match insights (mobile 390) | `398:14334` | Everything after a match in one flow with lines: ways in, your match story, the fans' view, the fans' story (23 Nov; was Fan Match Insights). Rows read left to right, like a page, since 30 Nov |
 
 ### 05 · Screens (Club Hub)
 
@@ -158,6 +244,30 @@ Premium cards · designed (later), 14 Nov: MOTM in Wins and Losses `550:14522`, 
 Player relationships on Michel's "Player Relationship Logic" (14 Nov, y 3990, sample full season of 30 matches): Unsung Hero `563:14686`, Mr Consistent `563:14784`, Highs & Lows `563:14969`, Scapegoat `563:15153`, Moments Player `563:15262` (replaces Rarely Dominant). Row "Player relationships · Michel's logic" (y 1970): "More types unlock as you rate" on the real 13 matches `564:14660`, rules board `564:14661`. The earlier versions (`552:*`, `358:14341`) were removed.
 
 ### 10 · Post-match insights (23 Nov, was Fan Match Insights)
+
+**30 Nov · rows, read left to right like a page.** The section is 11630 × 11886 (it was 10000 × 18400). Five rows each start at x 120 and break only where a group ends. The frames in a row are 600 apart, the row's group headings sit at its top, and the frame tops are 700 below that (420 in rows without note boxes).
+
+| Row | Heading y | Frame top y | Groups, left to right |
+| --- | --- | --- | --- |
+| 1 | 700 | 1400 | Ways in (`173`, `896:13697`, `896:13710`, `896:13801`, `896:13977`, `422`), then Your Patterns: 01, after a win, 02, 03, steady day, Last vs, On a run, two runs 1–3, 04, 05 |
+| 2 | 2774 | 3474 | Vs Fans: chapter, 06, MOTM tie, 07, same weakest link, 08, the four 08 extras incl. two Premium. Then End (`418`, `421`, `420`) and the fans' view (rated, 4 frames) |
+| 3 | 4848 | 5268 | The fans' story: ways in `896:13892` / `406`, then 01–06b. Then Vs Fans · Final |
+| 4 | 6642 | 7062 | Records & milestones: launch, then after launch (Rare cards, rules board, note) |
+| 5 | 8537 | 8957 | Handoff & checks: card map, D-10, D-09 |
+
+How the rows read:
+- A variant sits right after the card it replaces, on a dotted line ("instead of …").
+- An extra sits right after the card it follows, on a dashed line ("after 01", "after 08 · final only").
+- "Flow · lines" `977:15619` has 37 lines between neighbouring cards. The only row break in the story is 05 → Vs Fans chapter: the line leaves 05 to the right, drops into the gap under row 1, runs back to the left edge and enters row 2. Its label `977:15564` sits on the return line.
+- Row 2 got its own heading, "If you rated: your match story, continued" `1670:17910`.
+- Vs Fans · Final moved up next to the fans' story (both are what you see after the window closes), so the rows stay about the same length.
+- Each way-in card has its blue "opens on" caption under it.
+- Titles, notes, links, D-09 tags and the Season / Rare pointers move with their frames.
+- The note boxes sit 550 above their group's frames.
+
+Removed: the FIXED / FLUID row labels. The header text `978:15591` explains the rows and the line styles, and the legend entry reads "Instead of the card before it".
+
+The coordinates in the paragraphs below are from before 30 Nov; the node IDs still hold. Reports: `Nov 30-3.pdf` (one line, superseded) and `Nov 30-4.pdf` (rows).
 
 One flow for everything after a match, read left to right, with lines between the cards: solid = always, dotted = instead of, dashed = only when it happens (green Your Patterns, gold Vs Fans · final only, purple Premium, orange Rare), blue = way in. Coloured bands group Your Patterns, Vs Fans, End, the fans' view and the fans' story. The link under each phone opens the same card in the prototype; story links take `?m=<key>` since 23 Nov (`?m=high`, `?m=weakest`, `?m=end`…), checked on all 44 links. Header `978:15590`, legend `978:15606`, groups "Flow · lines" `977:15619`, "Flow · line labels" `977:15620`, "Flow · group bands" `977:15621`, "Prototype links". Section 10000 × 10800.
 
@@ -300,7 +410,9 @@ A new state, no chase yet, is `1548:17614` at (1040, 2908). The big-gap label `1
 - Current, A (sheen at 35% with a 10 layer blur) and B (no sheen).
 - At 332 with "Salah leads by 1", and at 302 with "Alexander-Arnold leads by 12".
 
-The banners themselves are not changed until the client picks. They are `29:13816`, `1519:16621`, `1519:16786`, `1519:16956`, `1519:17152`, `1519:17317` and `1294:16312`.
+The banners are `29:13816`, `1519:16621`, `1519:16786`, `1519:16956`, `1519:17152`, `1519:17317` and `1294:16312`.
+
+**Decided 30 Nov: the client chose A.** Every banner's "Gold sheen" layer is now "Gold sheen · soft (D-37 A)": gold 7% → 1.4% with a layer blur of 10. The board is renamed "… (decided: A, 30 Nov)", with A labelled "(chosen)". In the prototype the soft sheen is the base `.race-banner::before`, and the `?glare` review switch is removed. Report: `Nov 30-2.pdf`.
 
 ### 29 Nov · One app style (Club Hub UI across the app) + new bottom bar
 
@@ -350,6 +462,62 @@ Known differences, left on purpose:
 - The just-rated swipe sets show the Live example cards.
 - The mockup frames (363, 465) show every swipe card.
 - Club Hub Default's match history is an older data state: Gladbach rated instead of Inter.
+
+### 30 Nov · Boards 00–07 brought up to date
+
+Every supporting board was checked against all decisions since 3 Nov. Each section was resized to fit its board.
+
+**04 · Components**
+- Match card set `27:13802`:
+  - The "Match insights row" is removed from Full time and Full time · not rated (20 Nov rule).
+  - The opponent's crest has a story ring: "Story ring · watched" `1603:17767` (Full time), "· fans' story" `1603:17768` (not rated), "· new" `1603:17769` (Rated · live).
+  - The same change shows in Club Hub Default's card `27:14011` and the 06 long-names card. Club Hub Default lost 72px, so its bottom bar `1566:17453` was moved back to the frame bottom and pinned there (vertical MAX).
+- The old Tab set (`23:13666`, no instances) is replaced by the **Section tabs** component `1603:17786`, built from Club Hub Default's pill. Its row is renamed "Player filter · Section tabs".
+- Status badge, Delta, Player filter and State panel each share one TEXT property across their variants, so a set can only show one default label. They keep the property. Each now has an **"In use (property values)"** strip with the real labels: `1607:17890`, `1607:17901`, `1607:17909`, `1607:17917`.
+- Copy changes:
+  - The toast reads "Rating saved. Tap the glowing crest for your match story."
+  - The error panel reads "Couldn't load matches".
+  - The badge vocabulary no longer lists Upcoming.
+
+**06 · States**
+- Rated: the just-rated card from 10 (ring + hint), then the toast. "You're up to date" is gone.
+- Player filter selected: the D-35 deep dive.
+- Tie: the race banner + the race card tie state.
+- Signed out: today's Rate card (Bundesliga skin) with "Sign in to rate" and the hint.
+- Season ended: the final race card.
+- Fixtures error: "Couldn't load matches".
+- New cells: Who's Up · nobody moving `1605:18242`, race · no chase yet `1605:18263`, and a pointer to the Journal and post-match states `1605:18313`.
+
+**03 · Foundations**
+- Hex labels fixed: page `#030B2C`, positive `#FFD84D`, and the "green" accent is sky `#4FC3FF`.
+- New: on-fan swatch `1607:17929`, the colour rule `1607:17933`, and a "Club name" type row `1607:17934` (Barlow Condensed Bold Italic, metallic).
+- New: "App style (29 Nov)" heading `1607:17937` and text `1607:17938`.
+- Imagery: floodlight.jpg (no longer used) is replaced by journal-home.jpg.
+
+**00 · Start here**
+- The scope covers My Journal and post-match.
+- "Later decisions (4–29 Nov)" added, and the prototype routes updated.
+- Iteration cards v7–v12 added (`1608:17912` …).
+- Section table rows added for 08–10.
+
+**01 · Workflow**
+- Flows A–E match the current app. Flow A gets a fifth step, the crest opening the story.
+- New flows: F · Open My Journal `1608:17988` and G · Watch the match story `1608:18007`.
+- The handoff gate and the last loop step are updated.
+
+**02 · Audit & IA**
+- Card rows updated: D-35, D-36, fans-only Ratings by Position, Range question, Manager head to head; Above Manager Baseline is moved to My Journal.
+- Club Hub structure and Insights tabs match the prototype.
+- New "My Journal tabs" row plus a note.
+
+**07 · QA**
+- P2-PAT-01 is Pass and P2-BASE-01 is In review.
+- A11Y and HO notes point at the D-09/D-10/D-11 boards in 10.
+- New open questions:
+  - the D-35, D-36 and D-37 rules;
+  - Undo vs Phase 1 "final once submitted";
+  - crests (answered).
+- Limitations and the code map updated (Journal, stories, Shell, CollapsingHeader, journal/fanMatch data).
 
 ## Phase 2 (`0:1`), TechAhead originals
 

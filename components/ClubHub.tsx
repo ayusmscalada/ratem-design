@@ -210,7 +210,8 @@ function OverviewLead({ task }: { task?: Fixture }) {
  */
 const REVIEW_COMP: Record<string, string> = { ucl: "Champions League", cup: "ÖFB Cup" };
 
-function RateCard({ task }: { task: Fixture }) {
+/** Also the Rate card on the Phase 1 Home (30 Nov), where `onRate` opens the rating screen instead. */
+export function RateCard({ task, onRate }: { task: Fixture; onRate?: () => void }) {
   const { rateFixture, edges, showToast } = usePrototype();
   const signedOut = edges.account === "out";
   const competition = REVIEW_COMP[edges.comp] ?? task.competition;
@@ -237,7 +238,7 @@ function RateCard({ task }: { task: Fixture }) {
             <p className="task-hint">Club Hub stays open to everyone. Sign in to add your rating and see this match&apos;s fan verdict straight away.</p>
           </>
         ) : (
-          <button className="btn primary block rate-cta" onClick={() => rateFixture(task.id)}><Img src="star-outline.svg" size={16} />Rate this match</button>
+          <button className="btn primary block rate-cta" onClick={() => (onRate ? onRate() : rateFixture(task.id))}><Img src="star-outline.svg" size={16} />Rate this match</button>
         )}
       </div>
     </section>
