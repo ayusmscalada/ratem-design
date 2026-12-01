@@ -195,8 +195,63 @@
 .p1-season p { font-size: 12px; line-height: 17px; color: var(--text-secondary); }
 .p1-season-row { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
 .p1-season-row > a { grid-column: 1 / -1; }
-/* A two-line label (MOTM w/ fans) can't push its number down: equal tiles, numbers on one line at the bottom. */
+/* A two-line label can't push its number down: equal tiles, numbers on one line at the bottom. */
 .p1-season-row > .p1-stat { align-content: space-between; }
+.p1-season-row > button { grid-column: 1 / -1; }
+
+/* D-42: Home's three jobs, each a section (Rate next, Your record, RATEM noticed). */
+.p1-job { display: grid; gap: 12px; }
+/* D-41: the headline is the MOTM line, so the kit spans the label and the headline only. */
+.p1-season .p1-season-kit { grid-row: span 2; }
+.p1-season h3 { font-size: 22px; line-height: 1.08; }
+.p1-hi > span { display: grid; gap: 3px; }
+.p1-hi .p1-hi-name { font-size: 13px; line-height: 15px; font-weight: 700; color: #fff; overflow-wrap: anywhere; }
+.p1-hi.wait .p1-hi-name { color: var(--text-secondary); }
+.p1-hi.wait em { font-size: 10.5px; line-height: 13px; }
+/* D-43: the starter card says what the record will show, never zeros. */
+.p1-starter-art { grid-row: span 2; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; color: var(--gold); background: radial-gradient(closest-side, rgba(255,211,77,.28), rgba(255,211,77,.06)); box-shadow: inset 0 0 0 1px rgba(255,211,77,.4); }
+.p1-ghost { display: grid; gap: 4px; align-content: start; padding: 10px 12px; border-radius: 12px; border: 1px dashed rgba(255,255,255,.22); }
+.p1-ghost small { font-size: 10px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--text-meta); }
+.p1-ghost span { font-size: 11.5px; line-height: 14px; color: var(--text-secondary); }
+/* Your latest ratings: your own record, one row per match. */
+.p1-recent { display: grid; gap: 8px; }
+.p1-rows { display: grid; border-radius: 16px; background: var(--surface); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); overflow: hidden; }
+.p1-rows > li + li { border-top: 1px solid rgba(255,255,255,.07); }
+.p1-row-link { display: grid; grid-template-columns: 1fr auto auto auto; gap: 12px; align-items: center; padding: 12px 14px; color: #fff; }
+.p1-row-link.static { grid-template-columns: 1fr auto; }
+.p1-row-link > span:first-child { display: grid; gap: 2px; min-width: 0; }
+.p1-row-link > span:first-child b { font-size: 14px; }
+.p1-row-link small { font-size: 11.5px; color: var(--text-meta); }
+.p1-row-link .num.you { font-family: var(--display); font-size: 22px; font-weight: 800; color: var(--you-text); }
+.p1-row-motm { display: grid; justify-items: end; font-size: 12px; font-weight: 600; }
+.p1-row-motm small { font-size: 9.5px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; }
+.p1-row-note { font-size: 11.5px; color: var(--gold); text-align: right; max-width: 120px; }
+.p1-more { justify-self: start; display: inline-flex; align-items: center; gap: 4px; }
+/* RATEM noticed: small discoveries from your own ratings, each opening its Journal insight. */
+.p1-teasers { display: grid; gap: 10px; }
+.p1-teaser { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 14px 14px 14px 18px; border-radius: 16px; background: var(--surface); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); color: #fff; overflow: hidden; }
+.p1-teaser::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0; background: var(--tone); }
+.p1-teaser.sky { --tone: #4fc3ff; } .p1-teaser.gold { --tone: var(--gold); } .p1-teaser.violet { --tone: #9b8cff; }
+.p1-teaser > span { display: grid; gap: 3px; }
+.p1-teaser small { font-size: 10px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--tone); }
+.p1-teaser b { font-size: 15px; line-height: 19px; }
+.p1-teaser > span > span { font-size: 12px; color: var(--text-meta); }
+.p1-teaser .num { font-family: var(--display); font-size: 15px; font-weight: 800; }
+.p1-teaser .num.you { color: var(--you-text); } .p1-teaser .num.fan { color: var(--fan-text); }
+.p1-noticed-wait { display: grid; gap: 6px; padding: 16px; border-radius: 16px; border: 1px dashed rgba(255,255,255,.2); }
+.p1-noticed-wait b { font-size: 15px; line-height: 19px; }
+.p1-noticed-wait > span:last-child { font-size: 12px; line-height: 16px; color: var(--text-meta); }
+.p1-pips { display: flex; gap: 6px; }
+.p1-pips i { width: 22px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.14); }
+.p1-pips i.on { background: var(--you-text); }
+/* Rate next when nothing is open, and the last hours of a window. */
+.p1-statecard { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; padding: 14px; border-radius: 16px; background: var(--surface); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+.p1-statecard > span:nth-child(2) { display: grid; gap: 2px; }
+.p1-statecard b { font-size: 15px; }
+.p1-statecard small { font-size: 12px; line-height: 16px; color: var(--text-meta); }
+.p1-statecard > a, .p1-statecard > button { grid-column: 1 / -1; }
+.p1-closing { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: linear-gradient(90deg, rgba(255,194,61,.2), rgba(255,194,61,.05)); box-shadow: inset 0 0 0 1px rgba(255,194,61,.35); font-size: 12px; line-height: 16px; color: #ffe7a3; }
+.p1-closing b { color: #fff; }
 .p1-just { display: grid; gap: 12px; padding: 16px; border-radius: 20px; background: linear-gradient(160deg, #13308f, #0a1a5c 70%); box-shadow: inset 0 0 0 1px rgba(3,200,108,.3), 0 0 26px rgba(3,200,108,.12); }
 .p1-just-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .p1-just-head small { font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--you-text); }

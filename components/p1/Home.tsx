@@ -6,30 +6,74 @@
  * live count of fans rating the open match, and a "your season" card with your MOTM in a gold light.
  * Rules kept: live and played matches only (no Upcoming), and a match's fan numbers wait until you've rated it.
  * New fans' first match (client, 30 Nov): the 48 hours start when they sign up.
+ *
+ * D-42 (1 Dec): Home is about you and your ratings, not a football feed. It answers three questions, one section each:
+ * Rate next (what you can rate now), Your record (your season so far), RATEM noticed (what your ratings say about you).
+ * The all-fixtures list with its filters left Home: your rated matches live in My Journal, every match in Club Hub.
+ * D-43: every state has a review link, ?state=new | new-none | first | early | closing | waiting | caught-up (default:
+ * an established fan). ?first=1 still opens the new-fan state.
  */
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { CLUB, SEASON } from "@/lib/data";
+import { useState, type ReactNode } from "react";
+import { CLUB, SEASON, type Fixture } from "@/lib/data";
+import { BASELINE, MIN_MATCHES, MY_PLAYERS, OPEN_MATCH, type JournalMatch } from "@/lib/journal";
 import { FOLLOWING_TAKES, ME, badgeFor } from "@/lib/p1";
 import { RateCard } from "../ClubHub";
 import { useJournalMatches } from "../Journal";
-import { MatchCard } from "../MatchCard";
 import { usePrototype } from "../Provider";
 import { useReviewParam, useReviewValue } from "../SwipeSet";
 import { Kit, Photo, TeamLogo } from "../ui";
-import { Avatar, Btn, Chips, FanTake, Icon, Medal, SectionTitle, StatTile } from "./kit";
+import { Avatar, Btn, FanTake, Icon, Medal, SectionTitle, StatTile, type IconName } from "./kit";
 import { useOpenRated } from "./store";
 
 type Tab = "mine" | "following";
-type Show = "all" | "rated" | "not";
 
-function HomeHeader({ first, justRated }: { first: boolean; justRated: boolean }) {
+const STATES = ["established", "new", "new-none", "first", "early", "closing", "waiting", "caught-up"] as const;
+type HomeState = (typeof STATES)[number];
+
+/** The Home state from the review link. ?first=1 is the older link for a brand-new fan. */
+function useHomeState(): HomeState {
+  const v = useReviewValue("state");
+  const first = useReviewParam("first", "1");
+  if (first) return "new";
+  return (STATES as readonly string[]).includes(v ?? "") ? (v as HomeState) : "established";
+}
+
+/**
+ * D-41: Highest rated uses My Journal's player rule: a player counts once you've rated him PLAYER_MIN times, so one
+ * big match can't top the list. Highest season average of your own ratings, one decimal. The Journal has no tie rule
+ * yet; proposed here (to confirm): more ratings first, then alphabetical.
+ */
+export const PLAYER_MIN = 5;
+type Best = { short: string; no: number; you: number; apps: number };
+function highestRated(players: Best[]): Best | null {
+  return [...players].filter((p) => p.apps >= PLAYER_MIN).sort((a, b) => b.you - a.you || b.apps - a.apps || a.short.localeCompare(b.short))[0] ?? null;
+}
+
+/** "You've picked Salah as MOTM 7 times", with once / twice, and "each" when two players share the lead. */
+export function motmLine(names: string[], n: number) {
+  const times = n === 1 ? "once" : n === 2 ? "twice" : `${n} times`;
+  return `You've picked ${names.join(" and ")} as MOTM ${times}${names.length > 1 ? " each" : ""}`;
+}
+
+/**
+ * Your record per state (sample numbers).
+ * - rated / of: matches you rated, out of the matches that opened for rating since you joined.
+ * - avg: the average of every player rating you've given this season (manager not included), one decimal.
+ * - motm: your most-picked MOTM and how often. closest: who's nearest to the Highest rated rule while nobody meets it.
+ */
+const RECORD: Record<"established" | "first" | "early", { rated: number; of: number; streak: number; avg: number; motm: { name: string; no: number; n: number }; players: Best[]; closest?: { name: string; n: number } }> = {
+  established: { rated: ME.rated, of: 17, streak: ME.streak, avg: 6.8, motm: { name: "Salah", no: 11, n: 7 }, players: MY_PLAYERS },
+  first: { rated: 1, of: 1, streak: 1, avg: OPEN_MATCH.you, motm: { name: "Salah", no: 11, n: 1 }, players: [], closest: { name: "Salah", n: 1 } },
+  early: { rated: 3, of: 4, streak: 3, avg: 6.7, motm: { name: "Salah", no: 11, n: 2 }, players: [], closest: { name: "Salah", n: 3 } },
+};
+
+function HomeHeader({ fresh, rated, streak }: { fresh: boolean; rated: number; streak: number }) {
   const { showToast } = usePrototype();
-  // Rating the open match ticks the streak and the rated count up (as in Figma: 6 match streak, 14 rated).
-  const ratedCount = first ? 0 : ME.rated + (justRated ? 1 : 0);
-  const streak = ME.streak + (justRated ? 1 : 0);
+  const first = fresh;
+  const ratedCount = rated;
   const badge = badgeFor(ratedCount);
   const later = () => showToast("Search and notifications are on the New Phase 1 Figma page for now.");
   return (
@@ -66,7 +110,7 @@ function Tabs({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
   return (
     <nav className="p1-tabs" aria-label="Home">
       <div className="seg-pill" role="tablist">
-        <button type="button" role="tab" aria-selected={tab === "mine"} className={tab === "mine" ? "on" : undefined} onClick={() => setTab("mine")}><Icon name="star" size={16} />Your matches</button>
+        <button type="button" role="tab" aria-selected={tab === "mine"} className={tab === "mine" ? "on" : undefined} onClick={() => setTab("mine")}><Icon name="star" size={16} />You</button>
         <button type="button" role="tab" aria-selected={tab === "following"} className={tab === "following" ? "on" : undefined} onClick={() => setTab("following")}><Icon name="users" size={16} />Following</button>
       </div>
     </nav>
@@ -84,15 +128,15 @@ function FansNow({ fans }: { fans: number }) {
 }
 
 /** After rating: your numbers (green) next to the fans' live ones (yellow), and the two ways on. */
-function JustRated() {
+function JustRated({ first }: { first?: boolean }) {
   return (
     <section className="p1-just" aria-labelledby="just-title">
       <div className="p1-just-head">
-        <small id="just-title">Just rated · Rapid Wien 0–2 Sturm Graz</small>
+        <small id="just-title">{first ? "Your first rating" : "Just rated"} · Rapid Wien 0–2 Sturm Graz</small>
         <span className="badge live"><i className="p1-live" aria-hidden />Live</span>
       </div>
       <div className="p1-just-nums">
-        <StatTile label="Your average" value="6.9" you />
+        <StatTile label="Your average" value={OPEN_MATCH.you.toFixed(1)} you />
         <div className="p1-stat"><small>Fans so far</small><span><b className="num" style={{ color: "var(--fan-text)" }}>7.4</b></span></div>
         <div className="p1-stat"><small>MOTM</small><span><b className="num you" style={{ fontSize: 20 }}>Salah</b></span></div>
       </div>
@@ -106,29 +150,138 @@ function JustRated() {
 }
 
 /**
- * Your season in one warm card: your MOTM in a gold light, then three numbers, then the way into My Journal.
- * Client, 1 Dec: a quick season recap with three distinct stats, and no streak (the header already shows it).
- * - Rated: matches you rated out of the season's matches so far (participation).
- * - Avg rating: your team rating across the fixtures you rated (yours, so green).
- * - MOTM w/ fans: how often your MOTM matched the fans', counting only matches whose fan result is final. So just after
- *   you rate the open match, Rated ticks up but this stays 9 of 13 until that window closes.
+ * Your season in one warm card (D-41, client 1 Dec): your most-picked MOTM as the headline, then three different
+ * takeaways, then the way into My Journal.
+ * - Rated: matches you rated out of the matches that opened for rating since you joined.
+ * - Avg rating: the average of every player rating you've given this season (yours, so green).
+ * - Highest rated: your top player by season average, only among players you've rated PLAYER_MIN+ times. Before
+ *   anyone qualifies it says who's closest, never a winner from one or two matches.
+ * MOTM agreement with the fans moved off this card; it lives in My Journal's MOTM Profile.
  */
-function SeasonCard({ justRated }: { justRated: boolean }) {
-  const rated = ME.rated + (justRated ? 1 : 0);
-  const salah = 7 + (justRated ? 1 : 0); // your MOTM in the open match is Salah
+function SeasonCard({ rec, justRated }: { rec: (typeof RECORD)[keyof typeof RECORD]; justRated: boolean }) {
+  const rated = rec.rated + (justRated ? 1 : 0);
+  const n = rec.motm.n + (justRated ? 1 : 0); // your MOTM in the open match is Salah
+  const best = highestRated(rec.players);
   return (
     <section className="p1-season" aria-labelledby="season-title">
-      <span className="p1-season-kit"><Kit no={11} size={72} label="Salah's kit" /></span>
+      <span className="p1-season-kit"><Kit no={rec.motm.no} size={72} label={`${rec.motm.name}'s kit`} /></span>
       <small>Your season so far</small>
-      <h3 id="season-title">Salah is your MOTM {salah} times</h3>
-      <p>{rated} matches rated</p>
+      <h3 id="season-title">{motmLine([rec.motm.name], n)}</h3>
       <div className="p1-season-row">
-        <StatTile label="Rated" value={rated} unit="of 17" />
-        <StatTile label="Avg rating" value="6.8" you />
-        <StatTile label="MOTM w/ fans" value={9} unit="of 13" />
+        <StatTile label="Rated" value={rated} unit={`of ${rec.of}`} />
+        <StatTile label="Avg rating" value={rec.avg.toFixed(1)} you />
+        {best ? (
+          <div className="p1-stat p1-hi">
+            <small>Highest rated</small>
+            <span><b className="p1-hi-name">{best.short}</b><b className="num you">{best.you.toFixed(1)}</b></span>
+          </div>
+        ) : (
+          <div className="p1-stat p1-hi wait">
+            <small>Highest rated</small>
+            <span><b className="p1-hi-name">{rec.closest ? rec.closest.name : "—"}</b><em>{rec.closest ? `${rec.closest.n} of ${PLAYER_MIN} ratings needed` : `Needs ${PLAYER_MIN} ratings of a player`}</em></span>
+          </div>
+        )}
         <Btn kind="secondary" small href="/my-journal">Open My Journal</Btn>
       </div>
     </section>
+  );
+}
+
+/** D-43: before your first rating there's nothing to sum up, so the card says what it will show instead of zeros. */
+function StarterCard({ canRate }: { canRate: boolean }) {
+  const router = useRouter();
+  return (
+    <section className="p1-season p1-starter" aria-labelledby="season-title">
+      <span className="p1-starter-art" aria-hidden><Icon name="sparkle" size={30} /></span>
+      <small>Your season so far</small>
+      <h3 id="season-title">Your football record starts here</h3>
+      <div className="p1-season-row">
+        <div className="p1-ghost"><small>Rated</small><span>Every match you rate</span></div>
+        <div className="p1-ghost"><small>Avg rating</small><span>From your first rating</span></div>
+        <div className="p1-ghost"><small>Highest rated</small><span>After {PLAYER_MIN} ratings of a player</span></div>
+        {canRate && <Btn small onClick={() => router.push("/rate?guide=1", { scroll: false })}>Rate your first match</Btn>}
+      </div>
+    </section>
+  );
+}
+
+/** Your latest ratings: your own record, newest first, each opening its match. The full list is in My Journal. */
+function RecentRatings({ matches, total }: { matches: JournalMatch[]; total: number }) {
+  return (
+    <div className="p1-recent">
+      <ul className="p1-rows" aria-label="Your latest ratings">
+        {matches.map((m) => (
+          <li key={m.id}>
+            <Link href={`/my-journal/match/${m.id}`} scroll={false} className="p1-row-link">
+              <span><b>{m.venue} {m.opp}</b><small>{m.date} · {m.score} {m.result}</small></span>
+              <span className="p1-row-motm"><small>Your MOTM</small>{m.myMotm}</span>
+              <b className="num you" aria-label={`Your average ${m.you.toFixed(1)}`}>{m.you.toFixed(1)}</b>
+              <Icon name="chevron-right" size={16} className="p1-chev" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {total > matches.length && <Link href="/my-journal" scroll={false} className="p1-link p1-more">All {total} ratings in My Journal<Icon name="chevron-right" size={14} /></Link>}
+    </div>
+  );
+}
+
+/**
+ * RATEM noticed (D-42): small, user-derived discoveries, each opening its My Journal insight. Only once the Journal's own
+ * minimum is met (MIN_MATCHES rated matches); before that, how far you are from it.
+ */
+const DISCOVERIES = [
+  { id: "identity", tag: "Rating Identity", tone: "sky", title: "You're a bit tougher than most fans", line: <>Your usual <b className="num you">{BASELINE.you.toFixed(1)}</b> · fans <b className="num fan">{BASELINE.fans.toFixed(1)}</b></>, href: "/my-journal/identity#baseline" },
+  { id: "boldest", tag: "MOTM Profile", tone: "gold", title: "Your boldest call: Mac Allister", line: <>Only <b className="num fan">8%</b> of fans agreed · @ Betis</>, href: "/my-journal/motm?card=boldest" },
+  { id: "differ", tag: "You vs Fans", tone: "violet", title: "You rate Núñez lower than the fans", line: <>You <b className="num you">6.2</b> · fans <b className="num fan">6.9</b> · 11 matches</>, href: "/my-journal/vs-fans?card=differ" },
+];
+
+function Noticed({ rated }: { rated: number }) {
+  if (rated < MIN_MATCHES) {
+    const left = MIN_MATCHES - rated;
+    return (
+      <div className="p1-noticed-wait">
+        <span className="p1-pips" aria-hidden>{Array.from({ length: MIN_MATCHES }, (_, i) => <i key={i} className={i < rated ? "on" : undefined} />)}</span>
+        <b>{rated === 0 ? `Rate ${MIN_MATCHES} matches and RATEM starts spotting your patterns` : `${left} more rated ${left === 1 ? "match" : "matches"} and RATEM starts spotting your patterns`}</b>
+        <span>How you rate, who you back and where you differ from the fans, all from your own ratings.</span>
+      </div>
+    );
+  }
+  return (
+    <ul className="p1-teasers">
+      {DISCOVERIES.map((d) => (
+        <li key={d.id}>
+          <Link href={d.href} scroll={false} className={`p1-teaser ${d.tone}`}>
+            <span><small>{d.tag}</small><b>{d.title}</b><span>{d.line}</span></span>
+            <Icon name="chevron-right" size={18} className="p1-chev" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Rate next when nothing is open: the matches on their way to a rating window, never a general fixture list. */
+function NextToRate({ fixtures }: { fixtures: Fixture[] }) {
+  return (
+    <ul className="p1-rows" aria-label="Opening for rating soon">
+      {fixtures.map((f) => (
+        <li key={f.id} className="p1-row-link static">
+          <span><b>{f.home} {f.homeScore ?? ""}{f.homeScore !== null ? "–" : " v "}{f.awayScore ?? ""} {f.away}</b><small>{f.status === "live" ? `Live ${f.minute ?? ""}`.trim() : "Result pending"} · {f.competition}</small></span>
+          <span className="p1-row-note">{f.status === "live" ? "Opens at full time" : "Opens once the score is confirmed"}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function StateCard({ icon, title, line, children }: { icon: IconName; title: string; line: string; children?: ReactNode }) {
+  return (
+    <div className="p1-statecard">
+      <span className="p1-tile" aria-hidden><Icon name={icon} /></span>
+      <span><b>{title}</b><small>{line}</small></span>
+      {children}
+    </div>
   );
 }
 
@@ -143,30 +296,6 @@ function FirstMatchCoach({ onLater, onRate }: { onLater: () => void; onRate: () 
         <Btn onClick={onRate}>Rate now</Btn>
       </div>
     </div>
-  );
-}
-
-function YourMatches({ first }: { first: boolean }) {
-  const { fixtures, showToast } = usePrototype();
-  const router = useRouter();
-  const journal = useJournalMatches();
-  const [show, setShow] = useState<Show>("all");
-  const open = fixtures.find((f) => f.status === "open");
-  const ratedIds = new Set(journal.map((m) => m.id));
-  // The unrated open match is the Rate card above, so it isn't listed twice.
-  const list = fixtures
-    .filter((f) => !(f.status === "open" && !f.youRated))
-    .filter((f) => (first ? f.status === "live" : true))
-    .filter((f) => show === "all" || (show === "rated" ? ratedIds.has(f.id) : !ratedIds.has(f.id) && f.status !== "live"));
-  return (
-    <section className="p1-stackgap" aria-labelledby="yours-title">
-      <SectionTitle title="Your matches" caption={`Live and played only · ${SEASON}`}
-        action={<button type="button" className="p1-link" onClick={() => showToast("The date filter is on the Figma page (Filter matches sheet).")}><Icon name="calendar" size={14} />Dates</button>} />
-      <h2 id="yours-title" className="sr-only">Your matches</h2>
-      <Chips label="Show" value={show} onChange={setShow} items={[{ id: "all", label: "All" }, { id: "rated", label: "Rated by you" }, { id: "not", label: "Not rated" }]} />
-      {list.map((f) => <MatchCard key={f.id} fixture={f} focused={false} openRatings={() => router.push(f.id === open?.id ? "/match" : "/club-hub", { scroll: false })} />)}
-      {list.length === 0 && <div className="state-panel"><strong>Nothing here yet</strong><span>Rate your first match and it shows up here.</span></div>}
-    </section>
   );
 }
 
@@ -215,40 +344,70 @@ function Skeleton() {
 export function Home() {
   const { fixtures } = usePrototype();
   const router = useRouter();
+  const journal = useJournalMatches();
   const tabLink = useReviewValue("tab");
-  const firstLink = useReviewParam("first", "1");
   const loading = useReviewParam("loading", "1");
+  const state = useHomeState();
   const [picked, setTab] = useState<Tab | null>(null);
   const [coachDone, setCoachDone] = useState(false);
   const tab: Tab = picked ?? (tabLink === "following" ? "following" : "mine");
+  const fresh = state === "new" || state === "new-none";
   const open = fixtures.find((f) => f.status === "open");
-  const rated = useOpenRated();
-  const toRate = open && !rated ? open : null;
-  const first = firstLink && !!toRate;
-  const coach = first && !coachDone && tab === "mine";
+  const ratedOpen = useOpenRated();
+  // "first" = you've just rated your first match; "established" with the open match rated = just rated as usual.
+  const justRated = state === "first" || (ratedOpen && !fresh && state !== "waiting" && state !== "caught-up");
+  const nothingOpen = state === "new-none" || state === "waiting" || state === "caught-up";
+  const toRate = !nothingOpen && open && !justRated ? (state === "closing" ? { ...open, remaining: "2h 10m" } : state === "new" ? { ...open, remaining: "47h 59m" } : open) : null;
+  const rec = RECORD[state === "first" ? "first" : state === "early" ? "early" : "established"];
+  const ratedCount = fresh ? 0 : rec.rated + (justRated && state !== "first" ? 1 : 0);
+  const streak = fresh ? 0 : rec.streak + (justRated && state !== "first" ? 1 : 0);
+  const recent = state === "first" ? [OPEN_MATCH] : state === "early" ? journal.slice(0, 3) : journal.slice(0, 3);
+  const coming = fixtures.filter((f) => f.status === "live" || f.status === "awaiting");
+  const noCoach = useReviewParam("coach", "off");
+  const coach = state === "new" && !!toRate && !coachDone && !noCoach && tab === "mine";
   if (loading) return <Skeleton />;
 
   return (
     <div className="p1 p1-home page-in">
       {/* The coach mark dims the whole screen; the tip and the Rate card sit above it. */}
       {coach && <div className="p1-coach-scrim" aria-hidden onClick={() => setCoachDone(true)} />}
-      <HomeHeader first={first} justRated={rated} />
-      {toRate && (
-        <p className="p1-matchday"><Icon name="sparkle" size={16} /><span><b>Matchday.</b> {toRate.home} {toRate.homeScore}–{toRate.awayScore} {toRate.away} is open for rating.</span></p>
-      )}
+      <HomeHeader fresh={fresh} rated={ratedCount} streak={streak} />
       <Tabs tab={tab} setTab={setTab} />
       {tab === "following" ? <Following /> : (
         <div className="p1-content">
-          {toRate && (
-            <div className={coach ? "p1-raise" : undefined}>
-              {coach && <FirstMatchCoach onLater={() => setCoachDone(true)} onRate={() => router.push("/rate?guide=1", { scroll: false })} />}
-              <RateCard task={first ? { ...toRate, remaining: "47h 59m" } : toRate} onRate={() => router.push(first ? "/rate?guide=1" : "/rate", { scroll: false })} />
-              {!coach && <FansNow fans={toRate.fans ?? 0} />}
-            </div>
-          )}
-          {rated && <JustRated />}
-          {!first && <SeasonCard justRated={rated} />}
-          <YourMatches first={first} />
+          {/* 1 · Rate next: the one thing you can do now. */}
+          <section className="p1-job" aria-label="Rate next">
+            <SectionTitle title="Rate next" caption={toRate ? "Open for 48 hours after full time" : justRated ? "Saved to your record" : "Nothing open right now"} />
+            {toRate && (
+              <div className={coach ? "p1-raise" : undefined}>
+                {coach && <FirstMatchCoach onLater={() => setCoachDone(true)} onRate={() => router.push("/rate?guide=1", { scroll: false })} />}
+                <RateCard task={toRate} onRate={() => router.push(state === "new" ? "/rate?guide=1" : "/rate", { scroll: false })} />
+                {state === "closing" && <p className="p1-closing"><Icon name="clock" size={16} /><span><b>Last few hours.</b> Rating closes in 2h 10m, then the fans&apos; numbers are final.</span></p>}
+                {!coach && <FansNow fans={toRate.fans ?? 0} />}
+              </div>
+            )}
+            {justRated && <JustRated first={state === "first"} />}
+            {state === "waiting" && <NextToRate fixtures={coming} />}
+            {state === "caught-up" && <StateCard icon="check" title="All caught up" line="You've rated every match that's open. The next one opens at full time." />}
+            {state === "new-none" && (
+              <StateCard icon="clock" title="Nothing to rate yet" line="Your team's next match opens for rating at full time, and you'll have 48 hours.">
+                <Btn kind="secondary" small href="/club-hub">See Club Hub</Btn>
+              </StateCard>
+            )}
+          </section>
+
+          {/* 2 · Your record: what you've built so far. */}
+          <section className="p1-job" aria-label="Your record">
+            <SectionTitle title="Your record" caption={SEASON} />
+            {fresh ? <StarterCard canRate={state === "new"} /> : <SeasonCard rec={rec} justRated={justRated && state !== "first"} />}
+            {!fresh && <RecentRatings matches={recent} total={ratedCount} />}
+          </section>
+
+          {/* 3 · RATEM noticed: what your own ratings say about you. */}
+          <section className="p1-job" aria-label="RATEM noticed">
+            <SectionTitle title="RATEM noticed" caption="From your own ratings" />
+            <Noticed rated={ratedCount} />
+          </section>
         </div>
       )}
     </div>
