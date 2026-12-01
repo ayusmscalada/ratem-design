@@ -700,8 +700,8 @@ const CONTENT: Record<TabId, ReactNode> = {
   "fan-mood": (<><FanbaseMood /><FanConfidenceShift /><MostDivisive /></>),
   // 27 Nov: MOTM by Position is the swipe behind Ratings by Position (one set, two cards).
   players: (<><SwipeSet id="positions" title="By position" sub="How fans rate each part of the team, and who wins their MOTM" cards={[
-    { key: "position", node: <RatingsByPosition /> },
-    { key: "motm-position", node: <MotmByPosition /> },
+    { key: "position", title: "Ratings by Position", node: <RatingsByPosition /> },
+    { key: "motm-position", title: "MOTM by Position", node: <MotmByPosition /> },
   ]} /><WidestRange /></>),
   matches: (<><SeasonExtremes /><Controversial /><TeamByResult /></>),
   manager: (<><ManagerVsTeam /><HomeAway /><ManagerTrend /></>),

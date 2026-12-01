@@ -936,18 +936,35 @@ const atParts = (at: string) => {
 let drillOpened = false;
 
 /** One fixture behind an insight: opens that match's rated-match detail. `from` = "kind:value" for the way back. */
-function DrillLink({ m, from, className, label: aria, children }: { m: JournalMatch; from: string; className?: string; label: string; children: ReactNode }) {
+function DrillLink({ m, from, className, label: aria, role, children }: { m: JournalMatch; from: string; className?: string; label: string; role?: string; children: ReactNode }) {
   return (
-    <Link className={className} href={`/my-journal/rated/${m.id}?from=${encodeURIComponent(from)}`} onClick={() => { drillOpened = true; }} aria-label={aria}>
+    <Link className={className} role={role} href={`/my-journal/rated/${m.id}?from=${encodeURIComponent(from)}`} onClick={() => { drillOpened = true; }} aria-label={aria}>
       {children}
     </Link>
   );
 }
 
+/**
+ * Matches that open from a card inside a swipe set (Warren, 1 Dec): Back returns to that same card, opened in its set.
+ * `from` = "card:<tab>~<card key>~<player>".
+ */
+const SET_CARDS: Record<string, { set: string; title: string }> = {
+  boldest: { set: "calls", title: "Your Boldest Call" },
+  split: { set: "calls", title: "Your MOTM Split" },
+  strong: { set: "players-vs", title: "When You Strongly Disagreed" },
+  mgrfans: { set: "manager-more", title: "The Manager: You vs the Fans" },
+};
+const cardFrom = (tab: JournalTabId, key: string, who = "") => `card:${tab}~${key}~${who}`;
+
 /** Where a drill-down started: the Back link and its label. */
 function drillBack(from: string | null) {
   const [kind, v = ""] = (from ?? "").split(":");
   const q = encodeURIComponent(v);
+  if (kind === "card") {
+    const [tab, key] = v.split("~");
+    const c = SET_CARDS[key];
+    if (c) return { href: `/my-journal/${tab}?card=${key}#${c.set}-title`, label: c.title };
+  }
   if (kind === "result" && v in RESULT_TITLE) return { href: `/my-journal/manager?result=${v}`, label: `${RESULT_TITLE[v as Result]} · Rating by Result` };
   if (kind === "differ" && v) return { href: `/my-journal/vs-fans?differ=${q}`, label: `${v} · Where You Differ` };
   if (kind === "range") return { href: `/my-journal/identity${v ? `?range=${q}` : ""}`, label: v ? `${v} · Your Rating Range` : "Your Rating Range" };
@@ -988,6 +1005,20 @@ function drillFocus(from: string | null, m: JournalMatch, matches: JournalMatch[
   if ((kind === "motm" || kind === "motmrange") && v) {
     const rating = lineupFor(m).find((x) => x.short === v)?.you;
     return { short: v, line: <>You named {v} your Man of the Match{rating !== undefined && <> and gave him <b className="num">{f1(rating)}</b></>}.{m.fanMotm === v ? " The fans picked him too." : ` The fans went with ${m.fanMotm}.`}</> };
+  }
+  if (kind === "card") {
+    const [, key, who = ""] = v.split("~");
+    const title = SET_CARDS[key]?.title ?? "";
+    if ((key === "boldest" || key === "split") && who) {
+      const rating = lineupFor(m).find((x) => x.short === who)?.you;
+      return { short: who, line: <>From {title}: you named {who} your Man of the Match{rating !== undefined && <> and gave him <b className="num">{f1(rating)}</b></>}. {m.fanMotm === who ? "The fans picked him too." : `Most fans went with ${m.fanMotm}.`}</> };
+    }
+    if (key === "strong" && who) {
+      const r = STRONG_DISAGREE.find((x) => x.id === m.id && x.short === who);
+      if (r) return { short: who, you: r.you, fans: r.fans, line: <>From {title}: {who} got <b className="num">{f1(r.you)}</b> from you and <b className="num j-fan">{f1(r.fans)}</b> from the fans.</> };
+    }
+    if (key === "mgrfans") return { short: "", line: <>From {title}: you gave the manager <b className="num">{f1(m.manager)}</b>, the fans <b className="num j-fan">{f1(fansManagerFor(m))}</b>.</> };
+    return { short: "", line: <>From {title}.</> };
   }
   if (kind === "record") {
     const r = rareMoments(matches).records.find((x) => x.kind === v && x.m.id === m.id);
@@ -1134,13 +1165,13 @@ function MotmBoldest({ matches }: { matches: JournalMatch[] }) {
       note={<>Share of fans who named the same MOTM as you in that match. Only matches where your MOTM wasn&apos;t the fans&apos; top pick and {MOTM_MIN.boldVotes}+ fans rated count.</>}>
       {b ? (
         <>
-          <div className="bold-hero">
+          <DrillLink m={b} from={cardFrom("motm", "boldest", b.myMotm)} className="bold-hero j-tap" label={`Open ${label(b)}, ${b.date}: your MOTM ${b.myMotm}`}>
             {k && <Kit no={k.no} size={72} keeper={k.keeper} />}
             <div>
               <strong className="answer-big">{b.myMotm}</strong>
               <span className="answer-line">{label(b)} · {b.date} · {b.score} {b.result}</span>
             </div>
-          </div>
+          </DrillLink>
           <p className="bold-line">Only <b className="num">{b.fanMotmShare}%</b> of fans agreed with you</p>
           <div className="bold-waffle" role="img" aria-label={`${b.fanMotmShare} in every 100 fans also picked ${b.myMotm}`}>
             {Array.from({ length: 100 }, (_, i) => <i key={i} className={i < b.fanMotmShare ? "on" : ""} />)}
@@ -1189,11 +1220,11 @@ function MotmSplit({ matches }: { matches: JournalMatch[] }) {
             {pair.matches.map((m) => {
               const isLive = live?.id === m.id;
               return (
-                <div className={`j-tr${isLive ? " is-live" : ""}`} role="row" key={m.id}>
+                <DrillLink m={m} from={cardFrom("motm", "split", m.myMotm)} role="row" key={m.id} className={`j-tr j-tap${isLive ? " is-live" : ""}`} label={`Open ${label(m)}, ${m.date}: you ${m.myMotm}, fans ${m.fanMotm}`}>
                   <span role="cell" className="j-fx"><b>{label(m)}</b><small>{isLive ? <><span className="pill-live">Live</span> fans still rating</> : m.date}</small></span>
                   <span role="cell" className="j-pick you">{m.myMotm}</span>
                   <span role="cell" className="j-pick fan">{m.fanMotm}{isLive && <i> so far</i>}</span>
-                </div>
+                </DrillLink>
               );
             })}
           </div>
@@ -1868,10 +1899,12 @@ function StrongDisagree({ matches }: { matches: JournalMatch[] }) {
       <ul className="j-strong-list" aria-label="Every strong disagreement this season">
         {rows.map((r) => (
           <li key={r.short + r.id}>
-            <Kit no={r.kit?.no} size={28} keeper={r.kit?.keeper} />
-            <span className="j-strong-who"><b>{r.short}</b><small>{label(r.m)} · {r.m.date}</small></span>
-            <span className="j-strong-nums"><b className="num you">{f1(r.you)}</b><small>vs</small><b className="num j-fan">{f1(r.fans)}</b></span>
-            <Delta value={r.gap} />
+            <DrillLink m={r.m} from={cardFrom("vs-fans", "strong", r.short)} className="j-strong-row j-tap" label={`Open ${label(r.m)}, ${r.m.date}: ${r.short}, you ${f1(r.you)}, fans ${f1(r.fans)}`}>
+              <Kit no={r.kit?.no} size={28} keeper={r.kit?.keeper} />
+              <span className="j-strong-who"><b>{r.short}</b><small>{label(r.m)} · {r.m.date}</small></span>
+              <span className="j-strong-nums"><b className="num you">{f1(r.you)}</b><small>vs</small><b className="num j-fan">{f1(r.fans)}</b></span>
+              <Delta value={r.gap} />
+            </DrillLink>
           </li>
         ))}
       </ul>
@@ -2178,10 +2211,10 @@ function ManagerVsFans({ matches }: { matches: JournalMatch[] }) {
         </p>
       )}
       {big && Math.abs(big.gap) > ALIGNED_WITHIN && (
-        <p className="ga-impact">
+        <DrillLink m={big.m} from={cardFrom("manager", "mgrfans")} className="ga-impact j-tap" label={`Open ${label(big.m)}, ${big.m.date}: the manager, you ${f1(big.you)}, fans ${f1(big.fans)}`}>
           <span className="ga-impact-tag">Biggest gap</span>
           <span>{label(big.m)}, {big.m.date} ({big.m.score} {big.m.result}): you <b className="num">{f1(big.you)}</b>, fans <b className="num j-fan">{f1(big.fans)}</b>. {big.gap > 0 ? "You were kinder to him than the fans that day." : "You were harder on him than the fans that day."}</span>
-        </p>
+        </DrillLink>
       )}
       <SettledLine live={live} remaining={remaining} count={compared.length} />
     </Moment>
@@ -2467,12 +2500,12 @@ function PlayerTypes({ matches }: { matches: JournalMatch[] }) {
   const now = useReviewParam("types", "now");
   const t = playerTypes(now ? seasonFromJournal(matches) : SEASON_FULL);
   const cards = [
-    { key: "unsung", node: <UnsungHero t={t} full={!now} />, on: !!t.unsung },
-    { key: "consistent", node: <MrConsistent t={t} full={!now} />, on: !!t.consistent },
-    { key: "highslows", node: <HighsAndLows t={t} full={!now} />, on: !!t.highslows },
-    { key: "scapegoat", node: <Scapegoat t={t} full={!now} />, on: !!t.scapegoat },
-    { key: "moments", node: <MomentsPlayer t={t} full={!now} />, on: !!t.moments },
-    { key: "to-come", node: <TypesToCome t={t} losses={t.losses} />, on: [t.unsung, t.consistent, t.highslows, t.scapegoat, t.moments].some((x) => !x) },
+    { key: "unsung", title: "Unsung Hero", node: <UnsungHero t={t} full={!now} />, on: !!t.unsung },
+    { key: "consistent", title: "Mr Consistent", node: <MrConsistent t={t} full={!now} />, on: !!t.consistent },
+    { key: "highslows", title: "Highs & Lows", node: <HighsAndLows t={t} full={!now} />, on: !!t.highslows },
+    { key: "scapegoat", title: "Scapegoat", node: <Scapegoat t={t} full={!now} />, on: !!t.scapegoat },
+    { key: "moments", title: "Moments Player", node: <MomentsPlayer t={t} full={!now} />, on: !!t.moments },
+    { key: "to-come", title: "More types to come", node: <TypesToCome t={t} losses={t.losses} />, on: [t.unsung, t.consistent, t.highslows, t.scapegoat, t.moments].some((x) => !x) },
   ].filter((c) => c.on);
   return (
     <SwipeSet id="player-types" title="Your player types" sub={now ? `From your ${t.matches} rated matches` : `Sample: a full season of ${t.matches} matches`} cards={cards} />
@@ -2701,22 +2734,23 @@ export function JournalTab({ tab }: { tab: JournalTabId }) {
         <MyMotmPicks matches={matches} />
         {/* 24 Nov (Michel): how high your MOTM's rating goes, right under who you pick. */}
         <MotmRange matches={matches} />
-        <SwipeSet id="calls" title="Your big calls" sub="Swipe through your boldest MOTM moments" cards={[
-          { key: "boldest", node: <MotmBoldest matches={matches} /> },
-          { key: "split", node: <MotmSplit matches={matches} /> },
-          { key: "agreement", node: <MotmAgreement matches={matches} /> },
-          { key: "venue", node: <MotmHomeAway matches={matches} /> },
+        {/* 1 Dec (Warren): each set says where you are and what comes next, and its last card leads on to the next set. */}
+        <SwipeSet id="calls" title="Your big calls" sub="Where your MOTM went against the fans" then={{ id: "look", title: "What you look for" }} cards={[
+          { key: "boldest", title: "Your Boldest Call", taps: true, node: <MotmBoldest matches={matches} /> },
+          { key: "split", title: "Your MOTM Split", taps: true, node: <MotmSplit matches={matches} /> },
+          { key: "agreement", title: "Where You Disagree Most", node: <MotmAgreement matches={matches} /> },
+          { key: "venue", title: "Home or Away", node: <MotmHomeAway matches={matches} /> },
         ]} />
-        <SwipeSet id="look" title="What you look for" sub="What your MOTM picks have in common" cards={[
-          { key: "bypos", node: <MotmByPosition matches={matches} /> },
-          { key: "output", node: <MotmOutput matches={matches} /> },
-          { key: "standout", node: <MotmStandout matches={matches} /> },
+        <SwipeSet id="look" title="What you look for" sub="What your MOTM picks have in common" then={edges.premium ? { id: "motm-premium", title: "Your MOTM, deeper" } : undefined} cards={[
+          { key: "bypos", title: "MOTM Picks by Position", node: <MotmByPosition matches={matches} /> },
+          { key: "output", title: "Goals & Assists", node: <MotmOutput matches={matches} /> },
+          { key: "standout", title: "Your Standout Factor", node: <MotmStandout matches={matches} /> },
         ]} />
         {edges.premium && (
           <PremiumLater note="Premium · later. Deeper MOTM cards come after the free Journal.">
             <SwipeSet id="motm-premium" title="Your MOTM, deeper" sub="Wins and losses, and how independent you are" cards={[
-              { key: "motmwl", node: <MotmWinsLosses matches={matches} /> },
-              { key: "independent", node: <MotmIndependence matches={matches} /> },
+              { key: "motmwl", title: "Your MOTM in Wins and Losses", node: <MotmWinsLosses matches={matches} /> },
+              { key: "independent", title: "Your MOTM Independence", node: <MotmIndependence matches={matches} /> },
             ]} />
           </PremiumLater>
         )}
@@ -2731,9 +2765,9 @@ export function JournalTab({ tab }: { tab: JournalTabId }) {
         {/* Its own card since 24 Nov (Michel): which way you go when you're not level with the fans. */}
         <AboveBelowFans matches={matches} />
         <SwipeSet id="players-vs" title="Players: you vs the fans" sub="Who you differ on, how strongly, and where you agree" cards={[
-          { key: "differ", node: <WhereYouDiffer matches={matches} /> },
-          { key: "strong", node: <StrongDisagree matches={matches} /> },
-          { key: "agreemost", node: <AgreeMost matches={matches} /> },
+          { key: "differ", title: "Where You Differ", node: <WhereYouDiffer matches={matches} /> },
+          { key: "strong", title: "When You Strongly Disagreed", taps: true, node: <StrongDisagree matches={matches} /> },
+          { key: "agreemost", title: "Where You Agree Most", node: <AgreeMost matches={matches} /> },
         ]} />
         {edges.premium && <PremiumLater note="Premium · later. Where you sit among all fans comes after the free Journal."><PlayerPercentiles /></PremiumLater>}
       </>
@@ -2744,8 +2778,8 @@ export function JournalTab({ tab }: { tab: JournalTabId }) {
         <ResultEffect matches={matches} />
         {/* TechAhead's other two manager cards, as one set at the end (14 Nov). */}
         <SwipeSet id="manager-more" title="More on the manager" sub="You vs the fans, and how the result moves him" cards={[
-          { key: "mgrfans", node: <ManagerVsFans matches={matches} /> },
-          { key: "mgrresult", node: <ManagerByResult matches={matches} /> },
+          { key: "mgrfans", title: "The Manager: You vs the Fans", taps: true, node: <ManagerVsFans matches={matches} /> },
+          { key: "mgrresult", title: "The Manager by Result", node: <ManagerByResult matches={matches} /> },
         ]} />
       </>
     ),

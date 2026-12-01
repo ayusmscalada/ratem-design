@@ -1533,13 +1533,31 @@ body { font-family: var(--sans); font-size: 14px; line-height: 1.45; }
 .j-set-head h2 { font-family: var(--display); font-size: 22px; line-height: 1; text-transform: uppercase; letter-spacing: .2px; }
 .j-set-head p { margin-top: 3px; font-size: 12px; color: var(--text-meta); }
 .j-set-count { flex: none; padding: 3px 9px; border-radius: 99px; background: rgba(255,255,255,.08); font-size: 12px; font-weight: 700; color: var(--text-secondary); }
-.j-set-track { display: flex; align-items: flex-start; gap: 12px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+/* 1 Dec (Warren): the next card peeks in at the right edge. The track bleeds 16px past the content edge (the screen
+   clips whatever the gutter doesn't show) and each card is 10px narrower than the content, so the next card's edge
+   shows in the gutter, not its text. Cards are sized on the track (content + 16), hence 100% - 26px. The ::after
+   spacer (10 gap + 16) lets the last card snap fully to the start, so "4 of 4" and its footer always show. */
+.j-set-track { display: flex; align-items: flex-start; gap: 10px; margin-right: -16px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
 .j-set-track::-webkit-scrollbar { display: none; }
-.j-set-slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
-.j-set-dots { display: flex; justify-content: center; }
-.j-set-dots button { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer; }
-.j-set-dots button::before { content: ""; width: 7px; height: 7px; border-radius: 99px; background: rgba(255,255,255,.25); transition: width .2s; }
-.j-set-dots button.on::before { width: 18px; background: #fff; }
+.j-set-track::after { content: ""; flex: 0 0 16px; }
+.j-set-slide { flex: 0 0 calc(100% - 26px); min-width: 0; scroll-snap-align: start; }
+/* Where you are and what's next: one segment per insight, then the next insight by name. */
+.j-set-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.j-set-steps { flex: 0 1 112px; display: flex; gap: 4px; }
+.j-set-steps button { flex: 1; min-width: 14px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; align-items: center; }
+.j-set-steps button::before { content: ""; height: 4px; border-radius: 99px; background: rgba(255,255,255,.16); transition: background .2s; }
+.j-set-steps button.seen::before { background: rgba(255,255,255,.42); }
+.j-set-steps button.on::before { background: #fff; box-shadow: 0 0 8px rgba(255,255,255,.35); }
+.j-set-next { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; min-height: 36px; padding: 0 4px 0 12px; border: 0; border-radius: 99px; background: none; color: #fff; font-size: 13px; font-weight: 700; text-align: right; cursor: pointer; }
+.j-set-next small { font-size: 11px; font-weight: 600; letter-spacing: .3px; text-transform: uppercase; color: var(--text-meta); }
+.j-set-next svg { flex: none; color: #4fc3ff; }
+.j-set-hint { margin-top: -4px; font-size: 11.5px; color: var(--text-meta); }
+/* A match that opens from a set card reads as tappable: a chevron at the end of its row. */
+.j-tap { position: relative; color: inherit; text-decoration: none; border-radius: 12px; }
+.j-tap::after { content: ""; position: absolute; right: 10px; top: 50%; width: 7px; height: 7px; border-top: 1.8px solid var(--text-meta); border-right: 1.8px solid var(--text-meta); transform: translateY(-50%) rotate(45deg); }
+.j-tap:hover { filter: brightness(1.12); }
+.ga-impact.j-tap, .bold-hero.j-tap { padding-right: 26px; }
+.j-tr.j-tap, .j-strong-row.j-tap { padding-right: 26px; }
 .j-set.open .j-set-track { flex-direction: column; align-items: stretch; overflow: visible; }
 .j-set.open .j-set-slide { flex: none; width: 100%; }
 
@@ -2089,9 +2107,10 @@ button.step:disabled { cursor: default; }
 .j-strong-tiles .below { box-shadow: inset 0 0 0 1.5px var(--status-negative); }
 .j-strong-tiles .below strong { color: var(--status-negative); }
 .j-strong-list { list-style: none; display: grid; gap: 6px; }
-.j-strong-list li { display: grid; grid-template-columns: 28px 1fr auto 52px; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: rgba(0,0,0,.25); }
+.j-strong-list li { display: grid; }
+.j-strong-row { display: grid; grid-template-columns: 28px 1fr auto 52px; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: rgba(0,0,0,.25); }
 .j-strong-who { display: grid; min-width: 0; font-size: 13px; }
-.j-strong-who small { font-size: 11px; color: var(--text-meta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.j-strong-who small { font-size: 11px; color: var(--text-meta); }
 .j-strong-nums { display: inline-flex; align-items: baseline; gap: 5px; font-size: 15px; }
 .j-strong-nums small { font-size: 11px; color: var(--text-meta); }
 .j-strong-nums .j-fan { color: var(--fan-text); }

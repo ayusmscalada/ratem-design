@@ -17,15 +17,26 @@ export function useReviewValue(key: string) {
   return useSyncExternalStore(noSubscribe, () => new URLSearchParams(window.location.search).get(key), () => null);
 }
 
+/** One insight in a set: its card, the title the "Next" hint names, and whether a match on it opens. */
+export type SwipeCard = { key: string; node: ReactNode; title: string; taps?: boolean };
+
+const GAP = 10;
+
 /**
  * Related cards you swipe through, so the MOTM Profile doesn't become a long scroll (Michel, 10 Nov).
  * The review link ?sets=open stacks every card for the Figma spec.
+ *
+ * Navigation (Warren, 1 Dec): you always know where you are and what's next, and every set behaves the same.
+ * - "1 of 4" in the head, and the next card peeks in at the right edge.
+ * - Under the card: one segment per insight, and a "Next: <title>" button. On the last card it points down to the
+ *   next set in the chapter (`then`), or back to the first card.
+ * - A quiet hint says a swipe moves to the next insight, and on cards whose matches open, that a tap opens them.
  */
-export function SwipeSet({ id, title, sub, cards }: { id: string; title: string; sub: string; cards: { key: string; node: ReactNode }[] }) {
+export function SwipeSet({ id, title, sub, cards, then }: { id: string; title: string; sub: string; cards: SwipeCard[]; then?: { id: string; title: string } }) {
   const open = useReviewParam("sets", "open");
   const track = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
-  const step = (el: HTMLDivElement) => el.clientWidth + 12;
+  const step = (el: HTMLDivElement) => ((el.children[0] as HTMLElement | undefined)?.offsetWidth ?? el.clientWidth) + GAP;
   // The carousel takes the height of the card on screen, so a short card never leaves a gap under it.
   const [height, setHeight] = useState<number | null>(null);
   useEffect(() => {
@@ -44,6 +55,12 @@ export function SwipeSet({ id, title, sub, cards }: { id: string; title: string;
     el.scrollTo({ left: start * step(el), behavior: "instant" });
   }, [open, start]);
   const go = (i: number) => track.current?.scrollTo({ left: i * step(track.current), behavior: "smooth" });
+  const next = cards[at + 1];
+  const onNext = () => {
+    if (next) go(at + 1);
+    else if (then) document.getElementById(`${then.id}-title`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    else go(0);
+  };
   return (
     <section className={`j-set${open ? " open" : ""}`} aria-labelledby={`${id}-title`} aria-roledescription="carousel">
       <div className="j-set-head">
@@ -51,7 +68,7 @@ export function SwipeSet({ id, title, sub, cards }: { id: string; title: string;
           <h2 id={`${id}-title`}>{title}</h2>
           <p>{sub}</p>
         </div>
-        {!open && <span className="j-set-count num" aria-live="polite">{at + 1} / {cards.length}</span>}
+        {!open && <span className="j-set-count num" aria-live="polite">{at + 1} of {cards.length}</span>}
       </div>
       <div
         className="j-set-track"
@@ -62,12 +79,26 @@ export function SwipeSet({ id, title, sub, cards }: { id: string; title: string;
         onPointerDown={(e) => e.stopPropagation()}
         onPointerUp={(e) => e.stopPropagation()}
       >
-        {cards.map((c, i) => <div className="j-set-slide" key={c.key} aria-roledescription="slide" aria-label={`${i + 1} of ${cards.length}`}>{c.node}</div>)}
+        {cards.map((c, i) => <div className="j-set-slide" key={c.key} aria-roledescription="slide" aria-label={`${i + 1} of ${cards.length}: ${c.title}`}>{c.node}</div>)}
       </div>
       {!open && (
-        <div className="j-set-dots">
-          {cards.map((c, i) => <button key={c.key} aria-label={`Show card ${i + 1} of ${cards.length}`} aria-current={i === at} className={i === at ? "on" : ""} onClick={() => go(i)} />)}
-        </div>
+        <>
+          <div className="j-set-foot">
+            <div className="j-set-steps" role="group" aria-label={`${title}, ${cards.length} insights`}>
+              {cards.map((c, i) => (
+                <button key={c.key} type="button" aria-label={`${i + 1} of ${cards.length}: ${c.title}`} aria-current={i === at} className={i === at ? "on" : i < at ? "seen" : ""} onClick={() => go(i)} />
+              ))}
+            </div>
+            <button type="button" className="j-set-next" onClick={onNext}>
+              <small>{next ? "Next" : then ? "Up next" : "Back to"}</small>
+              <span>{next ? next.title : then ? then.title : cards[0].title}</span>
+              <svg aria-hidden width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                {next ? <path d="M5 2.5 9.5 7 5 11.5" /> : then ? <path d="M2.5 5 7 9.5 11.5 5" /> : <path d="M3 7a4 4 0 1 0 1.2-2.85M3 2.5v2.3h2.3" />}
+              </svg>
+            </button>
+          </div>
+          <p className="j-set-hint">Swipe for the next insight{cards[at]?.taps ? " · tap a match to open it" : ""}</p>
+        </>
       )}
     </section>
   );

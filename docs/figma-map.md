@@ -198,6 +198,20 @@ Card details & mockups row (y 9182)
 | Rating by Result · one result | `338:781` |
 | You vs Fans · every swipe card | `363:781` |
 
+Swipe set navigation (1 Dec):
+- Every set's dot row is now a "Set footer · N of M":
+  - progress segments, then a "Next / Up next / Back to" button naming the next insight (sky chevron);
+  - a hint line: "Swipe for the next insight", plus "· tap a match to open it" on cards with a match that opens.
+- Counts read "1 of 4". A "Next card peek" strip sits at the right edge of each visible card that isn't the last.
+- Footers: `361:1434`, `359:1438`, `459:1423`, `459:1601`, `455:1444`, `455:1624`, `464:1444`, `543:15593`, `543:15025`, and Club Hub By position `1496:16445` / `1496:16560`.
+- Tap chevrons ("Tap chevron") mark matches that open:
+  - the Boldest Call hero;
+  - the MOTM Split rows;
+  - the Strongly Disagreed rows;
+  - the manager's Biggest gap.
+- Big calls' subtitle is now "Where your MOTM went against the fans".
+- The Live frame `455:798` had Home or Away (`543:14419`) layered over card 2. It is now the 4th card in the strip `455:1011`.
+
 Drill-downs row (y 14818, moved down 620 on 14 Nov)
 
 | Frame | ID |
