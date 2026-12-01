@@ -60,13 +60,13 @@ Headers:
 
 Photos (30 Nov pm), one per page purpose, logged in `public/photos/CREDITS.md`:
 - Each sits in a `photo / …` layer under an `overlay (…)` gradient. The beam art stays on top at 30–35%.
-- Splash: `splash-sunlit-stadium.jpg` (bright, CROP to the left 69% to drop a sponsor sign). Light fade and a soft royal-blue halo behind the logo; the night beams and glows are hidden.
+- Splash `1651:18028` = option A, `splash-player-celebration.jpg` (CROP [[0.505,0,0.368],[0,0.82,0]]). The options sit in a new row of section 03 at y 2400: option B, fans with flares `1743:21299` (`splash-fans-flares.jpg`), and option C, the corner kick `1743:21332` (`splash-corner-kick.jpg`), each with a label. All three share a grade layer (COLOR navy, 6%), an overlay deep at the top and bottom, a vignette and a tight logo halo. Once the user picks one, delete the other two.
 - Onboarding 1–5, full screen 390 × 844, each CROPped to its subject: `onboarding-goal-night`, `onboarding-net-dusk`, `onboarding-lone-fan`, `onboarding-worn-ball`, `onboarding-pitch-above`.
   - The fade is 62% at the top (keeps Skip and the step counter readable), 30–45% through the art, and 84–97% from the copy down.
 - Create account: `account-net-bokeh`, full screen.
 - Log in, plus the wrong-password state: `account-lights-sky`, full screen. The fade goes solid (84%+) from the form down.
-- My profile and the log-out backdrop: `profile-blue-seats`. The beam art is hidden.
-- Fan profiles and their two sheet backdrops: `fan-profile-seats`.
+- My profile and the log-out backdrop: `profile-floodlight-rays` (CROP, lamp top-right, exposure +0.3). The beam art is hidden. Replaced the blue-seats photo on 30 Nov.
+- Fan profiles and their two sheet backdrops: `fan-profile-floodlight-beam` (CROP, tower top-right). The beam art is hidden. Replaced the rows-of-seats photo on 30 Nov.
 - Match header on both match screens and the 5 sheet backdrops: `match-stadium-night`.
 
 Client feedback (30 Nov pm):
@@ -412,7 +412,73 @@ A new state, no chase yet, is `1548:17614` at (1040, 2908). The big-gap label `1
 
 The banners are `29:13816`, `1519:16621`, `1519:16786`, `1519:16956`, `1519:17152`, `1519:17317` and `1294:16312`.
 
-**Decided 30 Nov: the client chose A.** Every banner's "Gold sheen" layer is now "Gold sheen · soft (D-37 A)": gold 7% → 1.4% with a layer blur of 10. The board is renamed "… (decided: A, 30 Nov)", with A labelled "(chosen)". In the prototype the soft sheen is the base `.race-banner::before`, and the `?glare` review switch is removed. Report: `Nov 30-2.pdf`.
+**Decided 30 Nov: the client chose A.** Every banner's "Gold sheen" layer is now "Gold sheen · soft (D-37 A)": gold 7% → 1.4% with a layer blur of 10. The board is renamed "… (decided: A, 30 Nov)", with A labelled "(chosen)". In the prototype the soft sheen is the base `.race-banner::before`, and the `?glare` review switch is removed. Report: `Nov 30-2.pdf`. **Superseded the same day by D-39 (no glare at all), see below.** The comparison board `1555:17415` is no longer in the file.
+
+### 30 Nov · D-38 to D-40 (client feedback, 30 Nov; Jira RAT-109 to RAT-111)
+
+One report for all three: `Nov 30-7.pdf` (5 pages).
+
+**D-38 · the main Club Hub header folds up on scroll.** New nested section "05c · Club Hub header states · D-38 (30 Nov)" `1751:18670` at (100, 7720) in section 05 (05 is now 9480 tall):
+- Component "Club Hub pinned bar (D-38)" `1751:18671`: 390 × 48, #030B2C at 94% + background blur 12. It holds a crest 28 (`1751:18672`), the name in Barlow Condensed Bold Italic 22 (`1751:18673`), and a small Follow (`1751:18674`, an exposed Follow button instance, 32 tall).
+- Frames (390 × 844, each a clipped clone of Club Hub Default `25:13555` scrolled up):
+  - Expanded `1752:18687`
+  - Collapsing (scrolled 66, bar at 50%) `1752:18992`
+  - Collapsed · Overview `1752:19303`
+  - Collapsed · Ratings `1752:19629`
+  - Collapsed · Fixtures · Following `1752:19955`
+  - In the collapsed frames the tabs are a clone of `25:13596`, pinned at y 48 with blur 10 and a shadow, and the active tab moves.
+- Bar states strip at x 2620: Follow, Pending, Following, a long name at 390 (21), and a long name at 360 with Following (16). The last one, `1753:20276`, has the shield fallback `1751:18719` on top of an empty crest slot.
+- Handoff note `1753:20284`.
+- Figma numbers: name bottom 110, so the bar shows after 62. 48 + 71 = 119 pinned, was 290.
+- Prototype: `PinnedBar` in `components/ClubHub.tsx` uses the shared `useCollapsingHeader` (it now finds `.club-name` too). Tabs stick at 48, sections land at 129, and Overview scrolls to the top. A long-name review link: `/club-hub?club=long`.
+
+**D-39 · no glare on the lead banner.** The "Gold sheen · soft (D-37 A)" layer is deleted from all 7 banners above. They're renamed "Leader banner · no glare (D-39)", and nothing named "Gold sheen" is left. The corner glow and the gold rule stay. Texts updated: Start here `1608:17949`; open question `1610:17919` / `1610:17920`. Prototype: `.race-banner::before` is the radial corner glow only.
+
+**D-40 · Who's Up shows the top three per group.**
+- Row in section 05 at y 6405 under the D-35 states, with label `1751:18659` at y 6295:
+  - Default, 10 + 4 `1748:17910`
+  - Warming up open `1748:18091`
+  - Both open `1748:18387`
+  - Exactly three each, no button `1748:18574`
+- Handoff note `1751:18660`.
+- The button is a "Show more (D-40)" / "Show less (D-40)" frame: 332 × 44, radius 14, violet 12% with a 32% inside line, Inter Bold 13 #D9CCFF, and a 12 × 8 chevron.
+- Prototype: `SHIFT_TOP = 3` in `components/Insights.tsx`. Review links: `?shift=many` (10 + 4) and `?shift=three`.
+
+Also synced: Start here `1608:17947` (D-40), `32:14025` (D-35 to D-40, 05b/05c), the new v11 card line `1753:20296` (D-38), and QA `1610:17938`.
+
+### 30 Nov · Manager shirt, no circle (client)
+
+The client's final tweak: no circle around the manager icon on the ratings board, and a bigger shirt, so the manager looks like the players. Report: `Nov 30-9.pdf`, the complete version. It replaces `Nov 30-8.pdf`, which missed the My Journal match list.
+
+**Component.** "Manager shirt (30 Nov)" `1760:20309` is in section 04, in the RATEM kit row (holder `23:13630`). The row title is now "… · Manager shirt".
+- 64 × 60, with the same silhouette, outline and shadow as the kit.
+- A pale pinstriped dress shirt with a pointed collar, a chest pocket, and a RATEM-blue tie with sky stripes. No number and no R.
+- Instances are sized with `rescale(size / 64)`, so the strokes scale too.
+
+**It replaces every manager circle (33):**
+- Phase 2, 19:
+  - Club Hub Default `1760:20310` (was `27:13865`, a 👔 emoji in a navy circle; staging copied it);
+  - the five D-38 05c frames;
+  - the Journal All players sheet `1760:20508`, at 40. That row now has 12/12 padding, with the name shifted to line up with the players;
+  - four records tiles, at 34;
+  - the Rare moment card `1760:20673`, at 64;
+  - the "Player by player" list in seven rated-match frames in 08 (e.g. `1767:20660` in Home / Default), at 22, the same as the kits there.
+- New Phase 1, 14:
+  - "Manager icon" in the rate flow: 45, or 50 in the guide;
+  - "Manager" in the match and fans tables: 26.
+
+The small inline tie next to the manager's name in match cards stays; it's a text icon.
+
+**Prototype.** `ManagerShirt` in `components/ui.tsx` is used by:
+- Club Hub `RatingRow` (44);
+- the Journal sheet (40);
+- records (34);
+- the story record card (64);
+- the Journal rated-match list (22);
+- Phase 1 Rate (40, list + dugout);
+- Phase 1 Match (26).
+
+The `.coach-badge`, `.rec-coach`, `.sm-rec-coach`, `.jl-coach` and `.p1-mgr` styles are removed. The Manager vs Team medallions in Insights stay, because they pair the manager with the team.
 
 ### 29 Nov · One app style (Club Hub UI across the app) + new bottom bar
 

@@ -15,7 +15,9 @@ My Journal headers (9 Nov), one photo per page purpose. Calm, uncrowded images o
 
 New Phase 1 Figma page (30 Nov 2026), one photo per page purpose. Calm, no club branding, all under the free Unsplash License (checked: each downloaded without an Unsplash+ paywall):
 
-- splash-sunlit-stadium.jpg    https://unsplash.com/photos/n3leohvaCsw  (sunlit empty stadium: splash; cropped to the left 69% so the stand sponsor sign is out of frame. Replaced the night-snow floodlights on 30 Nov: the user wanted a lighter image)
+- splash-player-celebration.jpg https://unsplash.com/photos/onMIbTpAww4  (a player celebrating, arms up, lit against dark stands: splash, option A in the main frame. Cropped so he sits under the logo)
+- splash-fans-flares.jpg        https://unsplash.com/photos/VVeemXuVMX0  (fans holding up flares: splash option B)
+- splash-corner-kick.jpg        https://unsplash.com/photos/edRstrCJDnw  (a corner kick from above: splash option C. An amateur club name shows on the shirt and flag)
 - onboarding-goal-night.jpg    https://unsplash.com/photos/2EbwO2RaKA8  (goal on black: onboarding 1, one club)
 - onboarding-net-dusk.jpg      https://unsplash.com/photos/Caw5BPLZahc  (net at dusk: onboarding 2, rate while it's fresh)
 - onboarding-lone-fan.jpg      https://unsplash.com/photos/51wTCUL3w2I  (one fan in an empty stand: onboarding 3, your view first)
@@ -23,8 +25,12 @@ New Phase 1 Figma page (30 Nov 2026), one photo per page purpose. Calm, no club 
 - onboarding-pitch-above.jpg   https://unsplash.com/photos/pRdEBSATXzM  (the pitch from above: onboarding 5, same game, different views)
 - account-net-bokeh.jpg        https://unsplash.com/photos/cfNYZJQVDRY  (net + floodlight bokeh: create account)
 - account-lights-sky.jpg       https://unsplash.com/photos/Dn4hT9Y1Gn0  (floodlights against the sky: log in, cropped to the top)
-- profile-blue-seats.jpg       https://unsplash.com/photos/6D4cBnw5Hcs  (blue seats close up: my profile, "your seat")
-- fan-profile-seats.jpg        https://unsplash.com/photos/a6hh1DdC5DM  (rows of seats: another fan's profile)
+- profile-floodlight-rays.jpg  https://unsplash.com/photos/AoHN1F7Pibo  (one floodlight throwing rays into a black sky: my profile and the log-out sheet, "you in the spotlight"; cropped so the lamp hugs the top-right corner)
+- fan-profile-floodlight-beam.jpg https://unsplash.com/photos/kKLP4uBpb5g  (monochrome floodlight tower and its beam: fan profiles and their two sheets; cropped so the tower stands top-right)
 - match-stadium-night.jpg      https://unsplash.com/photos/pitDMdAjynU  (empty stadium at night: match page)
 
 Rejected the same day: American football shots, the UCL starball, a branded Bundesliga ball, a Barcelona scarf, Chelsea's stand, and a stand whose arches could identify the stadium.
+
+Replaced on 30 Nov: the two seat close-ups on the profile headers (6D4cBnw5Hcs, a6hh1DdC5DM). The user found them crude and wanted more professional photos, so they gave way to dark, cinematic floodlight shots.
+Also replaced on 30 Nov: the sunlit empty stadium on the splash (n3leohvaCsw). Rejected that day for the splash: the 2022 World Cup final crowd (FIFA, VISA and Qatar boards), Brighton (American Express on the roof), PAOK (betting boards), the Allianz Arena (red ring), and the Hamburg roof.
+Also replaced on 30 Nov: the floodlit line-up (yKHZ65nuEtE) tried on the splash. The user said no (the players were too small), so the splash moved to people-led photos, with options A/B/C side by side.
