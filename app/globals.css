@@ -2843,3 +2843,63 @@ a.fm-note::after { inset: -14px -4px; }
 /* A section opened from the tabs lands 12 below the pinned bar and tabs (48 + 69 + 12), never beneath them */
 .hub .hub-section { scroll-margin-top: 129px; }
 .hub .fixture { scroll-margin-top: 129px; }
+
+/* ---------- 1 Dec (mobile dev): My Journal polish, first three screens ----------
+   1. Season insight tiles: a lit illustration in each tile's empty middle (JournalArt.tsx), glowing in the tile's accent.
+   2. Rank tabs: one row of four equal segments in a pill, the active one RATEM blue like the Club Hub tabs.
+   3. Highest / Lowest: two roomier tiles with the full name; Most MOTM picks: a full-width strip.
+   4. Rated matches: match on top, then one band with You / Fans / status, then the player-by-player toggle. */
+.tile-art.j-art { min-height: 62px; }
+.j-art-svg { display: block; overflow: visible; filter: drop-shadow(0 0 12px color-mix(in srgb, var(--a) 40%, transparent)) drop-shadow(0 8px 12px rgba(0,0,0,.4)); }
+.j-mgr-art { position: relative; display: block; width: 72px; height: 58px; filter: drop-shadow(0 0 12px color-mix(in srgb, var(--a) 45%, transparent)); }
+.j-mgr-art .kit { position: absolute; left: 6px; top: 4px; }
+.j-mgr-art .h2h-glyph { position: absolute; right: 4px; bottom: 0; display: block; filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
+.j-mgr-art .h2h-glyph svg { display: block; }
+
+.j-sort.seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; margin-bottom: 12px; border-radius: 99px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.j-sort.seg button { min-height: 40px; padding: 0 4px; border-radius: 99px; background: transparent; font-size: 12px; font-weight: 600; color: var(--text-secondary); white-space: nowrap; transition: background .2s, color .2s; }
+.j-sort.seg button.on { background: var(--ratem-blue); color: #fff; box-shadow: 0 6px 16px rgba(7,74,255,.35), inset 0 1px 0 rgba(255,255,255,.18); }
+.j-sort.seg button:not(.on):hover { color: #fff; background: rgba(255,255,255,.06); }
+@media (max-width: 370px) { .j-sort.seg button { font-size: 11px; padding: 0 2px; } }
+/* A new fan (under the minimum): the art is there but quiet, like the dash under it */
+.tile-art.j-art.dim { opacity: .4; filter: saturate(.35); }
+
+.j-hl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.j-hl-tile { position: relative; isolation: isolate; overflow: hidden; display: grid; justify-items: center; align-content: start; gap: 8px; padding: 14px 12px 16px; border-radius: 18px; text-align: center; background: var(--surface); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+.j-hl-tile::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(90% 60% at 50% 0, rgba(52,211,153,.18), transparent 72%); }
+.j-hl-tile.down::before { background: radial-gradient(90% 60% at 50% 0, rgba(255,138,128,.16), transparent 72%); }
+.hl-label { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--you-text); white-space: nowrap; }
+.j-hl-tile.down .hl-label { color: #ffb4ab; }
+.hl-name { display: block; max-width: 100%; font-family: var(--display); font-size: 20px; line-height: 1.05; font-weight: 700; color: #fff; text-wrap: balance; overflow-wrap: normal; }
+.hl-nums { display: flex; align-items: baseline; justify-content: center; gap: 8px; }
+.hl-nums .you-num { min-width: 0; font-size: 30px; text-align: left; }
+.hl-nums small { font-size: 12px; color: var(--text-meta); white-space: nowrap; }
+.hl-nums small b { font-weight: 700; color: var(--fan-text); }
+.j-hl-motm { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 18px; background: linear-gradient(100deg, rgba(255,211,77,.13), rgba(255,211,77,.02) 62%), var(--surface); box-shadow: inset 0 0 0 1px rgba(255,211,77,.22); }
+.j-hl-motm > img { flex: none; filter: drop-shadow(0 0 8px rgba(52,211,153,.5)); }
+.hl-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.hl-text small { font-size: 11px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--you-text); }
+.hl-text .hl-name { font-size: 22px; }
+.hl-count { flex: none; display: grid; justify-items: end; gap: 2px; min-width: 64px; }
+.hl-count b { font-family: var(--display); font-size: 30px; line-height: 1; font-weight: 800; color: var(--you-text); }
+.hl-count small { font-size: 11.5px; color: var(--text-meta); white-space: nowrap; }
+
+.jm-card .jm-head { gap: 12px; min-height: 0; padding: 14px 14px 12px; }
+.jm-card .jm-who { gap: 2px; }
+.jm-card .jm-who b { font-size: 16px; line-height: 20px; white-space: normal; overflow: visible; }
+.jm-card .jm-who small { font-size: 12px; line-height: 16px; white-space: normal; overflow: visible; text-overflow: clip; }
+.jm-card .jm-score { flex: none; gap: 7px; }
+.jm-card .jm-score .num { font-family: var(--display); font-size: 22px; font-weight: 800; }
+.jm-band { display: grid; grid-template-columns: 1fr 1fr 1.25fr; align-items: center; margin: 0 12px 12px; padding: 10px 0; border-radius: 14px; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+.jm-cell { display: grid; justify-items: center; gap: 4px; min-width: 0; padding: 0 6px; }
+.jm-cell + .jm-cell { border-left: 1px solid rgba(255,255,255,.08); }
+.jm-cell > small { font-size: 10.5px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--text-meta); white-space: nowrap; }
+.jm-cell .you-num, .jm-cell .fan-num { min-width: 0; font-size: 28px; text-align: center; }
+.jm-cell.status { gap: 5px; }
+.jm-cell.status > small { font-size: 11.5px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text-secondary); white-space: nowrap; }
+.jm-cell.status > small b { font-weight: 700; color: var(--fan-text); }
+.jm-card.prov .jm-band { box-shadow: inset 0 0 0 1px rgba(255,228,148,.3); }
+/* 5. Top three at narrow widths: the "vs fans" gap wraps under the position and MOTM count instead of running into the
+   You / Fans numbers (it overlapped at 360). */
+.j-row-rating .motm-counts { flex-wrap: wrap; row-gap: 4px; }
+.j-row-rating .vs-gap { white-space: nowrap; }

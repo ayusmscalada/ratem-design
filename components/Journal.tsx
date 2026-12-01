@@ -19,6 +19,7 @@ import { PicksCompare, picksFrom } from "./Picks";
 import { usePrototype } from "./Provider";
 import { CrestHint, StoryCrest } from "./StoryCrest";
 import { SwipeSet, noSubscribe, useReviewParam, useReviewValue } from "./SwipeSet";
+import { GaugeArt, ManagerTeamArt, OverlapArt, TrophyArt } from "./JournalArt";
 import { Delta, FanNum, Img, Kit, ManagerShirt, Moment, NavGlyph, Photo, PlayerFilter, RecordMedal, Sheet, TeamLogo, YouNum, useSwap } from "./ui";
 
 /**
@@ -157,10 +158,11 @@ function JournalRail({ matches, enough }: { matches: JournalMatch[]; enough: boo
   const top = [...MY_PLAYERS].sort((a, b) => b.you - a.you)[0];
   const dash = "—";
   const tiles: { id: JournalTabId; accent: string; label: string; big: ReactNode; line: ReactNode; art?: ReactNode }[] = [
-    { id: "motm", accent: "gold", label: "MOTM Profile", big: enough ? <>{sf.motmMatched}<small>/{sf.rated}</small></> : dash, line: enough ? "MOTM picks that matched the fans" : `After ${MIN_MATCHES} rated matches` },
-    { id: "identity", accent: "sky", label: "Rating Identity", big: enough ? f1(BASELINE.you) : dash, line: enough ? <>Your usual rating · fans {f1(BASELINE.fans)}</> : `After ${MIN_MATCHES} rated matches` },
-    { id: "vs-fans", accent: "gold", label: "You vs Fans", big: enough ? <>{AGREEMENT.season}<small>%</small></> : dash, line: enough ? `of your ratings within ${ALIGNED_WITHIN} of fans` : `After ${MIN_MATCHES} rated matches` },
-    { id: "manager", accent: "blue", label: "Manager & Team", big: enough ? <>{f1(s.managerAvg)}<small> / {f1(s.teamAvg)}</small></> : dash, line: enough ? "Your manager vs team rating" : `After ${MIN_MATCHES} rated matches` },
+    // 1 Dec (mobile dev): every tile gets art in its empty middle, like the player tile's kit (see JournalArt.tsx).
+    { id: "motm", accent: "gold", label: "MOTM Profile", art: <span className={`tile-art j-art${enough ? "" : " dim"}`}><TrophyArt /></span>, big: enough ? <>{sf.motmMatched}<small>/{sf.rated}</small></> : dash, line: enough ? "MOTM picks that matched the fans" : `After ${MIN_MATCHES} rated matches` },
+    { id: "identity", accent: "sky", label: "Rating Identity", art: <span className={`tile-art j-art${enough ? "" : " dim"}`}><GaugeArt value={enough ? BASELINE.you : null} /></span>, big: enough ? f1(BASELINE.you) : dash, line: enough ? <>Your usual rating · fans {f1(BASELINE.fans)}</> : `After ${MIN_MATCHES} rated matches` },
+    { id: "vs-fans", accent: "gold", label: "You vs Fans", art: <span className={`tile-art j-art${enough ? "" : " dim"}`}><OverlapArt /></span>, big: enough ? <>{AGREEMENT.season}<small>%</small></> : dash, line: enough ? `of your ratings within ${ALIGNED_WITHIN} of fans` : `After ${MIN_MATCHES} rated matches` },
+    { id: "manager", accent: "blue", label: "Manager & Team", art: <span className={`tile-art j-art${enough ? "" : " dim"}`}><ManagerTeamArt /></span>, big: enough ? <>{f1(s.managerAvg)}<small> / {f1(s.teamAvg)}</small></> : dash, line: enough ? "Your manager vs team rating" : `After ${MIN_MATCHES} rated matches` },
     { id: "players", accent: "violet", label: "Player Patterns", art: enough ? <span className="tile-art"><Kit no={top.no} size={52} /></span> : undefined, big: enough ? <span className="tile-name">{top.short}</span> : dash, line: enough ? <>Your top-rated player · {f1(top.you)}</> : `After ${MIN_MATCHES} rated matches` },
   ];
   return (
@@ -322,23 +324,29 @@ function MatchCardJ({ m, open, onToggle, focus }: { m: JournalMatch; open: boole
   }, [m.id]);
   return (
     <li ref={ref} id={`jm-${m.id}`} className={`jm-card${prov ? " prov" : ""}`}>
+      {/*
+        1 Dec (mobile dev: "spacing and hierarchy"): the match on top (crest, opponent, competition and date, score), then
+        one band with the two ratings and the fans' status, then the player-by-player toggle. Nothing is cut any more.
+      */}
       <div className="jm-head">
         {/* The opponent's crest opens this match's story (story ring); it replaces the "Insights" button. */}
-        <StoryCrest id={m.id} name={m.opp} size={28} />
+        <StoryCrest id={m.id} name={m.opp} size={36} />
         <span className="jm-who">
           <b>{label(m)}</b>
-          <small>{m.date} · {m.competition}</small>
+          <small>{m.competition} · {m.date}</small>
         </span>
         <span className="jm-score"><span className="num">{m.score}</span><em className={`res ${m.result}`}>{m.result}</em></span>
-        <YouPill value={m.you} />
-        <span className="jm-fan"><FanPill value={m.fans} live={prov} />{prov ? <span className="pill-live">Live</span> : <span className="pill-final">Final</span>}</span>
       </div>
       <CrestHint id={m.id} />
-      {prov ? (
-        <p className="jm-status prov"><span className="fx-live"><i className="live-dot" aria-hidden />Updating live as fans rate · final in <b className="num">{remaining}</b></span></p>
-      ) : (
-        <p className="jm-status final">Final fan rating · {m.fansRated} fans rated</p>
-      )}
+      <div className="jm-band" role="group" aria-label={`Team rating: you ${f1(m.you)}, fans ${f1(m.fans)}${prov ? " so far" : ""}`}>
+        <span className="jm-cell"><small>You</small><YouNum value={m.you} label="Your team rating" /></span>
+        <span className="jm-cell"><small>{prov ? "Fans so far" : "Fans"}</small><FanNum value={m.fans} /></span>
+        {prov ? (
+          <span className="jm-cell status"><span className="pill-live">Live</span><small>final in <b className="num">{remaining}</b></small></span>
+        ) : (
+          <span className="jm-cell status"><span className="pill-final">Final</span><small>{m.fansRated} fans rated</small></span>
+        )}
+      </div>
       <div className="jm-actions">
         <button className="jm-lineup" aria-expanded={open} aria-controls={`jl-${m.id}`} onClick={onToggle}>
           <span>Player by player: you vs the fans</span>
@@ -433,7 +441,8 @@ function MyRatingRow({ p, rank }: { p: MyPlayer; rank: number }) {
 
 function SortChips({ value, onChange, label: aria }: { value: RankSort; onChange: (s: RankSort) => void; label: string }) {
   return (
-    <div className="j-sort" role="group" aria-label={aria}>
+    // 1 Dec (mobile dev: "the rating filter tabs aren't well balanced"): one row, four equal segments, like the Club Hub tabs.
+    <div className="j-sort seg" role="group" aria-label={aria}>
       {RANK_SORTS.map((s) => <button key={s.id} aria-pressed={value === s.id} className={value === s.id ? "on" : ""} onClick={() => onChange(s.id)}>{s.label}</button>)}
     </div>
   );
@@ -461,13 +470,17 @@ function MyPlayerRatings({ matches }: { matches: JournalMatch[] }) {
       <span role="columnheader">Fans</span>
     </div>
   );
-  const cell = (kind: "top" | "low" | "motm", p: MyPlayer, icon: string, title: string, big: string, small: string) => (
-    <div className={`j-tl-cell ${kind}`}>
-      <span className="tl-label"><Img src={icon} size={12} />{title}</span>
-      <Kit no={p.no} size={40} keeper={p.pos === "GK"} />
-      <span className="j-tl-name">{p.short}</span>
-      <b className="num">{big}</b>
-      <small>{small}</small>
+  /*
+   * 1 Dec (mobile dev: "the Highest/Lowest Rated cards look crowded, especially the labels and player names"):
+   * highest and lowest are two roomier tiles (one-line label, the full name, your rating with the fans' beside it), and
+   * most MOTM picks is a full-width strip underneath. No name is cut.
+   */
+  const tile = (kind: "up" | "down", p: MyPlayer, title: string) => (
+    <div className={`j-hl-tile ${kind}`}>
+      <span className="hl-label"><Img src={kind === "up" ? "up-you.svg" : "down-you.svg"} size={12} />{title}</span>
+      <Kit no={p.no} size={46} keeper={p.pos === "GK"} />
+      <b className="hl-name">{p.short}</b>
+      <span className="hl-nums"><YouNum value={p.you} /><small>Fans <b className="num">{f1(p.fans)}</b></small></span>
     </div>
   );
   return (
@@ -484,10 +497,15 @@ function MyPlayerRatings({ matches }: { matches: JournalMatch[] }) {
         {head}
         {ranked.slice(0, 3).map((p, i) => <MyRatingRow key={p.name} p={p} rank={i + 1} />)}
       </div>
-      <div className="j-tl" role="group" aria-label="Your highest rated, lowest rated and most picked player">
-        {cell("top", top, "up-you.svg", "Highest rated", f1(top.you), `Fans ${f1(top.fans)}`)}
-        {cell("low", low, "down-you.svg", "Lowest rated", f1(low.you), `Fans ${f1(low.fans)}`)}
-        {cell("motm", motm, "cup-you.svg", "Most MOTM picks", String(motm.myMotm), `of ${s.rated} matches`)}
+      <div className="j-hl" role="group" aria-label="Your highest rated, lowest rated and most picked player">
+        {tile("up", top, "Highest rated")}
+        {tile("down", low, "Lowest rated")}
+        <div className="j-hl-motm">
+          <Img src="cup-you.svg" size={22} />
+          <span className="hl-text"><small>Most MOTM picks</small><b className="hl-name">{motm.short}</b></span>
+          <Kit no={motm.no} size={40} keeper={motm.pos === "GK"} />
+          <span className="hl-count"><b className="num">{motm.myMotm}</b><small>of {s.rated} matches</small></span>
+        </div>
       </div>
       <p className="j-final-note">{live ? <>Includes {label(live)}: fans are still rating, so the fans&apos; numbers can change until the window closes in {remaining}.</> : <>Fans&apos; numbers are final once a match&apos;s rating window closes. A just-rated match shows straight away, marked Live until then.</>}</p>
       <Sheet open={sheet} onClose={() => setSheet(false)} label="Your player ratings">

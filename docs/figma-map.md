@@ -37,6 +37,9 @@ New components (section 02):
 - Fan take `1649:18131`, with Tag = None, Most similar, Biggest disagreement or Following.
 - Badge medal `1649:18172`: Rookie, Regular, Committed, Supporter, Die Hard.
 - Sheet header `1649:18185`, Section title `1649:18194` and Stat tile `1649:18200`.
+- Palette (1 Dec): every colour on New Phase 1 is now one New Phase 2 already uses. The avatar gradient is brand blue, the warmth is gold rather than orange, the medals use Phase 2's podium tones, and the danger button uses the coral and red set. The only exceptions are third-party marks and the original logo.
+- Edit profile button `1813:21735` (1 Dec): a 36-tall glass pill with a pencil, the same build as the Follow button's Following state. Used on My profile and the Log out backdrop in place of the wide Secondary button.
+- Profile header stat tiles (1 Dec, on My profile, both fan profiles and their three sheet backdrops): Rated · matches, Streak · in a row, Followers. All three share one height with the numbers on one line, on navy glass (4,12,48 at 58%, 12 px background blur).
 - Bottom bar `1566:17452` gained `Open tab=Home` (`1649:18201`).
 - RATEM mark `1688:20664` (30 Nov) is the original Phase 1 logo mark, copied vector for vector from the Phase 1 library "Logo" (remote, key `0241fb19…`): #E8E8E8 R + star with the navy #122172 swoosh.
 - RATEM logo `1688:20686` has two variants: Lockup `1688:20665` and Lockup + tagline `1688:20675`. The wordmark is "ATEM" in Inter Black Italic.
@@ -128,6 +131,24 @@ Prototype (30 Nov, main screens; the secondary screens are Figma only for now):
 23 Nov: Club Hub section tabs are one pill with icons (`936:13558`), and the page is a navy-to-blue gradient instead of black. The five Insights frames got the same: "Tabs (sticky) · pill" holds a 358 pill that clips a sideways-scrolling Track (trophy, face, shirt, ball, clipboard icons), with each frame's Track shifted so its open tab sits centred, as the prototype scrolls it. My Journal keeps its own green tabs.
 
 ### 08 · My Journal
+
+**1 Dec · polish on the first three screens (mobile dev's notes).** Report: `Dec 1-2.pdf`.
+- **Season insight tiles.** The four tiles without a kit now have lit art in "Tile art" (inside `JournalRail:align`, above the number): a trophy, a rating gauge (the needle on your usual rating), the you-and-fans overlap, and the Manager shirt with a ball.
+  - Tiles are 200 tall (196 for a new fan), and the rail lists and their spacers grew to match.
+  - New fan `386:781`: the art at 40% opacity, and the gauge without a value arc.
+  - New frame "Season insights · every tile" `1835:21004`, with label `1836:21098`, at the bottom of 08. The screens clip the rail.
+  - Prototype: `components/JournalArt.tsx`.
+- **Rank tabs.** New component set "Journal rank tabs" `1831:20920` in section 04 (row `23:13647`).
+  - Four variants (`Active=` Your rating / Fans' rating / Biggest gap / MOTM picks): a 358 × 48 pill, four equal 40-tall segments, the active one #074AFF with a blue glow, labels Inter Semi Bold 12.
+  - It replaces the chip rows in Home Default (`1831:20921`), After rating (`1831:20930`) and All players (sheet) (`1831:20939`).
+- **Highest / Lowest / Most MOTM.** It's now a "Highlights" frame (`1831:20948` in Default, `1831:21037` in After rating): two tiles (label, kit 46, full name, your rating with the fans' beside it) plus a full-width gold strip for Most MOTM picks.
+- **Top-three rows (`MyRatingRow`, 12).** The "vs fans" gap, or "Same as fans", is on its own line under the position and MOTM count. In the prototype it wraps the same way, which fixed an overlap at 360.
+- **Rated match cards (all 18 `MatchCardJ`).**
+  - Header: crest, opponent (16), "Competition · date" never cut, and the score (20) on the right. The name block was a captured grid and is now a vertical stack.
+  - Then "Ratings band:margin" with You / Fans / status cells. The status cell holds Final + "N fans rated", or Live + "final in …"; the Live band is outlined in fan yellow, with "Fans so far".
+  - The old status line and the header pills are gone.
+  - The card lists are vertical stacks now, not captured grids.
+- **Frame changes.** Home Default and After rating now hug their content. Bottom bars moved down by the growth. Everything in 08 below y 4700 moved down 372.
 
 23 Nov: the Journal section tabs are the same pill as Club Hub and Insights ("Navigation - Your insight categories · pill", icons medal / ID card / you and fans / clipboard / shirt, open tab Journal green #0f9a62 with a green glow, Track shifted so the open tab sits centred). Done in all 14 frames with the tabs: 361, 359, 360, 363 (·781), 456, 458, 464, 470, 471, 472, 459, 455, 465 (·798) and 401:781. The tab bar is 15px taller, so frames that hug grew, and fixed frames were grown 15px with BottomNav and Sheet re-anchored. The story group tabs, List/Pitch toggle and sort/position chips are unchanged.
 
