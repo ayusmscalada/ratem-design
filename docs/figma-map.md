@@ -3,6 +3,8 @@
 File key `7p8quVPUOpKhAd1RPp0EOV`. Snapshot taken 14 Nov 2026 by reading every page.
 Node IDs change when a frame is recaptured and replaced, so find frames by name if an ID here no longer resolves.
 
+Labels (1 Dec): every frame label on New Phase 1 and New Phase 2 is a short design-only title plus one or two short sentences, with no names, dates, ticket refs or history. 128 Phase 2 labels were rewritten in sections 05, 08, 09 and 10. Label text quoted further down this file may be the older wording. The end-note description `221:14341` moved from 09 back under its title in 10, at (8100, 3356).
+
 | Page | ID | What it holds |
 |---|---|---|
 | New Phase 2 | `20:13555` | Current redesign work: 11 numbered sections (00–10). The source of truth. |
@@ -84,6 +86,22 @@ Home (4 frames):
 - "Matchday strip (warmth)";
 - "Fans rating now (live)" under the Rate card;
 - "Your season so far (warm)", which replaces the season teaser.
+
+Home built around you, D-41/42/43 (RAT-116/117/118, 1 Dec), section 04 `1645:17914`, now 8278 tall:
+- Rating open `1656:14194` and After rating `1658:14700` are rebuilt.
+  - The Matchday strip is gone, and the first tab reads "You".
+  - Content is three "Job · …" frames, each starting with the Section title instance:
+    - Rate next: the Rate card plus fans now, or "Just rated (your numbers + fans live)" `1908:21799`;
+    - Your record: the season card, "Your latest ratings" with 3 rows, and the "All N ratings in My Journal" link;
+    - RATEM noticed: "Discoveries", three cards with a coloured left edge.
+  - The all-fixtures "Your matches" list is removed.
+- Season card: the headline reads "You've picked Salah as MOTM 7 times" (no sub line). The third tile is detached as "Stat tile · Highest rated", Salah 8.4 (`1907:21778` on Rating open).
+- State row at y 6060 (labels above):
+  - new `1910:21415`, new-none `1910:21688`, first `1910:21967`, early `1910:22186`;
+  - closing `1910:22442`, waiting `1910:22694`, caught-up `1910:22955`.
+  - Built with starter / progress / state cards: dashed tiles and pips 0–5.
+- The Filter matches and Top-rated tie sheets still show the old Home behind them. Both opened from the old match list.
+- Prototype: `/home?state=new|new-none|first|early|closing|waiting|caught-up` (`&coach=off` hides the first-match coach), plus `/home?rated=1`. Report `Dec 1-7.pdf`.
 
 Rating:
 - Every rate frame (screen, guide, sheet backdrops) has a "Matchday card (warmth)" instead of the plain match strip, and a "View row · List / Pitch" toggle.
@@ -197,6 +215,28 @@ Card details & mockups row (y 9182)
 | Rating by Result · two results | `469:798` |
 | Rating by Result · one result | `338:781` |
 | You vs Fans · every swipe card | `363:781` |
+
+**Every card, as a flow (1 Dec).** A band at the bottom of section 08, from y 22320; the section is now 31116 tall. Every My Journal card has its own 390 frame, in the order a fan meets it, read like section 10: rows left to right.
+- Frame names: `P2 / My Journal / Flow / <n chapter> / <nn> <card> [· i of n] / Mobile / v1.0`.
+- Set cards carry their set head ("2 of 4") and footer state (Next / Up next / Back to).
+- Frames are 600 apart from x 120. Each has a title above and its prototype link below; a blue tap note sits under the cards where a match opens.
+- Rows:
+  - MOTM Profile (01–06): `1864:21068`, `1864:21211`, `1864:21281`, `1864:21450`, `1864:21599`, `1864:21745`.
+  - MOTM Profile, continued (07–11): `1864:21836`, `1864:21926`, `1864:21998`, plus premium `1864:22062`, `1864:22133`.
+  - Rating Identity (12–15): `1866:21151`, `1866:21197`, `1866:21274`, `1866:21328`.
+  - You vs Fans (16–21): `1866:21381`, `1866:21428`, `1866:21683`, `1866:21919`, `1866:22030`, plus premium `1866:22152`.
+  - Manager & Team, then Player Patterns (22–28): `1867:21331`, `1867:21376`, `1867:21426`, `1867:21504`, `1867:21568`, `1867:21780`, `1867:21851`.
+  - Your player types · premium (29–34): `1867:21924`, `1867:21994`, `1867:22077`, `1867:22136`, `1867:22194`, `1867:22273`.
+- Groups:
+  - header `1869:21698`, row headings `1869:21699`, card titles `1869:21700`;
+  - prototype links `1869:21701`, tap notes `1869:21702`;
+  - lines `1869:21703` (33), line labels `1869:21704`.
+- Line styles:
+  - solid light = swipe within a set;
+  - blue = scroll / up next;
+  - blue dashed = next chapter;
+  - purple dashed = premium.
+- Row breaks use return lines, as in section 10. Purple bands mark the premium groups.
 
 Swipe set navigation (1 Dec):
 - Every set's dot row is now a "Set footer · N of M":
@@ -379,6 +419,28 @@ Club Hub match card, line-up open (26 Nov): what Show opens on a rated full-time
   - the bench `1267:16248`: 3 × 3 auto-layout.
 - The prototype's 358 pitch is widened to the 390 frame (the cards sit 16 from the edges).
 - The line-up ratings are the prototype's sample numbers.
+
+Line-up pitch, D-44 (RAT-119, 1 Dec): one pitch component behind every line-up. The keeper's end is the reference: no six-yard boxes, mirrored penalty boxes, halfway line and round circle exactly in the middle.
+- Component "Pitch · field" `1886:21515` in section 05 (x 180, y 9620): Grass (gradient) plus a Markings frame.
+  - Penalty boxes 254 × 88 at 390 (65% of the width; depth 22.6% of the width), off the top and bottom edges; constraints SCALE / top or bottom.
+  - Halfway line 2 px at half height (stretch / centre); centre circle Ø 134 (centre / centre). Lines white 16%, 2 px.
+- Club Hub card pitch `1267:15971`: the old "Pitch markings" frame is gone. It now holds the instance `1886:21522` plus "Formation · 4-3-3" `1886:21529` (the 11 player cards); the pitch frame has no fill.
+- New row in 05 (label `1887:21890`, captions at y 9586): 4-3-3 `1887:21527`, 4-2-3-1 `1887:21591`, 3-5-2 `1887:21655` (Gomez in for Díaz), 375 `1887:21737` and 360 `1887:21801` (instance rescaled, slots in proportion), spec `1887:21865`. Section 05 is now 10700 tall.
+- Same instance (Grass hidden) in the My Journal line-up `377:863` (its image fill removed) and the New Phase 1 rate pitches `1704:21217` and `1704:21829` (their drawn boxes, six-yard boxes and circle removed).
+- Prototype: `components/PitchField.tsx` in all three pitches; the Club Hub pitch keeps 390:656 (at least 600 tall) with rows at formation slots; `?formation=4-2-3-1` / `?formation=3-5-2`. Report `Dec 1-5.pdf`.
+
+Pitch background options, D-45 (RAT-120, 1 Dec): "Pitch · field" is now a component set `1892:22545` (section 05, x 180, y 10460) with the property Background. Only the Grass layer differs between variants; every instance stays on Current until an option is approved.
+- Variants:
+  - Current `1886:21515`: #00195c → #0e1b2c (52%) → #00195c;
+  - A · Navy throughout `1892:22518`: #00195c → #04113d → #00195c;
+  - B · Mown stripes `1892:22525`: #001652 → #030f38 → #001652, plus five bands of white at 3%;
+  - C · Floodlit centre `1892:22532`: radial #001a5e → #031247 → #020a2e.
+- The D-44 row keeps an instance `1892:22546` where the master used to be.
+- Comparison frames, with the label `1893:23712` at y 10340:
+  - 4-3-3 · 390 ×4 and 3-5-2 · 390 ×4 at y 11270;
+  - 4-3-3 · 375 ×4 and 3-5-2 · 360 ×4 at y 12034.
+- Tokens and readability table `1893:23664` (x 2160, y 10460). Recommended: A. Section 05 is now 12900 tall.
+- Prototype review link `?pitch=a|b|c` on the Club Hub line-up (`data-bg`). Report `Dec 1-6.pdf`.
 
 Navy background (25 Nov): the variable `surface/page` (`22:13560`) is #030B2C instead of black, which recolours the 67 My Journal and story frames bound to it. 240 icon vectors that used the same token were set to plain black first. Six header gradient stops in section 08 now end in navy.
 
