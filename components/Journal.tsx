@@ -19,7 +19,7 @@ import { PicksCompare, picksFrom } from "./Picks";
 import { usePrototype } from "./Provider";
 import { CrestHint, StoryCrest } from "./StoryCrest";
 import { SwipeSet, noSubscribe, useReviewParam, useReviewValue } from "./SwipeSet";
-import { Delta, FanNum, Img, Kit, Moment, NavGlyph, Photo, PlayerFilter, RecordMedal, Sheet, TeamLogo, YouNum, useSwap } from "./ui";
+import { Delta, FanNum, Img, Kit, ManagerShirt, Moment, NavGlyph, Photo, PlayerFilter, RecordMedal, Sheet, TeamLogo, YouNum, useSwap } from "./ui";
 
 /**
  * One header photo per page, chosen for what the page is about (credits: public/photos/CREDITS.md).
@@ -259,7 +259,7 @@ function LineupCompare({ m, focus }: { m: JournalMatch; focus?: DrillFocus | nul
       {view === "list" ? (
         <div className="jl-list" role="table" aria-label={`Player by player: your rating and the fans'${prov ? " so far" : ""}`}>
           <div className="jl-tr head" role="row"><span role="columnheader">Player</span><span role="columnheader">You</span><span role="columnheader">{fansLabel}</span><span role="columnheader">Gap</span></div>
-          {row("coach", <><span className="jl-coach" aria-hidden><Img src="tie-xs.svg" w={3.2} h={7.8} /></span>Head Coach</>, m.manager, fansManagerFor(m))}
+          {row("coach", <><ManagerShirt size={22} />Head Coach</>, m.manager, fansManagerFor(m))}
           {POS_GROUPS.map((g) => (
             <div role="rowgroup" key={g.pos}>
               <div className="jl-group" role="row"><span role="columnheader">{g.label}</span></div>
@@ -509,7 +509,7 @@ function MyPlayerRatings({ matches }: { matches: JournalMatch[] }) {
           {pos === "All" && sort !== "motm" && sort !== "gap" && (
             <div className="rating-row j-row-rating" role="row">
               <span className="rating-rank num" />
-              <span className="coach-badge" aria-hidden><Img src="tie.svg" w={10} h={24} /></span>
+              <ManagerShirt size={40} />
               <div className="rating-who" role="rowheader"><strong>Head Coach</strong><small>Manager</small></div>
               <span role="cell"><YouNum value={s.managerAvg} /></span>
               <span role="cell"><FanNum value={avg(matches.map(fansManagerFor))} /></span>
@@ -760,7 +760,7 @@ function YourRecords({ matches }: { matches: JournalMatch[] }) {
   };
   const art = (r: RareRecord) => {
     if (r.kind === "teamHigh" || r.kind === "teamLow") return <TeamLogo name={r.m.opp} size={34} />;
-    if (r.kind === "mgrHigh" || r.kind === "mgrLow") return <span className="rec-coach"><Img src="tie.svg" w={9} h={22} /></span>;
+    if (r.kind === "mgrHigh" || r.kind === "mgrLow") return <ManagerShirt size={34} />;
     return <>{r.p && <Kit no={r.p.no} size={34} keeper={r.p.pos === "GK"} />}{r.q && <Kit no={r.q.no} size={34} keeper={r.q.pos === "GK"} />}</>;
   };
   return (

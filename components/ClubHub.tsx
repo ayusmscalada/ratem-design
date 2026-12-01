@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import Link from "next/link";
 import { CLUB, DIVISIVE, LOW_SAMPLE_MATCHES, FAN_MEDIAN, FAN_MOOD, MANAGER, MANAGER_SEASON, SEASON, SQUAD, TEAM_SEASON, UPDATED, byMove, nextUpdate, shiftOf, shiftsFor, type Fixture, type Rating } from "@/lib/data";
 import { MatchCard, type RatingsSheet } from "./MatchCard";
@@ -9,7 +9,8 @@ import { FilterSheet } from "./FilterSheet";
 import { useRace } from "./Insights";
 import { RaceScene } from "./RaceScene";
 import { CompetitionArt, CompetitionIcon, competitionKind } from "./CompetitionSkin";
-import { Delta, FanNum, Img, Kit, Photo, Sheet, TeamLogo, useFitName } from "./ui";
+import { Delta, FanNum, Img, Kit, ManagerShirt, Photo, Sheet, TeamLogo, useFitName } from "./ui";
+import { PINNED_BAR, useCollapsingHeader } from "./CollapsingHeader";
 
 /*
  * Club Hub = the fanbase. My Journal = the user. (Client rule, 4 Nov.)
@@ -22,15 +23,15 @@ import { Delta, FanNum, Img, Kit, Photo, Sheet, TeamLogo, useFitName } from "./u
  * failure that rolls back, signed out (asks to sign in) and restricted (explains why). The label
  * never promises notifications.
  */
-function FollowButton() {
+function FollowButton({ mini, hidden }: { mini?: boolean; hidden?: boolean }) {
   const { follow, toggleFollow, edges } = usePrototype();
   const pending = follow === "pending_follow" || follow === "pending_unfollow";
   const on = follow === "following" || follow === "pending_unfollow";
   const restricted = edges.account === "restricted";
   const label = follow === "pending_follow" ? "Following…" : follow === "pending_unfollow" ? "Unfollowing…" : on ? "Following" : "Follow";
   return (
-    <button className={`follow-btn${on ? " on" : ""}${pending ? " pending" : ""}${restricted ? " restricted" : ""}`}
-      onClick={toggleFollow} aria-pressed={on} aria-busy={pending} aria-disabled={pending || restricted}
+    <button className={`follow-btn${mini ? " mini" : ""}${on ? " on" : ""}${pending ? " pending" : ""}${restricted ? " restricted" : ""}`}
+      onClick={toggleFollow} tabIndex={hidden ? -1 : undefined} aria-pressed={on} aria-busy={pending} aria-disabled={pending || restricted}
       aria-label={restricted ? `Follow ${CLUB}: not available for this account` : on ? `Following ${CLUB}. Tap to unfollow` : `Follow ${CLUB}`}>
       {pending ? <i className="follow-spin" aria-hidden /> : on ? <span aria-hidden>✓</span> : <span aria-hidden>+</span>}
       {label}
@@ -50,13 +51,49 @@ function ClubName({ name }: { name: string }) {
   return <strong ref={ref} className="club-name">{name}</strong>;
 }
 
-function HubHeader() {
+/**
+ * Review only (D-38): `?club=long` shows a long club name (and the shield fallback crest) in the header and the pinned
+ * bar, to check both fit at 360.
+ */
+function useClubName() {
+  const [name, setName] = useState(CLUB);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-off read of the review link on load
+    if (new URLSearchParams(window.location.search).get("club") === "long") setName("Borussia Mönchengladbach");
+  }, []);
+  return name;
+}
+
+/**
+ * D-38 (30 Nov, client): the main Club Hub header collapses on scroll, like the Insights header (D-33), but measured on
+ * this page. The full header keeps its approved size and scrolls with the page; nothing changes height, so the cards
+ * never jump and no blank gap can open (also not after coming back from the race or Insights: the state is read from
+ * the scroll position when the page mounts). Once the club name has scrolled under the top, a 48 bar fades in with the
+ * crest, the name and Follow, and the Overview / Ratings / Fixtures tabs stick right under it: 48 + 69 = 117 pinned,
+ * instead of 241 + 69 = 310 for the full header and tabs. Scrolling back until the name shows again fades it out
+ * (12px dead zone, 220ms; reduced motion = no slide).
+ */
+function PinnedBar({ barRef, pinned, name }: { barRef: RefObject<HTMLDivElement | null>; pinned: boolean; name: string }) {
+  const ref = useRef<HTMLElement>(null);
+  const { follow } = usePrototype();
+  // A long name steps down to 16 on one line, then wraps to two (never cut, never an ellipsis).
+  useFitName(ref, (el) => { const slot = el.parentElement; return slot ? { box: slot, width: slot.clientWidth } : null; }, [name, follow], 16);
+  return (
+    <div className="ib-pinned hub-pinned" ref={barRef} aria-hidden={!pinned}>
+      <span className="hp-crest"><TeamLogo name={name} size={28} /></span>
+      <span className="hp-slot"><b ref={ref} className="ibp-name">{name}</b></span>
+      <FollowButton mini hidden={!pinned} />
+    </div>
+  );
+}
+
+function HubHeader({ headerRef, name }: { headerRef: RefObject<HTMLElement | null>; name: string }) {
   const { showToast, fixtures, edges } = usePrototype();
   const archived = edges.season === "archived";
   const next = archived ? null : nextUpdate(fixtures);
   const outside = () => showToast("This action is outside the Club Hub prototype.");
   return (
-    <header className="hub-header">
+    <header className="hub-header" ref={headerRef}>
       <Photo className="hub-photo" src="/photos/stadium-night.jpg" priority />
       <div className="hub-bar">
         <div className="hub-title"><Img src="shield.svg" w={18.5} h={22} /><span>Club Hub</span></div>
@@ -74,10 +111,10 @@ function HubHeader() {
       <div className="club-row">
         <span className="club-crest">
           {/* The club's own crest; with no crest asset, the same shield fallback as everywhere else (27 Nov, D-30). */}
-          <TeamLogo name={CLUB} size={72} />
+          <TeamLogo name={name} size={72} />
         </span>
         <div className="club-id">
-          <ClubName name={CLUB} />
+          <ClubName name={name} />
           <span className="club-season">Season {SEASON} · {archived ? "final" : "the fanbase"}</span>
         </div>
         <FollowButton />
@@ -335,7 +372,7 @@ function SectionNav() {
       entries.forEach((e) => seen.set(e.target.id, e.isIntersecting));
       const first = SECTIONS.find((s) => seen.get(s.id));
       if (first) setActive(first.id);
-    }, { root, rootMargin: "-110px 0px -55% 0px" });
+    }, { root, rootMargin: `-${PINNED_BAR + 77}px 0px -55% 0px` });
     SECTIONS.forEach((s) => { const el = document.getElementById(s.id); if (el) io.observe(el); });
     return () => io.disconnect();
   }, []);
@@ -344,7 +381,14 @@ function SectionNav() {
       <div className="seg-pill">
         {SECTIONS.map((s) => (
           <a key={s.id} href={`#${s.id}`} aria-current={active === s.id ? "location" : undefined} className={active === s.id ? "on" : ""}
-            onClick={(e) => { e.preventDefault(); document.getElementById(s.id)?.scrollIntoView({ behavior: "smooth", block: "start" }); setActive(s.id); }}>
+            onClick={(e) => {
+              e.preventDefault();
+              // D-38: Overview is the top of the page, so it scrolls all the way back and the full header opens again.
+              const smooth = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+              if (s.id === SECTIONS[0].id) document.querySelector(".screen")?.scrollTo({ top: 0, behavior: smooth });
+              else document.getElementById(s.id)?.scrollIntoView({ behavior: smooth, block: "start" });
+              setActive(s.id);
+            }}>
             <svg className="seg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{TAB_ICON[s.icon]}</svg>
             {s.label}
           </a>
@@ -359,7 +403,8 @@ function RatingRow({ r, rank, manager }: { r: Rating; rank?: number; manager?: b
     <div className="rating-row fans-only" role="row">
       {rank && <span className="rating-rank num">{rank}</span>}
       {manager ? (
-        <span className="coach-badge" aria-hidden><Img src="tie.svg" w={10} h={24} /></span>
+        // 30 Nov (client): the manager wears his own shirt at the kits' size, no circle, so he lines up with the players.
+        <ManagerShirt size={44} />
       ) : (
         <Kit no={r.no} size={44} keeper={r.pos === "GK"} />
       )}
@@ -459,9 +504,15 @@ export function ClubHub() {
     return () => clearTimeout(clear);
   }, [focusFixture, setFocusFixture]);
 
+  const name = useClubName();
+  const headerRef = useRef<HTMLElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const pinned = useCollapsingHeader(headerRef, barRef, "hub");
+
   return (
-    <div className="hub page-in">
-      <HubHeader />
+    <div className={`hub page-in${pinned ? " pinned" : ""}`}>
+      <PinnedBar barRef={barRef} pinned={pinned} name={name} />
+      <HubHeader headerRef={headerRef} name={name} />
       <SectionNav />
       {archived && (
         <div className="season-banner" role="note">

@@ -87,7 +87,7 @@ export function useStoryAnnounce(key: string | undefined, at: number, of: number
  * steps down to 26 when the room is tight. Only past that does it wrap. Club Hub and Insights headers share it (27 Nov,
  * D-30), so a long club name behaves the same in both. In the app this is the platform's auto-size text.
  */
-export function useFitName(ref: RefObject<HTMLElement | null>, roomOf: (el: HTMLElement) => { box: Element; width: number } | null, deps: unknown[]) {
+export function useFitName(ref: RefObject<HTMLElement | null>, roomOf: (el: HTMLElement) => { box: Element; width: number } | null, deps: unknown[], min = 26) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -97,7 +97,7 @@ export function useFitName(ref: RefObject<HTMLElement | null>, roomOf: (el: HTML
       const room = roomOf(el);
       if (!room || !room.width) return;
       let size = parseFloat(getComputedStyle(el).fontSize);
-      while (el.getBoundingClientRect().width > room.width && size > 26) { size -= 1; el.style.fontSize = `${size}px`; }
+      while (el.getBoundingClientRect().width > room.width && size > min) { size -= 1; el.style.fontSize = `${size}px`; }
       if (el.getBoundingClientRect().width > room.width) el.style.whiteSpace = "normal";
     };
     fit();
@@ -283,6 +283,58 @@ export function Kit({ no, size = 56, label, keeper, clearNo }: { no?: number | s
           <text x="32" y="47" textAnchor="middle" className="kit-no" style={KIT_NO_FONT} fontSize={clearNo ? 25 : 20} fill={KIT.number}>{no}</text>
         </g>
       )}
+    </svg>
+  );
+}
+
+/**
+ * The manager in a list of players (30 Nov, client): his own shirt instead of a tie in a circle, so he lines up with the
+ * players. Same silhouette, outline, size and shadow as the RATEM kit, but a pale pinstriped dress shirt with a pointed
+ * collar, a chest pocket and a RATEM-blue tie with sky stripes. No number and no R: it isn't a kit. Use the same size
+ * as the kits in that list.
+ */
+export function ManagerShirt({ size = 44, label }: { size?: number; label?: string }) {
+  const id = useId().replace(/:/g, "");
+  return (
+    <svg className={`kit kit-${kitTier(size)} kit-mgr`} width={size} height={size * 0.94} viewBox="0 0 64 60" role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+      <defs>
+        <clipPath id={`m${id}`}><path d={SHIRT} /></clipPath>
+        <linearGradient id={`ms${id}`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset=".55" stopColor="#e6eeff" />
+          <stop offset="1" stopColor="#b9cbf7" />
+        </linearGradient>
+        <linearGradient id={`mt${id}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#2a6bff" />
+          <stop offset="1" stopColor={KIT.base} />
+        </linearGradient>
+        <clipPath id={`mb${id}`}><path d="M30.5 10.2h3l2.6 29.6L32 45.2l-4.1-5.4Z" /></clipPath>
+      </defs>
+      <g clipPath={`url(#m${id})`}>
+        <rect width="64" height="60" fill={`url(#ms${id})`} />
+        {/* pinstripes */}
+        <g stroke="#8fb0f2" strokeWidth=".7" opacity=".55">
+          {[6, 10, 14, 18, 22, 26, 38, 42, 46, 50, 54, 58].map((x) => <path key={x} d={`M${x} 0v60`} />)}
+        </g>
+        {/* sleeve cuffs, like the kit's */}
+        <path d="M2 14 9 28 11.6 26.7 4.6 12.6Z" fill="#c4d4fb" />
+        <path d="M62 14 55 28 52.4 26.7 59.4 12.6Z" fill="#c4d4fb" />
+        {/* chest pocket */}
+        <path d="M39.5 20.5h6.4v6.2q-3.2 1.6-6.4 0Z" fill="none" stroke="#8fb0f2" strokeWidth=".9" strokeLinejoin="round" />
+        {/* soft shade down the sides, so the shirt reads as lit like the kits */}
+        <rect x="16" y="0" width="5" height="60" fill={KIT.deep} opacity=".06" />
+        <rect x="43" y="0" width="5" height="60" fill={KIT.deep} opacity=".1" />
+      </g>
+      {/* tie: knot, then the blade with sky stripes */}
+      <path d="M29.4 5.4h5.2l-1.1 4.8h-3Z" fill={KIT.base} stroke={KIT.deep} strokeWidth=".7" strokeLinejoin="round" />
+      <path d="M30.5 10.2h3l2.6 29.6L32 45.2l-4.1-5.4Z" fill={`url(#mt${id})`} stroke={KIT.deep} strokeWidth=".8" strokeLinejoin="round" />
+      <g clipPath={`url(#mb${id})`} stroke={KIT.sky} strokeWidth="1.3" opacity=".85">
+        <path d="M26 18 38 12M26 25 38 19M26 32 38 26M26 39 38 33M26 46 38 40" />
+      </g>
+      {/* pointed collar over the tie */}
+      <path d="M25.6.8 32 5.6 25.2 11.4 22.4 3Z" fill="#ffffff" stroke={KIT.deep} strokeWidth=".9" strokeLinejoin="round" />
+      <path d="M38.4.8 32 5.6 38.8 11.4 41.6 3Z" fill="#ffffff" stroke={KIT.deep} strokeWidth=".9" strokeLinejoin="round" />
+      <path d={SHIRT} fill="none" stroke={KIT.deep} strokeWidth="1.6" strokeLinejoin="round" />
     </svg>
   );
 }

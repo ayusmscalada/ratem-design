@@ -715,7 +715,6 @@ button:disabled { cursor: default; }
   .ext strong { font-size: 48px; }
   .club-strip { flex-wrap: wrap; row-gap: 8px; }
 }
-.coach-badge { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #1f3fd1, #0e1e72); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.25); }
 .rating-who strong { font-size: 14px; }
 .st-rank, .medal { font-family: var(--head); }
 .sheet-pick .kit { margin-right: 2px; }
@@ -1376,7 +1375,6 @@ body { font-family: var(--sans); font-size: 14px; line-height: 1.45; }
 .jl-tr.head { min-height: 30px; border-top: 0; font-size: 10.5px; font-weight: 600; color: var(--text-meta); background: rgba(0,0,0,.25); }
 .jl-tr.gap { background: rgba(255,138,128,.07); box-shadow: inset 3px 0 0 var(--status-negative); }
 .jl-who { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.jl-coach { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.12); }
 .jl-group { padding: 10px 14px 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--text-meta); }
 .jl-tr .delta { font-size: 13px; }
 .jl > .jl-key { padding: 8px 14px 12px; }
@@ -1966,8 +1964,6 @@ button.step:disabled { cursor: default; }
 .sm-rec-dots i { width: 6px; height: 6px; border-radius: 99px; background: rgba(255,211,77,.35); transition: width .25s; }
 .sm-rec-dots i.on { width: 18px; background: var(--gold); }
 .sm-rec-next { font-size: 12px; color: var(--text-meta); margin-bottom: -6px; }
-.sm-rec-coach { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%; background: rgba(0,0,0,.28); box-shadow: inset 0 0 0 1.5px rgba(255,211,77,.45); }
-.rec-coach { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: rgba(0,0,0,.28); box-shadow: inset 0 0 0 1px rgba(255,211,77,.45); }
 
 /* Story 04 By position, 17 Nov (Michel: use the full height, let it breathe): headline = biggest change from your usual */
 .sm-body:has(> .sm-pos) { gap: 16px; }
@@ -2404,9 +2400,9 @@ button.step:disabled { cursor: default; }
 .race-banner { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; margin-top: -4px; padding: 12px 14px 12px 12px; border-radius: 16px;
   background: linear-gradient(105deg, #2350ff 0%, #0b2fb8 46%, #0a1d72 100%);
   box-shadow: inset 0 0 0 1.5px rgba(255,211,77,.8), 0 12px 26px rgba(3,10,50,.45), 0 0 24px rgba(255,211,77,.16); }
-/* D-37 (client chose option A, 30 Nov): a soft, feathered diagonal sheen, about a third of the old glare's strength,
-   so it no longer cuts through a long name or the gap. The gold corner glow and the top line stay. */
-.race-banner::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(112deg, transparent 50%, rgba(255,211,77,.08) 60%, rgba(255,211,77,.03) 70%, transparent 80%), radial-gradient(70% 130% at 100% 0, rgba(255,211,77,.26), transparent 62%); }
+/* D-39 (30 Nov, client): no glare at all. The diagonal sheen (D-37 option A) is gone for good, so nothing crosses the
+   leader's name or the gap. What stays: the blue field, the gold border, the round gold corner glow and the gold top line. */
+.race-banner::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(70% 130% at 100% 0, rgba(255,211,77,.26), transparent 62%); }
 .race-banner::after { content: ""; position: absolute; left: 16px; right: 16px; top: 0; height: 2px; background: linear-gradient(90deg, transparent, #ffe48a, transparent); }
 .rb-medal { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6d0, #ffd34d 45%, #b8860b); box-shadow: 0 0 0 3px rgba(255,211,77,.28), 0 6px 14px rgba(0,0,0,.35), inset 0 -3px 6px rgba(120,80,0,.35); }
 .rb-copy { min-width: 0; }
@@ -2814,3 +2810,36 @@ a.fm-note::after { inset: -14px -4px; }
 .ib-meta { align-self: stretch; }
 .answer-big .you-num { display: inline; min-width: 0; text-align: inherit; font-size: 1em; line-height: inherit; }
 .rm-why { background: rgba(61,123,255,.08); box-shadow: inset 0 0 0 1px rgba(61,123,255,.25); }
+
+/* ---------- D-40 (30 Nov, client): Who's Up, Who's Down shows the top three per group ----------
+   "Show N more" sits right under its own list (full width, 44 tall, the card's violet), "Show less" once open.
+   The extra rows fade and slide in, a few ms apart; with reduced motion they just appear. */
+.mv-toggle { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 2px; border-radius: 14px;
+  font-size: 13px; font-weight: 700; color: #d9ccff; background: rgba(124,92,255,.12); box-shadow: inset 0 0 0 1px rgba(124,92,255,.32); transition: background .2s; }
+.mv-toggle:hover { background: rgba(124,92,255,.2); }
+.mv-toggle:active { transform: scale(.98); }
+.mv-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.mv-group { scroll-margin-top: 120px; }
+.movers li.mv-more { animation: mv-in .24s var(--ease) both; }
+@keyframes mv-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .movers li.mv-more { animation: none; } }
+
+/* ---------- D-38 (30 Nov, client): the main Club Hub header collapses on scroll ----------
+   Same behaviour as the Insights pinned bar (D-33), measured on this page: the full header (241) keeps its approved
+   size and scrolls away; a 48 bar with the crest (28), the name (22, steps down to 16, then two lines) and a small
+   Follow fades in once the name passes under it, and the tabs (69) stick right under the bar. 117 pinned in all. */
+.hub-pinned { gap: 10px; padding: 0 16px; }
+.hub.pinned .hub-pinned { opacity: 1; transform: none; pointer-events: auto; }
+.hp-crest { flex: none; display: grid; place-items: center; width: 28px; height: 28px; }
+.hp-crest .crest { filter: drop-shadow(0 0 1px rgba(255,255,255,.9)) drop-shadow(0 0 6px rgba(120,160,255,.55)); }
+/* The slot is a block (not flex), so the name keeps its natural width and the fit can measure it */
+.hp-slot { flex: 1; min-width: 0; display: block; line-height: 0; }
+.hub-pinned .ibp-name { display: inline-block; vertical-align: middle; overflow: visible; text-overflow: clip; line-height: 1.02; }
+.follow-btn.mini { position: relative; min-height: 32px; padding: 0 12px; gap: 5px; font-size: 12.5px; }
+.follow-btn.mini > span { font-size: 13px; }
+.follow-btn.mini::after { content: ""; position: absolute; inset: -6px -2px; } /* 44 tap area */
+.hub > .section-nav { top: 48px; transition: box-shadow .22s var(--ease); }
+.hub.pinned > .section-nav { box-shadow: 0 8px 18px rgba(0,0,0,.28); }
+/* A section opened from the tabs lands 12 below the pinned bar and tabs (48 + 69 + 12), never beneath them */
+.hub .hub-section { scroll-margin-top: 129px; }
+.hub .fixture { scroll-margin-top: 129px; }

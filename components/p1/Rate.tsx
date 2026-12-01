@@ -15,7 +15,7 @@ import { MIN_PLAYERS, RATE_FILL, RATE_LIST, RATE_SAMPLE, type RatePerson } from 
 import { CompetitionArt } from "../CompetitionSkin";
 import { usePrototype } from "../Provider";
 import { useReviewParam, useReviewValue } from "../SwipeSet";
-import { Kit, TeamLogo } from "../ui";
+import { Kit, ManagerShirt, TeamLogo } from "../ui";
 import { Btn, Icon, IconBtn, P1Sheet, PageBar, StatTile, TextArea } from "./kit";
 import { saveSubmitted, useMounted, useOpenRated } from "./store";
 
@@ -44,7 +44,8 @@ function Matchday() {
 }
 
 function Who({ p }: { p: RatePerson }) {
-  return p.group === "manager" ? <span className="p1-mgr"><Icon name="user" /></span> : <Kit no={p.no} size={40} keeper={p.pos === "GK"} />;
+  // 30 Nov (client): the manager wears his own shirt at the kits' size, no circle, the same as on the Club Hub board.
+  return p.group === "manager" ? <ManagerShirt size={40} /> : <Kit no={p.no} size={40} keeper={p.pos === "GK"} />;
 }
 
 /** The open player: big number, slider, − / + in 0.1 steps, Make MOTM. */
@@ -238,7 +239,7 @@ export function Rate() {
         ) : (
           <>
             <button type="button" className="p1-dugout" onClick={() => openOnPitch("coach")} aria-label={`Head Coach, ${ratings.coach === undefined ? "not rated" : `your rating ${ratings.coach.toFixed(1)}`}`}>
-              <span className="p1-mgr"><Icon name="user" /></span>
+              <ManagerShirt size={40} />
               <span><b>Head Coach</b>Manager · in the dugout</span>
               {ratings.coach === undefined ? <span className="p1-ratebtn"><Icon name="plus" size={14} />Rate</span> : <b className="p1-you">{ratings.coach.toFixed(1)}</b>}
             </button>

@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { usePrototype } from "./Provider";
 import { Img } from "./ui";
 import { HUB_TAB_ICON, JOURNAL_TAB_ICON } from "./TabIcons";
-import { TABS, type EdgeStates } from "@/lib/data";
+import { TABS, type EdgeStates, type ShiftCase } from "@/lib/data";
 import { JOURNAL_TABS } from "@/lib/journal";
 
 /* ---------- review panel (outside the app) ----------
@@ -103,7 +103,7 @@ const GROUPS: Group[] = [
       { id: "managerGap", label: "Manager: Home vs Away", opts: [{ v: "gap", short: "Differ", hint: "Home and away differ" }, { v: "equal", short: "Equal", hint: "Home and away equal" }], get: (e) => e.managerGap, set: (v) => ({ managerGap: v as EdgeStates["managerGap"] }) },
       { id: "managerTrend", label: "Manager Rating Trend", opts: [{ v: "many", short: "Five", hint: "Five fixtures" }, { v: "one", short: "One", hint: "One fixture" }, { v: "none", short: "None", hint: "No fixtures" }], get: (e) => e.managerTrend, set: (v) => ({ managerTrend: v as EdgeStates["managerTrend"] }) },
       { id: "draws", label: "Team Rating by Result", opts: [{ v: "yes", short: "Has draws" }, { v: "no", short: "No draws" }], get: (e) => (e.draws ? "yes" : "no"), set: (v) => ({ draws: v === "yes" }) },
-      { id: "shiftCase", label: "Who's Up groups", opts: [{ v: "mixed", short: "Both" }, { v: "up", short: "Warming only" }, { v: "down", short: "Cooling only" }, { v: "none", short: "Nobody moving" }], get: (e) => e.shiftCase, set: (v) => ({ shiftCase: v as "mixed" | "up" | "down" | "none" }) },
+      { id: "shiftCase", label: "Who's Up groups", opts: [{ v: "mixed", short: "Both" }, { v: "up", short: "Warming only" }, { v: "down", short: "Cooling only" }, { v: "none", short: "Nobody moving" }, { v: "three", short: "3 each" }, { v: "many", short: "10 + 4", hint: "10 warming, 4 cooling (D-40)" }], get: (e) => e.shiftCase, set: (v) => ({ shiftCase: v as ShiftCase }) },
       { id: "partial", label: "Who's Up, Who's Down", opts: [{ v: "ok", short: "Loaded" }, { v: "fail", short: "Partial", hint: "Failed (partial load)" }], get: (e) => (e.partial ? "fail" : "ok"), set: (v) => ({ partial: v === "fail" }) },
     ],
   },

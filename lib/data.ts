@@ -124,7 +124,7 @@ export type EdgeStates = {
   /** D-36: only the leader has an award (early season), so the chase has no contenders yet. */
   raceSolo: boolean;
   /** D-35 review: who qualifies in Who's Up, Who's Down's All view (warming and cooling, only one side, or nobody). */
-  shiftCase: "mixed" | "up" | "down" | "none";
+  shiftCase: ShiftCase;
 };
 
 /** Low-sample example: early season, only this many rating windows have closed. */
@@ -242,8 +242,29 @@ const LEVEL: Record<string, (number | null)[]> = {
   "Alexander-Arnold": [6.3, 6.6, 6.4, 6.5, 6.2],
   Salah: [8.0, 8.2, 8.1, 8.0, 8.2],
 };
-export function shiftsFor(mode: "mixed" | "up" | "down" | "none"): Shift[] {
+/**
+ * D-40 review (30 Nov): a busy month where more players move than the card shows at first. With `?shift=many`
+ * 10 players are warming up and 4 cooling down; with `?shift=three` exactly 3 in each group (no Show more).
+ * No goalkeepers (Phase 2 rule). Same rule as always (SHIFT_RULE), the numbers just qualify more players.
+ */
+const MORE: Shift[] = [
+  { name: "Dominik Szoboszlai", short: "Szoboszlai", pos: "MID", no: 8, season: 6.7, seasonN: 17, ratings: [7.0, 7.4, 7.8, 7.6, 7.7] },
+  { name: "Luis Díaz", short: "Díaz", pos: "FWD", no: 7, season: 7.0, seasonN: 18, ratings: [7.8, 7.5, 8.0, 7.6, 7.6] },
+  { name: "Curtis Jones", short: "Jones", pos: "MID", no: 17, season: 6.6, seasonN: 14, ratings: [7.2, 7.0, 7.4, 7.3, 7.1] },
+  { name: "Ryan Gravenberch", short: "Gravenberch", pos: "MID", no: 38, season: 7.1, seasonN: 18, ratings: [7.3, 7.6, 7.9, 7.7, 7.5] },
+  { name: "Andrew Robertson", short: "Robertson", pos: "DEF", no: 26, season: 6.5, seasonN: 16, ratings: [6.9, 7.0, 7.2, 6.8, 7.1] },
+  { name: "Ibrahima Konaté", short: "Konaté", pos: "DEF", no: 5, season: 6.9, seasonN: 15, ratings: [7.1, 7.4, 7.5, 7.2, 7.3] },
+  { name: "Diogo Jota", short: "Jota", pos: "FWD", no: 20, season: 6.8, seasonN: 9, ratings: [7.1, null, 7.4, 7.2, 7.1] },
+  { name: "Conor Bradley", short: "Bradley", pos: "DEF", no: 84, season: 6.6, seasonN: 10, ratings: [6.8, 7.0, 6.9, 7.1, 7.0] },
+  { name: "Wataru Endo", short: "Endo", pos: "MID", no: 3, season: 6.6, seasonN: 11, ratings: [6.0, 5.9, 6.3, 6.1, 6.2] },
+  { name: "Joe Gomez", short: "Gomez", pos: "DEF", no: 2, season: 6.8, seasonN: 12, ratings: [6.5, 6.2, 6.4, 6.3, 6.6] },
+  { name: "Kostas Tsimikas", short: "Tsimikas", pos: "DEF", no: 21, season: 6.5, seasonN: 9, ratings: [6.0, 6.1, 5.9, 6.2, 6.3] },
+];
+export type ShiftCase = "mixed" | "up" | "down" | "none" | "many" | "three";
+export function shiftsFor(mode: ShiftCase): Shift[] {
   if (mode === "mixed") return SHIFTS;
+  if (mode === "many") return [...SHIFTS, ...MORE];
+  if (mode === "three") return [...SHIFTS, ...MORE.filter((s) => ["Szoboszlai", "Endo", "Gomez"].includes(s.short))];
   const level = (s: Shift) => {
     const st = shiftOf(s).state;
     return (mode === "none" && (st === "up" || st === "down")) || (mode === "up" && st === "down") || (mode === "down" && st === "up");

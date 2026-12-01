@@ -12,7 +12,7 @@ import { MY_TAKE, RATE_LIST, REPORT_TAKE, TAKES, type Take } from "@/lib/p1";
 import { CompetitionArt } from "../CompetitionSkin";
 import { usePrototype } from "../Provider";
 import { useReviewParam, useReviewValue } from "../SwipeSet";
-import { Kit, TeamLogo } from "../ui";
+import { Kit, ManagerShirt, TeamLogo } from "../ui";
 import { Avatar, Btn, Chips, Choices, FanTake, Group, Icon, IconBtn, P1Sheet, PageBar, PhotoBg, Row, SectionTitle, TextArea } from "./kit";
 import { useOpenRated, useSubmitted, type Submitted } from "./store";
 
@@ -80,7 +80,7 @@ function RatingsTab({ s }: { s: Submitted }) {
             const g = s.ratings[p.key] - p.fans;
             return (
               <div className={`p1-tr${Math.abs(g) >= 0.5 ? " gap" : ""}`} role="row" key={p.key}>
-                <span className="p1-tr-who" role="rowheader">{p.group === "manager" ? <span className="p1-mgr" style={{ width: 28, height: 28 }}><Icon name="user" size={14} /></span> : <Kit no={p.no} size={26} keeper={p.pos === "GK"} />}<span>{p.short}<small>{p.pos}</small></span></span>
+                <span className="p1-tr-who" role="rowheader">{p.group === "manager" ? <ManagerShirt size={26} /> : <Kit no={p.no} size={26} keeper={p.pos === "GK"} />}<span>{p.short}<small>{p.pos}</small></span></span>
                 <span role="cell" className="p1-n you">{s.ratings[p.key].toFixed(1)}</span>
                 <span role="cell" className="p1-n fan">{p.fans.toFixed(1)}</span>
                 <span role="cell" className={`p1-gap${Math.abs(g) >= 0.5 ? " big" : ""}`}>{gapText(g)}</span>

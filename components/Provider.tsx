@@ -92,7 +92,7 @@ export function Provider({ children }: { children: ReactNode }) {
     if (q.get("proposal") === "1") next.proposal = true;
     if (q.get("race") === "solo") next.raceSolo = true;
     const sc = q.get("shift");
-    if (sc === "up" || sc === "down" || sc === "none") next.shiftCase = sc;
+    if (sc === "up" || sc === "down" || sc === "none" || sc === "many" || sc === "three") next.shiftCase = sc;
     if (Object.keys(next).length) setEdgeState((e) => ({ ...e, ...next }));
     const fol = q.get("follow");
     if (fol === "following" || fol === "pending_follow" || fol === "pending_unfollow") setFollow(fol);

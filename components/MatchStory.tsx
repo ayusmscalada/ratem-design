@@ -14,7 +14,7 @@ import { StandoutScene } from "./StandoutScene";
 import { RopeScene } from "./RopeScene";
 import { PremiumBadge, label, useJournalMatches } from "./Journal";
 import { usePrototype } from "./Provider";
-import { Delta, Img, Kit, RecordMedal, TeamLogo, useStoryAnnounce } from "./ui";
+import { Delta, Img, Kit, ManagerShirt, RecordMedal, TeamLogo, useStoryAnnounce } from "./ui";
 
 /*
  * Post-match insights as full-screen story moments (team decision, 3 Nov): hierarchy, one key
@@ -389,7 +389,7 @@ function RareCard({ r, i, n }: { r: RareRecord; i: number; n: number }) {
         </>
       ) : r.kind === "mgrHigh" || r.kind === "mgrLow" ? (
         <>
-          <div className="sm-player"><span className="sm-rec-coach" aria-hidden><Img src="tie.svg" w={14} h={34} /></span><b className="sm-rec-name">Head Coach</b></div>
+          <div className="sm-player"><ManagerShirt size={64} /><b className="sm-rec-name">Head Coach</b></div>
           <strong className="sm-hero num gold">{f1(r.value)}</strong>
         </>
       ) : r.p ? (

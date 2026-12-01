@@ -96,7 +96,7 @@ function raceHeadline(race: ReturnType<typeof ranked>) {
  */
 function RaceBanner({ race }: { race: ReturnType<typeof ranked> }) {
   const head = raceHeadline(race);
-  // D-37: the client chose option A (30 Nov), a soft feathered sheen instead of the hard diagonal glare (see globals.css).
+  // D-39 (30 Nov): no glare on the banner at all, only the gold corner glow and top line (see globals.css).
   return (
     <div className="race-banner plain">
       <div className="rb-copy">
@@ -244,10 +244,35 @@ function ShiftPlayer({ s, onAll }: { s: Shift; onAll: () => void }) {
   );
 }
 
+/**
+ * D-40 (30 Nov, client): each group opens on its top three (same order as always, byMove). A group with 4 or more gets
+ * its own "Show N more" under the list, and "Show less" once open; the two groups open and close separately. Expanded
+ * groups stay open while the fan is on this tab (a trip into a player and back included); leaving the tab or a new
+ * data set starts both at three again. The deep dive (one player) is never cut.
+ */
+export const SHIFT_TOP = 3;
+
 function FanConfidenceShift() {
   const { playerFilter, setPlayerFilter, edges, setEdges } = usePrototype();
   const value = playerFilter.shift ?? "all";
   const { shown, loading } = useSwap(value);
+  // Keyed by the data set, so a new set starts closed without an effect.
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const picked = useRef<string | null>(null);
+  // Back from a player's deep dive ("All players"): focus returns to the row the fan picked.
+  useEffect(() => {
+    if (loading || shown !== "all" || !picked.current) return;
+    document.querySelector<HTMLButtonElement>(`#shift .movers button[data-short="${CSS.escape(picked.current)}"]`)?.focus();
+    picked.current = null;
+  }, [shown, loading]);
+  const toggle = (k: string, wasOpen: boolean, from: HTMLElement) => {
+    setOpen((o) => ({ ...o, [k]: !wasOpen }));
+    // Show less: if the group's title is now above the screen, bring it back, so the fan isn't left further down the page.
+    if (wasOpen) requestAnimationFrame(() => {
+      const sec = from.closest("section");
+      if (sec && sec.getBoundingClientRect().top < 120) sec.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    });
+  };
   const list = shiftsFor(edges.shiftCase);
   const player = list.find((s) => s.short === shown);
   const options = list.map((s) => ({ id: s.short, label: s.name, short: s.short, meta: s.pos }));
@@ -255,13 +280,20 @@ function FanConfidenceShift() {
   const up = rows.filter((r) => r.state === "up").sort(byMove);
   const down = rows.filter((r) => r.state === "down").sort(byMove);
   const lead = [...up, ...down].sort(byMove)[0];
-  const group = (key: "up" | "down", items: typeof up) => items.length > 0 && (
-    <section className={`mv-group ${key}`} aria-label={key === "up" ? "Warming up" : "Cooling down"}>
-      <h4><i aria-hidden>{key === "up" ? "▲" : "▼"}</i>{key === "up" ? "Warming up" : "Cooling down"}<span className="num">{items.length}</span></h4>
-      <ul className="movers">
-        {items.map(({ s, recent, diff }) => (
-          <li key={s.name}>
-            <button onClick={() => setPlayerFilter("shift", s.short)} aria-label={`${s.name}: season ${s.season}, last ${SHIFT_RULE.of} ${recent}. Show his matches`}>
+  const group = (key: "up" | "down", items: typeof up) => {
+    if (!items.length) return null;
+    const k = `${edges.shiftCase}:${key}`;
+    const all = open[k] === true;
+    const more = items.length - SHIFT_TOP;
+    const rows = all || more <= 0 ? items : items.slice(0, SHIFT_TOP);
+    const label = key === "up" ? "Warming up" : "Cooling down";
+    return (
+    <section className={`mv-group ${key}`} aria-label={label}>
+      <h4><i aria-hidden>{key === "up" ? "▲" : "▼"}</i>{label}<span className="num" aria-label={`${items.length} players`}>{items.length}</span></h4>
+      <ul className="movers" id={`movers-${key}`}>
+        {rows.map(({ s, recent, diff }, i) => (
+          <li key={s.name} className={i >= SHIFT_TOP ? "mv-more" : undefined} style={i >= SHIFT_TOP ? { animationDelay: `${Math.min(i - SHIFT_TOP, 6) * 30}ms` } : undefined}>
+            <button data-short={s.short} onClick={() => { picked.current = s.short; setPlayerFilter("shift", s.short); }} aria-label={`${s.name}: season ${s.season}, last ${SHIFT_RULE.of} ${recent}. Show his matches`}>
               <Kit no={s.no} size={28} keeper={s.pos === "GK"} />
               <span className="mv-name">{s.short}</span>
               <span className="mv-from num">{(s.season ?? 0).toFixed(1)} → {(recent ?? 0).toFixed(1)}</span>
@@ -270,8 +302,16 @@ function FanConfidenceShift() {
           </li>
         ))}
       </ul>
+      {more > 0 && (
+        <button className="mv-toggle" aria-expanded={all} aria-controls={`movers-${key}`} onClick={(e) => toggle(k, all, e.currentTarget)}
+          aria-label={all ? `Show less: back to the top ${SHIFT_TOP} ${label.toLowerCase()}` : `Show ${more} more ${label.toLowerCase()}`}>
+          {all ? "Show less" : `Show ${more} more`}
+          <svg viewBox="0 0 12 8" width="12" height="8" aria-hidden><path d={all ? "M1 6.5 6 1.5l5 5" : "M1 1.5l5 5 5-5"} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button>
+      )}
     </section>
-  );
+    );
+  };
 
   return (
     <Moment id="shift" accent="violet" isNew failed={edges.partial ? { onRetry: () => setEdges({ partial: false }) } : undefined} question="Which players are fans warming to, or cooling on?" title="Who's Up, Who's Down"
