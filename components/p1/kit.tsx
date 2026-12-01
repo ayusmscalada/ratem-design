@@ -320,11 +320,11 @@ export function FanTake({ take, onMore, onCompare, compare = true, meta }: { tak
 
 /* ---------- badge medal (lit hex medal per tier; tiers not reached are dimmed, never locked) ---------- */
 const TIER: Record<Tier, [string, string, string, string, IconName]> = {
-  Rookie: ["#f6c49a", "#c47c45", "#5e2f12", "#ff9a52", "sparkle"],
-  Regular: ["#f4f7ff", "#a9b6d6", "#4c5878", "#c9d6ff", "star"],
-  Committed: ["#9fdcff", "#3d7bff", "#0a2591", "#3d7bff", "shield"],
-  Supporter: ["#fff1ae", "#f2c23a", "#8f5f08", "#ffd34d", "trophy"],
-  "Die Hard": ["#ffd27a", "#ff6b5e", "#6a24c8", "#ff6b5e", "flame"],
+  Rookie: ["#f2ac7a", "#ba7042", "#78401e", "#e29664", "sparkle"],
+  Regular: ["#f4f7ff", "#a7b2d3", "#596776", "#c4d4fb", "star"],
+  Committed: ["#8fd8ff", "#3d7bff", "#0c2297", "#3d7bff", "shield"],
+  Supporter: ["#ffe9a3", "#f2be45", "#8f6500", "#ffd34d", "trophy"],
+  "Die Hard": ["#ffd76a", "#ff6b5e", "#5a3dd6", "#ff6b5e", "flame"],
 };
 const hex = (r: number) => [-90, -30, 30, 90, 150, 210].map((a) => `${(44 + r * Math.cos((a * Math.PI) / 180)).toFixed(1)},${(46 + r * Math.sin((a * Math.PI) / 180)).toFixed(1)}`).join(" ");
 

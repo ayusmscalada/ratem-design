@@ -25,9 +25,12 @@ import { useOpenRated } from "./store";
 type Tab = "mine" | "following";
 type Show = "all" | "rated" | "not";
 
-function HomeHeader({ first }: { first: boolean }) {
+function HomeHeader({ first, justRated }: { first: boolean; justRated: boolean }) {
   const { showToast } = usePrototype();
-  const badge = badgeFor(first ? 0 : ME.rated);
+  // Rating the open match ticks the streak and the rated count up (as in Figma: 6 match streak, 14 rated).
+  const ratedCount = first ? 0 : ME.rated + (justRated ? 1 : 0);
+  const streak = ME.streak + (justRated ? 1 : 0);
+  const badge = badgeFor(ratedCount);
   const later = () => showToast("Search and notifications are on the New Phase 1 Figma page for now.");
   return (
     <header className="hub-header">
@@ -50,9 +53,9 @@ function HomeHeader({ first }: { first: boolean }) {
         {first ? (
           <span className="p1-hchip"><Icon name="flame" size={14} />Start your streak</span>
         ) : (
-          <span className="p1-hchip flame"><Icon name="flame" size={14} />{ME.streak} match streak</span>
+          <span className="p1-hchip flame"><Icon name="flame" size={14} />{streak} match streak</span>
         )}
-        <span className="p1-hchip">{first ? 0 : ME.rated} rated</span>
+        <span className="p1-hchip">{ratedCount} rated</span>
         <span className="p1-hchip"><Medal tier={badge.cur.tier} size={20} />{badge.cur.tier}</span>
       </div>
     </header>
@@ -102,18 +105,27 @@ function JustRated() {
   );
 }
 
-/** Your season in one warm card: your MOTM in a gold light, then three numbers, then the way into My Journal. */
-function SeasonCard() {
+/**
+ * Your season in one warm card: your MOTM in a gold light, then three numbers, then the way into My Journal.
+ * Client, 1 Dec: a quick season recap with three distinct stats, and no streak (the header already shows it).
+ * - Rated: matches you rated out of the season's matches so far (participation).
+ * - Avg rating: your team rating across the fixtures you rated (yours, so green).
+ * - MOTM w/ fans: how often your MOTM matched the fans', counting only matches whose fan result is final. So just after
+ *   you rate the open match, Rated ticks up but this stays 9 of 13 until that window closes.
+ */
+function SeasonCard({ justRated }: { justRated: boolean }) {
+  const rated = ME.rated + (justRated ? 1 : 0);
+  const salah = 7 + (justRated ? 1 : 0); // your MOTM in the open match is Salah
   return (
     <section className="p1-season" aria-labelledby="season-title">
       <span className="p1-season-kit"><Kit no={11} size={72} label="Salah's kit" /></span>
       <small>Your season so far</small>
-      <h3 id="season-title">Salah is your MOTM 7 times</h3>
-      <p>13 matches rated · your average 6.8, the fans 7.0</p>
+      <h3 id="season-title">Salah is your MOTM {salah} times</h3>
+      <p>{rated} matches rated</p>
       <div className="p1-season-row">
-        <StatTile label="Rated" value={ME.rated} unit="of 17" />
-        <StatTile label="Streak" value={ME.streak} unit="in a row" />
-        <StatTile label="MOTM with fans" value={9} unit="of 13" />
+        <StatTile label="Rated" value={rated} unit="of 17" />
+        <StatTile label="Avg rating" value="6.8" you />
+        <StatTile label="MOTM w/ fans" value={9} unit="of 13" />
         <Btn kind="secondary" small href="/my-journal">Open My Journal</Btn>
       </div>
     </section>
@@ -220,7 +232,7 @@ export function Home() {
     <div className="p1 p1-home page-in">
       {/* The coach mark dims the whole screen; the tip and the Rate card sit above it. */}
       {coach && <div className="p1-coach-scrim" aria-hidden onClick={() => setCoachDone(true)} />}
-      <HomeHeader first={first} />
+      <HomeHeader first={first} justRated={rated} />
       {toRate && (
         <p className="p1-matchday"><Icon name="sparkle" size={16} /><span><b>Matchday.</b> {toRate.home} {toRate.homeScore}–{toRate.awayScore} {toRate.away} is open for rating.</span></p>
       )}
@@ -235,7 +247,7 @@ export function Home() {
             </div>
           )}
           {rated && <JustRated />}
-          {!first && <SeasonCard />}
+          {!first && <SeasonCard justRated={rated} />}
           <YourMatches first={first} />
         </div>
       )}

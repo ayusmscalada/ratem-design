@@ -116,7 +116,7 @@ function Guide({ step, onNext, onSkip }: { step: number; onNext: () => void; onS
   const root = mounted ? document.getElementById("sheet-root") : null;
   if (!root) return null;
   return createPortal(
-    <div className="sheet-backdrop p1-scrim" style={{ background: "rgba(2,7,24,.5)" }}>
+    <div className="sheet-backdrop p1-scrim" style={{ background: "rgba(7,11,28,.5)" }}>
       <div className="p1-coach float" role="dialog" aria-label="How to rate" style={{ margin: "0 16px 140px", width: "100%" }}>
         <small>Step {step + 1} of 4 · {GUIDE[step][0]}</small>
         <p>{GUIDE[step][1]}</p>
