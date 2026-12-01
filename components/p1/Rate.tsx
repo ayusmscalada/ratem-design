@@ -13,6 +13,7 @@ import { useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { MIN_PLAYERS, RATE_FILL, RATE_LIST, RATE_SAMPLE, type RatePerson } from "@/lib/p1";
 import { CompetitionArt } from "../CompetitionSkin";
+import { PitchField } from "../PitchField";
 import { usePrototype } from "../Provider";
 import { useReviewParam, useReviewValue } from "../SwipeSet";
 import { Kit, ManagerShirt, TeamLogo } from "../ui";
@@ -246,6 +247,7 @@ export function Rate() {
             <section className="p1-pitch" aria-label="Starting XI on the pitch">
               <h2 className="sr-only">Starting XI</h2>
               <div className="pitch" role="list">
+                <PitchField />
                 {FORMATION.map((row, i) => (
                   <div className={`pitch-row${row.length === 1 ? " solo" : ""}`} key={i} style={row.length === 3 ? { justifyContent: "space-around" } : undefined}>
                     {row.map((k) => <PitchCard key={k} p={BY_KEY[k]} value={ratings[k]} isMotm={motm === k} active={sheet === "rate" && active === k} onOpen={() => openOnPitch(k)} />)}

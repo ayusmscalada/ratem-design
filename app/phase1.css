@@ -285,7 +285,7 @@
 .p1-dugout > span:nth-child(2) b { font-size: 14px; color: #fff; }
 .p1-pitch { position: relative; isolation: isolate; overflow: hidden; min-height: 560px; border-radius: 18px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
 .p1-pitch::before { content: ""; position: absolute; z-index: -1; left: 50%; top: -60px; width: 420px; height: 260px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(255,224,138,.24), transparent); pointer-events: none; }
-.p1-pitch .pitch { min-height: 560px; height: auto; padding: 18px 6px 14px; background: url(/figma/pitch.svg) center / 100% 100% no-repeat, linear-gradient(177deg, #13308f, #0d2170 40%, #0a1a5c); }
+.p1-pitch .pitch { min-height: 560px; height: auto; padding: 18px 6px 14px; background: linear-gradient(177deg, #13308f, #0d2170 40%, #0a1a5c); }
 .p1-pc { position: relative; isolation: isolate; display: grid; justify-items: center; gap: 2px; width: 84px; padding: 4px 2px; border-radius: 14px; transition: transform .15s; }
 .p1-pc:hover { transform: translateY(-2px); }
 .p1-pc .kit { filter: drop-shadow(0 0 7px rgba(127,166,255,.32)) drop-shadow(0 6px 8px rgba(0,0,0,.55)); }

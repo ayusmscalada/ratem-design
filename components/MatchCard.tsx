@@ -1,22 +1,33 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { CLUB, MANAGER, SQUAD, fansUnlocked, type Fixture, type Rating } from "@/lib/data";
 import { fanMatchFor, shortLabel } from "@/lib/fanMatch";
 import { lineupFor } from "@/lib/journal";
 import { PicksCompare, Stat, picksFrom, type Picks } from "./Picks";
 import { useJournalMatches } from "./Journal";
 import { usePrototype } from "./Provider";
+import { PitchField } from "./PitchField";
 import { CrestHint, StoryCrest } from "./StoryCrest";
+import { useReviewValue } from "./SwipeSet";
 import { Img, Kit, PendingPill, RatingPill, TeamLogo } from "./ui";
 
 export type RatingsSheet = { mode: "all" | "top" | "lowest"; scope: "season" | "match"; title?: string };
 
 // 26 Nov: the team attacks up the pitch, like the Journal line-up: forwards at the top, the keeper at the bottom. The
 // rows are mirrored too (the pitch turned round), so right-sided players such as Salah and Trent sit on the right.
-const LINEUP = [[10], [9, 8], [7, 6], [5], [4, 3], [2, 1], [0]];
-const SHORT = ["Alisson", "Trent", "Van Dijk", "Konaté", "Robertson", "Mac Allister", "Gravenberch", "Szoboszlai", "Salah", "Núñez", "Díaz"];
-const NUMBERS = [1, 66, 4, 5, 26, 10, 38, 8, 11, 9, 7];
+// D-44: the pitch is one fixed field (PitchField); a formation only says where the players stand on it. Each row is a
+// slot line from the top (forwards) to the keeper, spread evenly over the same pitch. "inner" = a central pair,
+// "tight" = three across with room at the sides. Review links: ?formation=4-2-3-1 and ?formation=3-5-2.
+type Row = { ids: number[]; style?: "inner" | "tight" };
+const FORMATIONS: Record<string, Row[]> = {
+  "4-3-3": [[10], [9, 8], [7, 6], [5], [4, 3], [2, 1], [0]].map((ids) => ({ ids })),
+  "4-2-3-1": [{ ids: [9] }, { ids: [10, 7, 8] }, { ids: [5, 6], style: "inner" }, { ids: [4, 2, 3, 1] }, { ids: [0] }],
+  "3-5-2": [{ ids: [9, 8], style: "inner" }, { ids: [4, 7, 6, 1] }, { ids: [5] }, { ids: [2, 3, 11], style: "tight" }, { ids: [0] }],
+};
+const SHORT = ["Alisson", "Trent", "Van Dijk", "Konaté", "Robertson", "Mac Allister", "Gravenberch", "Szoboszlai", "Salah", "Núñez", "Díaz", "Gomez"];
+const NUMBERS = [1, 66, 4, 5, 26, 10, 38, 8, 11, 9, 7, 2];
+const FANS = ["6.4", "7.1", "7.8", "6.6", "7.3", "8.0", "6.8", "7.5", "8.2", "7.0", "7.7", "7.0"];
 const BENCH = ["Kelleher", "Gomez", "Tsimikas", "Endo", "Elliott", "Jones", "Jota", "Gakpo", "Chiesa"];
 const BENCH_NO = [62, 2, 21, 3, 19, 17, 20, 18, 14];
 
@@ -63,23 +74,32 @@ function PlayerCard({ no, name, fan, keeper, bench }: { no: number; name: string
 }
 
 function Lineup() {
+  const asked = useReviewValue("formation");
+  const shape = asked && FORMATIONS[asked] ? asked : "4-3-3";
+  // D-45: blue background options to judge at real size (?pitch=a|b|c). Review only; not the default.
+  const bgAsked = useReviewValue("pitch");
+  const bg = bgAsked === "a" || bgAsked === "b" || bgAsked === "c" ? bgAsked : undefined;
+  const rows = FORMATIONS[shape];
+  // In a 3-5-2 Gomez starts and Díaz drops to the bench.
+  const bench = shape === "3-5-2" ? BENCH.map((n, i) => (n === "Gomez" ? { name: "Díaz", no: 7, i } : { name: n, no: BENCH_NO[i], i })) : BENCH.map((n, i) => ({ name: n, no: BENCH_NO[i], i }));
   return (
     <>
       <div className="manager-row">
         <span className="manager-name"><Img src="tie-xs.svg" w={3.2} h={7.8} />{MANAGER.name}</span>
         <span className="tiny-rating fan" aria-label={`Fans' rating ${MANAGER.fan.toFixed(1)}`}>{MANAGER.fan.toFixed(1)}</span>
       </div>
-      <div className="pitch">
-        {LINEUP.map((row, i) => (
-          <div className={`pitch-row${row.length === 1 ? " solo" : ""}`} key={i}>
-            {row.map((p) => <PlayerCard key={p} no={NUMBERS[p]} name={SHORT[p]} fan={(6.4 + ((p * 7) % 19) / 10).toFixed(1)} keeper={p === 0} />)}
+      <div className="pitch hub-pitch" data-bg={bg} aria-label={`Starting XI, ${shape}`}>
+        <PitchField />
+        {rows.map((row, i) => (
+          <div className={`pitch-row${row.ids.length === 1 ? " solo" : ""}${row.style ? ` ${row.style}` : ""}`} key={i} style={{ "--f": i / (rows.length - 1) } as CSSProperties}>
+            {row.ids.map((p) => <PlayerCard key={p} no={NUMBERS[p]} name={SHORT[p]} fan={FANS[p]} keeper={p === 0} />)}
           </div>
         ))}
       </div>
       <div className="bench">
         <h3>On Bench</h3>
         <div className="bench-grid kits">
-          {BENCH.map((name, i) => <PlayerCard bench key={name} no={BENCH_NO[i]} name={name} fan={(6.9 + i / 20).toFixed(1)} keeper={i === 0} />)}
+          {bench.map((b) => <PlayerCard bench key={b.name} no={b.no} name={b.name} fan={(6.9 + b.i / 20).toFixed(1)} keeper={b.i === 0} />)}
         </div>
       </div>
     </>

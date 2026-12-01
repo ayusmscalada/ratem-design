@@ -156,7 +156,14 @@ button:disabled { cursor: default; }
 .manager-name { display: flex; align-items: center; gap: 4px; padding: 6px 8px; border-radius: 2px; background: rgba(0,0,0,.32); font-size: 12px; font-weight: 500; line-height: 18px; color: #d2d6db; }
 .tiny-rating { display: inline-flex; align-items: center; gap: 3px; height: 15px; padding: 0 4px; border: .5px solid; border-radius: 4px; font-size: 12px; font-weight: 500; flex: none; }
 .tiny-rating.fan { background: var(--fan-bg); border-color: var(--fan-line); color: var(--fan-text); }
-.pitch { height: 528px; background: url(/figma/pitch.svg) center / 100% 100% no-repeat, linear-gradient(177deg, #00195c, #0e1b2c 52%, #00195c); padding: 12px 8px; display: flex; flex-direction: column; justify-content: space-between; }
+.pitch { position: relative; isolation: isolate; height: 528px; background: linear-gradient(177deg, #00195c, #0e1b2c 52%, #00195c); padding: 12px 8px; display: flex; flex-direction: column; justify-content: space-between; }
+/* D-44: the pitch markings (PitchField), sized from the width so they never stretch; the keeper's end mirrored. */
+.pitch-field { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; container-type: inline-size; }
+.pf-box { position: absolute; left: 17.5%; width: 65%; height: 22.6cqw; border: 2px solid rgba(255,255,255,.16); }
+.pf-box.top { top: 0; border-top: 0; }
+.pf-box.bottom { bottom: 0; border-bottom: 0; }
+.pf-half { position: absolute; left: 0; right: 0; top: calc(50% - 1px); height: 2px; background: rgba(255,255,255,.16); }
+.pf-circle { position: absolute; left: 50%; top: 50%; width: 34.4%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 2px solid rgba(255,255,255,.16); border-radius: 50%; }
 .pitch-row { display: flex; justify-content: space-between; }
 .pitch-row.solo { justify-content: center; }
 .player-card { display: flex; align-items: center; }
@@ -1002,6 +1009,19 @@ body { font-family: var(--sans); font-size: 14px; line-height: 1.45; }
 .player-card .player-name { font-size: 10px; }
 @media (max-width: 380px) { .player-card { width: 64px; } }
 .pitch { height: auto; min-height: 528px; gap: 6px; }
+/* D-44: the Club Hub line-up pitch keeps one shape whatever the formation (390:656, at least 600 tall). Each row sits
+   at its formation slot (--f: 0 at the top, 1 at the keeper) instead of stacking, so the pitch never grows or shrinks. */
+.hub-pitch { display: block; height: auto; min-height: 600px; padding: 0; }
+/* The 390:656 shape from the width (a % padding spacer: aspect-ratio would turn the 600 minimum into a minimum width). */
+.hub-pitch::before { content: ""; display: block; padding-top: 168.2%; }
+.hub-pitch .pitch-row { position: absolute; left: 8px; right: 8px; top: calc(12px + (100% - 109px) * var(--f)); }
+.hub-pitch .pitch-row.inner { justify-content: center; gap: 18px; }
+.hub-pitch .pitch-row.tight { justify-content: space-evenly; }
+@media (max-width: 380px) { .hub-pitch .player-card { width: 72px; padding-inline: 2px; } }
+/* D-45: blue background options for review only (?pitch=a|b|c). The default above stays until one is approved. */
+.pitch[data-bg="a"] { background: linear-gradient(177deg, #00195c, #04113d 50%, #00195c); }
+.pitch[data-bg="b"] { background: repeating-linear-gradient(180deg, rgba(255,255,255,.03) 0 10%, transparent 10% 20%), linear-gradient(177deg, #001652, #030f38 50%, #001652); }
+.pitch[data-bg="c"] { background: radial-gradient(closest-side, #001a5e 0%, #031247 55%, #020a2e 100%) #020a2e; }
 
 /* open match after the user rates: fans' numbers keep updating until the window closes (4 Nov) */
 .fixture-ratings:has(.pill-live) { flex-direction: column; align-items: center; gap: 4px; }

@@ -16,6 +16,7 @@ import { PosIcon, Skeleton } from "./Insights";
 import { JOURNAL_TAB_ICON } from "./TabIcons";
 import { keepPinnedNext, useCollapsingHeader } from "./CollapsingHeader";
 import { PicksCompare, picksFrom } from "./Picks";
+import { PitchField } from "./PitchField";
 import { usePrototype } from "./Provider";
 import { CrestHint, StoryCrest } from "./StoryCrest";
 import { SwipeSet, noSubscribe, useReviewParam, useReviewValue } from "./SwipeSet";
@@ -281,6 +282,7 @@ function LineupCompare({ m, focus }: { m: JournalMatch; focus?: DrillFocus | nul
             <Xs who="fan" value={fansManagerFor(m)} provisional={prov} />
           </div>
           <div className="pitch jl-pitch" role="list" aria-label="Line-up: your rating and the fans' rating per player">
+            <PitchField />
             {PITCH_ROWS.map((r, i) => (
               <div className={`pitch-row${r.length === 1 ? " solo" : ""}`} key={i}>
                 {r.map((idx) => {
