@@ -2942,3 +2942,15 @@ a.fm-note::after { inset: -14px -4px; }
    You / Fans numbers (it overlapped at 360). */
 .j-row-rating .motm-counts { flex-wrap: wrap; row-gap: 4px; }
 .j-row-rating .vs-gap { white-space: nowrap; }
+
+/* D-46: one status vocabulary and one agreement marker on every match card (Home, Club Hub, My Journal, match page). */
+.badge.rated { background: rgba(3,200,108,.16); color: var(--you-text); box-shadow: inset 0 0 0 1px rgba(3,200,108,.45); }
+.badge.rated svg { flex: none; }
+/* Agreement with the fans (final results only): a dot plus words. It says how similar, never good or bad. */
+.agree-marker { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 8px; padding: 9px 11px; border-radius: 12px; background: rgba(4,12,48,.55); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09); font-size: 12px; line-height: 16px; color: var(--text-meta); }
+.agree-marker i { width: 10px; height: 10px; border-radius: 50%; background: var(--agree); box-shadow: 0 0 0 3px color-mix(in srgb, var(--agree) 25%, transparent); }
+.agree-marker b { font-size: 13px; font-weight: 700; color: #fff; white-space: nowrap; }
+.agree-marker span { justify-self: end; text-align: right; }
+.agree-marker.close { --agree: #2fd28a; } .agree-marker.mixed { --agree: #ffc23d; } .agree-marker.apart { --agree: #ff6b5e; }
+.fixture .agree-marker { margin: 10px 16px 0; }
+.jm-card .agree-marker { margin: 10px 14px 0; }

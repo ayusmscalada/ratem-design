@@ -103,6 +103,20 @@ Home built around you, D-41/42/43 (RAT-116/117/118, 1 Dec), section 04 `1645:179
 - The Filter matches and Top-rated tie sheets still show the old Home behind them. Both opened from the old match list.
 - Prototype: `/home?state=new|new-none|first|early|closing|waiting|caught-up` (`&coach=off` hides the first-match coach), plus `/home?rated=1`. Report `Dec 1-7.pdf`.
 
+Home match cards, D-46 (RAT-121, 1 Dec), applied across Phase 1 and Phase 2:
+- The component set "Home match card" `1921:22502` sits in section 04 (x 90, y 8420). It is built from the Rate page's Matchday card and has 10 State variants:
+  - Open `1921:21963`, Open · last hours `1921:22019`, Live `1921:22072`, Upcoming (24h) `1921:22124`, Result pending `1921:22176`, Rated `1921:22241`;
+  - Final · close to fans `1921:22445` (Arsenal 6 of 11), Final · mixed `1921:22309` (Inter 4 of 11), Final · different view `1921:22377` (Chelsea 3 of 11);
+  - Missed `1921:22501`.
+- Every Home frame's first section is now "Job · Match cards (two at most)": Section title plus 0–2 instances.
+- Scenario row at y 9760: two open `1922:24280`, open + upcoming `1922:24601`, live + upcoming `1922:24917`, rated + final `1922:25232`, none `1922:25608`.
+- Phase 2:
+  - The Match card component `27:13802`: "Status=Full time" is renamed "Status=Rated · final" (green badge plus an "Agreement:margin" marker under the picks), and "Rated · live" shows a Rated badge.
+  - The hand-built rated cards `1267:15795`, `1267:15877`, `636:14666`, `896:13711` and `896:13802` got the same treatment.
+  - 18 final My Journal cards got the marker under "Ratings band:margin".
+- Phase 1: match page and fans sheet pills read "Rated" (green badge) and "Fans final in 23h 15m".
+- Agreement counts come from each match's line-up; the cut-offs (half / 30%) are placeholders. Prototype: `components/MatchState.tsx`, `/home?cards=two-open|open-upcoming|live-upcoming|recent|rated|none`. Report `Dec 1-9.pdf`.
+
 Rating:
 - Every rate frame (screen, guide, sheet backdrops) has a "Matchday card (warmth)" instead of the plain match strip, and a "View row · List / Pitch" toggle.
 - New: "Rate the match · pitch view" `1704:20742` and "Rate on the pitch · player sheet" `1704:21766`.

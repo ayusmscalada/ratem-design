@@ -7,6 +7,7 @@ import { lineupFor } from "@/lib/journal";
 import { PicksCompare, Stat, picksFrom, type Picks } from "./Picks";
 import { useJournalMatches } from "./Journal";
 import { usePrototype } from "./Provider";
+import { AgreeMarker, MatchBadge, agreementOf, type MatchState } from "./MatchState";
 import { PitchField } from "./PitchField";
 import { CrestHint, StoryCrest } from "./StoryCrest";
 import { useReviewValue } from "./SwipeSet";
@@ -199,6 +200,8 @@ export function MatchCard({ fixture, focused, openRatings }: { fixture: Fixture;
     ? { motm: shortLabel(fm.split[0].short), low: shortLabel(fm.low.short), high: shortLabel(fm.high.short) }
     : mine && lineup ? picksFrom(lineup, mine.fanMotm, "fans") : { motm: short(SQUAD[1]), low: short(SQUAD[5]), high: short(SQUAD[1]) };
   const yourPicks = mine && lineup ? picksFrom(lineup, mine.myMotm, "you") : null;
+  // D-46: the same status words as Home. Rated while the fans are still rating, Rated · final once their numbers are.
+  const state: MatchState = fixture.status === "live" ? "live" : fixture.status === "awaiting" ? "pending" : fixture.status === "open" ? (fixture.youRated ? "rated" : "open") : mine ? "final" : "missed";
   const lowSheet = () => openRatings({ mode: "lowest", scope: "match", title: fixtureName });
   const highSheet = () => openRatings({ mode: "top", scope: "match", title: fixtureName });
 
@@ -207,7 +210,7 @@ export function MatchCard({ fixture, focused, openRatings }: { fixture: Fixture;
       <header className="fx-meta">
         <span className="fx-when"><b>{fixture.competition}</b><span>{fixture.dateLabel}, {fixture.kickoff}</span></span>
         {r && fixture.status !== "awaiting" && <em className={`res ${r}`} title={{ W: "Win", D: "Draw", L: "Loss" }[r]}>{r}<span className="sr-only">{{ W: " win", D: " draw", L: " loss" }[r]}</span></em>}
-        <StatusBadge fixture={fixture} />
+        <MatchBadge state={state} minute={fixture.minute} />
       </header>
       <div className="fixture-main">
         <div className="team-info">{teamRow(fixture, "home")}{teamRow(fixture, "away")}</div>
@@ -223,7 +226,11 @@ export function MatchCard({ fixture, focused, openRatings }: { fixture: Fixture;
 
       {unlocked && (yourPicks ? (
         // Rated: your picks (green) on top of the fans' (yellow), same columns, for a quick side-by-side.
-        <PicksCompare you={yourPicks} fans={fanPicks} onFanLow={lowSheet} onFanHigh={highSheet} />
+        <>
+          <PicksCompare you={yourPicks} fans={fanPicks} onFanLow={lowSheet} onFanHigh={highSheet} />
+          {/* D-46: how close you were to the fans, on final results only. */}
+          {state === "final" && lineup && <AgreeMarker {...agreementOf(lineup)} />}
+        </>
       ) : (
         <div className="summary-table fans-only" role="table" aria-label="Fans' picks for this match">
           <span className="stat plain-head" role="columnheader"><Img src="cup-white.svg" size={12} />Fans&apos; MOTM</span>

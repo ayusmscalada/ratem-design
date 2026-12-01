@@ -16,6 +16,7 @@ import { PosIcon, Skeleton } from "./Insights";
 import { JOURNAL_TAB_ICON } from "./TabIcons";
 import { keepPinnedNext, useCollapsingHeader } from "./CollapsingHeader";
 import { PicksCompare, picksFrom } from "./Picks";
+import { AgreeMarker, agreementOf } from "./MatchState";
 import { PitchField } from "./PitchField";
 import { usePrototype } from "./Provider";
 import { CrestHint, StoryCrest } from "./StoryCrest";
@@ -349,6 +350,8 @@ function MatchCardJ({ m, open, onToggle, focus }: { m: JournalMatch; open: boole
           <span className="jm-cell status"><span className="pill-final">Final</span><small>{m.fansRated} fans rated</small></span>
         )}
       </div>
+      {/* D-46: how close you were to the fans, once their numbers are final. */}
+      {!prov && <AgreeMarker {...agreementOf(lineupFor(m))} />}
       <div className="jm-actions">
         <button className="jm-lineup" aria-expanded={open} aria-controls={`jl-${m.id}`} onClick={onToggle}>
           <span>Player by player: you vs the fans</span>

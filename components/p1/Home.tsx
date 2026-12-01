@@ -17,10 +17,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { CLUB, SEASON, type Fixture } from "@/lib/data";
-import { BASELINE, MIN_MATCHES, MY_PLAYERS, OPEN_MATCH, type JournalMatch } from "@/lib/journal";
+import { CLUB, SEASON } from "@/lib/data";
+import { BASELINE, JOURNAL_MATCHES, MIN_MATCHES, MY_PLAYERS, OPEN_MATCH, lineupFor, type JournalMatch } from "@/lib/journal";
 import { FOLLOWING_TAKES, ME, badgeFor } from "@/lib/p1";
-import { RateCard } from "../ClubHub";
+import { CompetitionArt, competitionKind } from "../CompetitionSkin";
+import { AgreeMarker, MATCH_BADGE, MatchBadge, agreementOf } from "../MatchState";
 import { useJournalMatches } from "../Journal";
 import { usePrototype } from "../Provider";
 import { useReviewParam, useReviewValue } from "../SwipeSet";
@@ -117,35 +118,98 @@ function Tabs({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
   );
 }
 
-/** Live fan activity under the Rate card: the count can show before you rate, the numbers can't. */
-function FansNow({ fans }: { fans: number }) {
-  return (
-    <div className="p1-fans-now">
-      <span className="p1-stack">{["SK", "LM", "TB"].map((i) => <Avatar key={i} initials={i} size="s" />)}</span>
-      <span><b><i className="p1-live" aria-hidden />Fans rating now</b>{fans} fans have rated · 212 takes so far</span>
-    </div>
-  );
+/*
+ * D-46: Home shows at most two match cards, ranked open for rating (earliest closing first) > live > upcoming (only
+ * within 24 hours of kick-off) > recent (newest first). One card design; only its state changes:
+ * - open: Rate this match and the time left (amber in the last 6 hours);
+ * - live / upcoming / pending: no Rate button, just when rating opens;
+ * - rated: Rated, your average and MOTM, the fans' numbers so far, and no agreement marker while they still move;
+ * - final: your average next to the fans' final one, with an agreement marker: a colour dot plus words, about
+ *   similarity, never good or bad. The bands aren't agreed yet, so each sample match carries its marker as data;
+ * - missed: the window closed without your rating; the fans' final number.
+ * Review links: ?cards=two-open | open-upcoming | live-upcoming | recent | rated | none.
+ */
+type CardKind = "open" | "live" | "upcoming" | "pending" | "rated" | "final" | "missed";
+type Agree = { n: number; of: number };
+/** Agreement for a rated match, from the same line-up as My Journal, so a match never shows two different answers. */
+const agreeFor = (id: string): Agree | undefined => { const jm = JOURNAL_MATCHES.find((x) => x.id === id); return jm ? agreementOf(lineupFor(jm)) : undefined; };
+type HomeMatch = {
+  id: string; kind: CardKind; home: string; away: string; hs?: number; as?: number; competition: string; when: string;
+  closes?: string; closesMin?: number; minute?: string; kickoff?: string; kickoffIn?: string; kickoffMin?: number;
+  recency?: number; fans?: number; you?: number; fansAvg?: number; motm?: string; agree?: Agree; journalId?: string;
+};
+const M: Record<string, HomeMatch> = {
+  rapid: { id: "rapid", kind: "open", home: "Rapid Wien", away: "Sturm Graz", hs: 0, as: 2, competition: "Bundesliga", when: "Wed 4 Mar", closes: "23h 15m", closesMin: 1395, fans: 666, journalId: "open" },
+  lask: { id: "lask", kind: "open", home: "Sturm Graz", away: "LASK", hs: 2, as: 1, competition: "Bundesliga", when: "Mon 2 Mar", closes: "4h 30m", closesMin: 270, fans: 1204 },
+  salzburg: { id: "salzburg", kind: "live", home: "Red Bull Salzburg", away: "Sturm Graz", hs: 1, as: 1, competition: "Bundesliga", when: "Sat 7 Mar", minute: "63′" },
+  austria: { id: "austria", kind: "upcoming", home: "Sturm Graz", away: "Austria Wien", competition: "Bundesliga", when: "Today", kickoff: "18:30", kickoffIn: "5h", kickoffMin: 300 },
+  everton: { id: "everton", kind: "pending", home: "Sturm Graz", away: "Everton", competition: "Champions League", when: "Tue 24 Feb", recency: 3 },
+  rapidRated: { id: "rapid", kind: "rated", home: "Rapid Wien", away: "Sturm Graz", hs: 0, as: 2, competition: "Bundesliga", when: "Wed 4 Mar", closes: "23h 15m", fans: 666, you: OPEN_MATCH.you, fansAvg: 7.4, motm: "Salah", recency: 0, journalId: "open" },
+  inter: { id: "inter", kind: "final", home: "Sturm Graz", away: "Inter", hs: 3, as: 3, competition: "Champions League", when: "Sun 1 Mar", you: 7.0, fansAvg: 7.2, motm: "Salah", agree: agreeFor("rated"), recency: 1, journalId: "rated" },
+  hartberg: { id: "hartberg", kind: "missed", home: "Sturm Graz", away: "Hartberg", hs: 1, as: 0, competition: "Bundesliga", when: "Sat 28 Feb", fansAvg: 6.9, recency: 2 },
+  brighton: { id: "brighton", kind: "final", home: "Brighton", away: "Sturm Graz", hs: 1, as: 2, competition: "Champions League", when: "Wed 18 Feb", you: 6.4, fansAvg: 6.7, motm: "Van Dijk", agree: agreeFor("closed"), recency: 4, journalId: "closed" },
+};
+const SCENARIOS: Record<string, HomeMatch[]> = {
+  "two-open": [M.lask, M.rapid, M.salzburg],
+  "open-upcoming": [M.rapid, M.austria],
+  "live-upcoming": [M.salzburg, M.austria, M.inter],
+  recent: [M.inter, M.hartberg, M.brighton],
+  rated: [M.rapidRated, M.inter],
+  none: [],
+};
+const RANK: Record<CardKind, number> = { open: 0, live: 1, upcoming: 2, pending: 3, rated: 3, final: 3, missed: 3 };
+/** The ranked pick: two cards at most, upcoming only inside 24 hours, same-rank ties by time then id. */
+function pickCards(ms: HomeMatch[]) {
+  const ok = ms.filter((m) => m.kind !== "upcoming" || (m.kickoffMin ?? Infinity) <= 24 * 60);
+  const key = (m: HomeMatch) => (m.kind === "open" ? m.closesMin ?? 0 : m.kind === "upcoming" ? m.kickoffMin ?? 0 : m.recency ?? 0);
+  return [...ok].sort((a, b) => RANK[a.kind] - RANK[b.kind] || key(a) - key(b) || a.id.localeCompare(b.id)).slice(0, 2);
 }
 
-/** After rating: your numbers (green) next to the fans' live ones (yellow), and the two ways on. */
-function JustRated({ first }: { first?: boolean }) {
+/** One Home match card for every state (D-46). */
+function HomeMatchCard({ m, onRate, first }: { m: HomeMatch; onRate: () => void; first?: boolean }) {
+  const urgent = m.kind === "open" && (m.closesMin ?? Infinity) < 6 * 60;
   return (
-    <section className="p1-just" aria-labelledby="just-title">
-      <div className="p1-just-head">
-        <small id="just-title">{first ? "Your first rating" : "Just rated"} · Rapid Wien 0–2 Sturm Graz</small>
-        <span className="badge live"><i className="p1-live" aria-hidden />Live</span>
+    <article className={`p1-matchday-card p1-mc k-${m.kind}${urgent ? " k-urgent" : ""}`} aria-label={`${m.home} v ${m.away}, ${MATCH_BADGE[m.kind].label}`}>
+      <CompetitionArt kind={competitionKind(m.competition)} />
+      <div className="p1-md-top">
+        <MatchBadge state={m.kind} minute={m.minute} label={first && m.kind === "rated" ? "Your first rating" : undefined} />
+        {m.kind === "open" && <span className="p1-md-clock">Closes in <b className="num">{m.closes}</b></span>}
+        {m.kind === "rated" && <span className="p1-md-clock">Fans final in <b className="num">{m.closes}</b></span>}
+        {m.kind === "upcoming" && <span className="p1-md-clock">Kick-off in <b className="num">{m.kickoffIn}</b></span>}
       </div>
-      <div className="p1-just-nums">
-        <StatTile label="Your average" value={OPEN_MATCH.you.toFixed(1)} you />
-        <div className="p1-stat"><small>Fans so far</small><span><b className="num" style={{ color: "var(--fan-text)" }}>7.4</b></span></div>
-        <div className="p1-stat"><small>MOTM</small><span><b className="num you" style={{ fontSize: 20 }}>Salah</b></span></div>
+      <div className="p1-md-score">
+        <span className="p1-md-side"><TeamLogo name={m.home} size={40} />{m.home}</span>
+        {m.hs !== undefined ? <strong className="num">{m.hs}<i>–</i>{m.as}</strong> : <strong className="num p1-mc-ko">{m.kickoff ?? <i>v</i>}</strong>}
+        <span className="p1-md-side"><TeamLogo name={m.away} size={40} />{m.away}</span>
       </div>
-      <p className="p1-rules-line">Fans&apos; numbers update until the window closes in 23h 15m.</p>
-      <div className="p1-row2">
-        <Btn kind="secondary" small href="/fans">What fans think</Btn>
-        <Btn small href="/my-journal/match/open">Your match story</Btn>
-      </div>
-    </section>
+      <p className="task-meta">{m.competition} · {m.when}{m.fans && (m.kind === "open" || m.kind === "rated") ? ` · ${m.fans} fans have rated so far` : ""}</p>
+      {m.kind === "open" && (
+        <>
+          {urgent && <p className="p1-mc-note warm"><Icon name="clock" size={15} /><span><b>Last few hours.</b> Then the fans&apos; numbers are final.</span></p>}
+          <Btn icon="star" onClick={onRate}>Rate this match</Btn>
+        </>
+      )}
+      {m.kind === "live" && <p className="p1-mc-note"><Icon name="clock" size={15} />Rating opens at full time, and you&apos;ll have 48 hours.</p>}
+      {m.kind === "upcoming" && <p className="p1-mc-note"><Icon name="clock" size={15} />Kick-off today at {m.kickoff}. Rating opens at full time.</p>}
+      {m.kind === "pending" && <p className="p1-mc-note"><Icon name="clock" size={15} />Score not confirmed yet. Rating opens once it is.</p>}
+      {(m.kind === "rated" || m.kind === "final") && (
+        <div className="p1-mc-nums">
+          <span><small>You</small><b className="num you">{m.you?.toFixed(1)}</b></span>
+          <span><small>{m.kind === "rated" ? "Fans so far" : "Fans"}</small><b className="num fan">{m.fansAvg?.toFixed(1)}</b></span>
+          <span><small>Your MOTM</small><b>{m.motm}</b></span>
+        </div>
+      )}
+      {m.kind === "rated" && <p className="p1-mc-note">How close you are to the fans shows once their numbers are final.</p>}
+      {m.kind === "final" && m.agree && (
+        <AgreeMarker n={m.agree.n} of={m.agree.of} />
+      )}
+      {m.kind === "missed" && <div className="p1-mc-nums two"><span><small>Fans · final</small><b className="num fan">{m.fansAvg?.toFixed(1)}</b></span><span className="p1-mc-missed">You didn&apos;t rate this one.</span></div>}
+      {(m.kind === "rated" || m.kind === "final" || m.kind === "missed") && (
+        <Link href={m.kind === "missed" ? "/fans" : `/my-journal/match/${m.journalId ?? "rated"}`} scroll={false} className="p1-link p1-mc-link">
+          {m.kind === "rated" ? "Your match story" : m.kind === "final" ? "See how you compare" : "What the fans thought"}<Icon name="chevron-right" size={14} />
+        </Link>
+      )}
+    </article>
   );
 }
 
@@ -261,20 +325,6 @@ function Noticed({ rated }: { rated: number }) {
   );
 }
 
-/** Rate next when nothing is open: the matches on their way to a rating window, never a general fixture list. */
-function NextToRate({ fixtures }: { fixtures: Fixture[] }) {
-  return (
-    <ul className="p1-rows" aria-label="Opening for rating soon">
-      {fixtures.map((f) => (
-        <li key={f.id} className="p1-row-link static">
-          <span><b>{f.home} {f.homeScore ?? ""}{f.homeScore !== null ? "–" : " v "}{f.awayScore ?? ""} {f.away}</b><small>{f.status === "live" ? `Live ${f.minute ?? ""}`.trim() : "Result pending"} · {f.competition}</small></span>
-          <span className="p1-row-note">{f.status === "live" ? "Opens at full time" : "Opens once the score is confirmed"}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 function StateCard({ icon, title, line, children }: { icon: IconName; title: string; line: string; children?: ReactNode }) {
   return (
     <div className="p1-statecard">
@@ -341,8 +391,21 @@ function Skeleton() {
   );
 }
 
+/** The matches each Home state can choose from (sample data); the ranked pick decides what shows. */
+function useHomeMatches(state: HomeState, justRated: boolean): HomeMatch[] {
+  const asked = useReviewValue("cards");
+  if (asked && SCENARIOS[asked]) return SCENARIOS[asked];
+  switch (state) {
+    case "new": return [{ ...M.rapid, closes: "47h 59m", closesMin: 2879 }, M.salzburg];
+    case "new-none": return [];
+    case "closing": return [{ ...M.rapid, closes: "2h 10m", closesMin: 130 }, M.salzburg];
+    case "waiting": return [M.salzburg, M.everton];
+    case "caught-up": return SCENARIOS.recent;
+    default: return [justRated ? M.rapidRated : M.rapid, M.salzburg, M.everton, M.inter];
+  }
+}
+
 export function Home() {
-  const { fixtures } = usePrototype();
   const router = useRouter();
   const journal = useJournalMatches();
   const tabLink = useReviewValue("tab");
@@ -352,19 +415,21 @@ export function Home() {
   const [coachDone, setCoachDone] = useState(false);
   const tab: Tab = picked ?? (tabLink === "following" ? "following" : "mine");
   const fresh = state === "new" || state === "new-none";
-  const open = fixtures.find((f) => f.status === "open");
   const ratedOpen = useOpenRated();
   // "first" = you've just rated your first match; "established" with the open match rated = just rated as usual.
   const justRated = state === "first" || (ratedOpen && !fresh && state !== "waiting" && state !== "caught-up");
-  const nothingOpen = state === "new-none" || state === "waiting" || state === "caught-up";
-  const toRate = !nothingOpen && open && !justRated ? (state === "closing" ? { ...open, remaining: "2h 10m" } : state === "new" ? { ...open, remaining: "47h 59m" } : open) : null;
+  const cards = pickCards(useHomeMatches(state, justRated));
   const rec = RECORD[state === "first" ? "first" : state === "early" ? "early" : "established"];
   const ratedCount = fresh ? 0 : rec.rated + (justRated && state !== "first" ? 1 : 0);
   const streak = fresh ? 0 : rec.streak + (justRated && state !== "first" ? 1 : 0);
-  const recent = state === "first" ? [OPEN_MATCH] : state === "early" ? journal.slice(0, 3) : journal.slice(0, 3);
-  const coming = fixtures.filter((f) => f.status === "live" || f.status === "awaiting");
+  // Your latest ratings skip any match already shown as a card above, so nothing appears twice.
+  const onCards = new Set(cards.map((c) => c.journalId).filter(Boolean));
+  const recent = state === "first" ? [] : journal.filter((m) => !onCards.has(m.id)).slice(0, 3);
   const noCoach = useReviewParam("coach", "off");
-  const coach = state === "new" && !!toRate && !coachDone && !noCoach && tab === "mine";
+  const coach = state === "new" && cards[0]?.kind === "open" && !coachDone && !noCoach && tab === "mine";
+  const hasOpen = cards.some((c) => c.kind === "open");
+  const hasNext = cards.some((c) => c.kind === "live" || c.kind === "upcoming");
+  const rateNow = () => router.push(state === "new" ? "/rate?guide=1" : "/rate", { scroll: false });
   if (loading) return <Skeleton />;
 
   return (
@@ -375,32 +440,31 @@ export function Home() {
       <Tabs tab={tab} setTab={setTab} />
       {tab === "following" ? <Following /> : (
         <div className="p1-content">
-          {/* 1 · Rate next: the one thing you can do now. */}
-          <section className="p1-job" aria-label="Rate next">
-            <SectionTitle title="Rate next" caption={toRate ? "Open for 48 hours after full time" : justRated ? "Saved to your record" : "Nothing open right now"} />
-            {toRate && (
-              <div className={coach ? "p1-raise" : undefined}>
-                {coach && <FirstMatchCoach onLater={() => setCoachDone(true)} onRate={() => router.push("/rate?guide=1", { scroll: false })} />}
-                <RateCard task={toRate} onRate={() => router.push(state === "new" ? "/rate?guide=1" : "/rate", { scroll: false })} />
-                {state === "closing" && <p className="p1-closing"><Icon name="clock" size={16} /><span><b>Last few hours.</b> Rating closes in 2h 10m, then the fans&apos; numbers are final.</span></p>}
-                {!coach && <FansNow fans={toRate.fans ?? 0} />}
-              </div>
-            )}
-            {justRated && <JustRated first={state === "first"} />}
-            {state === "waiting" && <NextToRate fixtures={coming} />}
-            {state === "caught-up" && <StateCard icon="check" title="All caught up" line="You've rated every match that's open. The next one opens at full time." />}
-            {state === "new-none" && (
-              <StateCard icon="clock" title="Nothing to rate yet" line="Your team's next match opens for rating at full time, and you'll have 48 hours.">
-                <Btn kind="secondary" small href="/club-hub">See Club Hub</Btn>
-              </StateCard>
-            )}
-          </section>
+          {/* 1 · What you can do now, then what's next: two match cards at most (D-46). */}
+          {(cards.length > 0 || state === "new-none") && (
+            <section className="p1-job" aria-label="Your matches">
+              <SectionTitle
+                title={hasOpen ? "Rate next" : hasNext ? "Now and next" : cards.length ? "Your latest matches" : "Rate next"}
+                caption={hasOpen ? "What you can rate now, then what's next" : hasNext ? "Rating opens at full time" : cards.length ? "All caught up, nothing open to rate" : "Nothing open right now"} />
+              {cards.map((c, i) => (
+                <div key={c.id + c.kind} className={coach && i === 0 ? "p1-raise" : undefined}>
+                  {coach && i === 0 && <FirstMatchCoach onLater={() => setCoachDone(true)} onRate={rateNow} />}
+                  <HomeMatchCard m={c} onRate={rateNow} first={state === "first"} />
+                </div>
+              ))}
+              {state === "new-none" && (
+                <StateCard icon="clock" title="Nothing to rate yet" line="Your team's next match opens for rating at full time, and you'll have 48 hours.">
+                  <Btn kind="secondary" small href="/club-hub">See Club Hub</Btn>
+                </StateCard>
+              )}
+            </section>
+          )}
 
           {/* 2 · Your record: what you've built so far. */}
           <section className="p1-job" aria-label="Your record">
             <SectionTitle title="Your record" caption={SEASON} />
             {fresh ? <StarterCard canRate={state === "new"} /> : <SeasonCard rec={rec} justRated={justRated && state !== "first"} />}
-            {!fresh && <RecentRatings matches={recent} total={ratedCount} />}
+            {!fresh && recent.length > 0 && <RecentRatings matches={recent} total={ratedCount} />}
           </section>
 
           {/* 3 · RATEM noticed: what your own ratings say about you. */}

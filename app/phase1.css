@@ -199,6 +199,30 @@
 .p1-season-row > .p1-stat { align-content: space-between; }
 .p1-season-row > button { grid-column: 1 / -1; }
 
+/* D-46: one Home match card for every state, built on the Rate page's matchday card. Two at most. */
+.p1-mc { gap: 12px; }
+.p1-mc .p1-md-side { font-size: 15px; }
+.p1-mc .p1-md-score strong { font-size: 40px; }
+.p1-mc .p1-mc-ko { font-size: 30px; letter-spacing: .5px; }
+.p1-mc .p1-btn { width: 100%; }
+.p1-mc.k-urgent { box-shadow: inset 0 0 0 1px rgba(255,194,61,.75), 0 0 24px rgba(255,194,61,.18); }
+.p1-mc.k-live, .p1-mc.k-upcoming, .p1-mc.k-pending, .p1-mc.k-missed { box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+.p1-mc.k-rated, .p1-mc.k-final { box-shadow: inset 0 0 0 1px rgba(3,200,108,.32); }
+.p1-mc-note { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; line-height: 16px; color: var(--text-secondary); }
+.p1-mc-note .p1-ico { flex: none; margin-top: 1px; color: var(--text-meta); }
+.p1-mc-note.warm { padding: 9px 11px; border-radius: 12px; background: linear-gradient(90deg, rgba(255,194,61,.2), rgba(255,194,61,.05)); box-shadow: inset 0 0 0 1px rgba(255,194,61,.35); color: #ffe7a3; }
+.p1-mc-note.warm .p1-ico { color: #ffe7a3; }
+.p1-mc-note.warm b { color: #fff; }
+.p1-mc-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.p1-mc-nums.two { grid-template-columns: auto 1fr; align-items: center; }
+.p1-mc-nums > span { display: grid; gap: 2px; padding: 9px 11px; border-radius: 12px; background: rgba(4,12,48,.55); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09); }
+.p1-mc-nums small { font-size: 10px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--text-meta); }
+.p1-mc-nums b { font-size: 15px; line-height: 24px; }
+.p1-mc-nums b.num { font-family: var(--display); font-size: 24px; font-weight: 800; }
+.p1-mc-nums b.you { color: var(--you-text); } .p1-mc-nums b.fan { color: var(--fan-text); }
+.p1-mc-nums > .p1-mc-missed { background: none; box-shadow: none; font-size: 12.5px; color: var(--text-secondary); }
+.p1-mc-link { justify-self: start; display: inline-flex; align-items: center; gap: 4px; }
+
 /* D-42: Home's three jobs, each a section (Rate next, Your record, RATEM noticed). */
 .p1-job { display: grid; gap: 12px; }
 /* D-41: the headline is the MOTM line, so the kit spans the label and the headline only. */

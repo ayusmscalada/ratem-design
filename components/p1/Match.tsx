@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { MY_TAKE, RATE_LIST, REPORT_TAKE, TAKES, type Take } from "@/lib/p1";
 import { CompetitionArt } from "../CompetitionSkin";
+import { MatchBadge } from "../MatchState";
 import { usePrototype } from "../Provider";
 import { useReviewParam, useReviewValue } from "../SwipeSet";
 import { Kit, ManagerShirt, TeamLogo } from "../ui";
@@ -38,8 +39,9 @@ function Hero({ rated }: { rated: boolean }) {
         <span className="p1-md-side"><TeamLogo name="Sturm Graz" size={60} />Sturm Graz</span>
       </div>
       <div className="p1-pills">
-        {rated ? <span className="p1-pill sky"><Icon name="check" size={13} />You rated</span> : <span className="p1-pill gold"><Icon name="clock" size={13} />Rating open · 23h 15m</span>}
-        {rated && <span className="p1-pill gold"><Icon name="clock" size={13} />Fans live · final in 23h 15m</span>}
+        {/* D-46: the same status words as every match card. */}
+        <MatchBadge state={rated ? "rated" : "open"} />
+        <span className="p1-pill gold"><Icon name="clock" size={13} />{rated ? "Fans final in 23h 15m" : "Closes in 23h 15m"}</span>
       </div>
     </header>
   );
