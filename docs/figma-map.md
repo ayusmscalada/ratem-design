@@ -164,6 +164,50 @@ Prototype (30 Nov, main screens; the secondary screens are Figma only for now):
 - The "Card info · ⓘ" variants are now 32×32. The 28 filter pills next to one are 32 tall, as is the "Player filter" main `23:13654`.
 - Prototype review links: `/club-hub?sheet=all|top|lowest` and `/club-hub?filter=dates`.
 
+**2 Dec, later · the same fixes across Phase 1 and Phase 2.** Report: `Dec 2-2.pdf`.
+- **One sheet style.** Every Phase 2 sheet now has the Phase 1 sheet look:
+  - blue gradient #13308f → #0a1a5c, 28 top corners (0 on the full-height Journal sheet);
+  - a 40×5 handle at 25% white;
+  - the title in Barlow Condensed Bold 26 and the subtitle in Inter 12 #9fb0e0;
+  - a 40 round glass X;
+  - inner navy strips cleared.
+  - Panels: `1973:27063`, `1973:27469`, `1973:27781`, `1975:26474`, `379:781`, `241:781`, `559:14589`, `1283:16575` and `472:989`.
+  - The Dates sheet's buttons are 52 tall at radius 14 (a glass secondary, and a blue gradient primary with a glow). Its chips are 34 tall, glass or white.
+  - The Club Hub sheet scrims are navy at 64%.
+- **Bottom bar on every screen.**
+  - Phase 1: 22 browsing screens got a "Bottom bar" instance (`1649:18201` Home open; Club profile uses `1566:17418` Club Hub). Frames shorter than 844 now fill 844. The screens are Search ×3, the fan and club profiles, followers, My profile and its settings, and Notifications ×2.
+  - Left without a bar, as in the prototype: onboarding and auth, Rate, Match, Fans' takes, and forms with a bottom CTA.
+  - Phase 2: the bars in the five Club Hub header viewports (`1752:*`) moved into view at y 734. The Journal homes (378, 380, 386), the rated-match drill-downs (454, 462, 461, 463) and You vs Fans (361, 359) now have their bar flush with the bottom.
+- **Equal heights.**
+  - Phase 1 "Fan stats" pills: all 34, with the Rookie medal scaled down, across the 14 Home frames and the 2 sheets over Home.
+  - "Numbers" tiles on What fans think: all 63, with the shorter tile set to FILL.
+
+**2 Dec, evening · player list, 16 side margins, one match card.** Report: `Dec 2-3.pdf`.
+- **Player list, open.** New frame `2027:26471` in 08 at x3906 y20312, next to Goal Contributions `1042:15581`: the All pill flipped open, and panel "Player list · open" `2027:26522` (286 wide, gradient #13308f → #0a1a5c, radius 18). It has a "Show this card for" head, All players (selected, tick), kit rows (RATEM kit M, 30) with the full name in Inter Semi Bold 14 and the count in Inter 11.5, and a footnote. Prototype: `PlayerFilter` in `components/ui.tsx` (options take `no` and `keeper`).
+- **16 side margins everywhere in Phase 2.** The flow screens in 08 (25 `Card` padders) and the Club Hub "By position, card 2 of 2" `1496:16551` went from 10 to 16. The cards were reflowed: wider-than-parent items became FILL, single-column grids FLEX, and the widest fixed column was shrunk. The leftover 370 swipe cards in `455:798`, `470:798` and `471:798` are now 358, with the tracks re-scrolled.
+- **Repairs after the narrower cards (page-wide):**
+  - Wrapped text grows its grid row instead of overlapping (Paragraph/Small/Text frames, rows HUG).
+  - Rating Range extremes are stacked full width (`456:950`, `458:951`, `1866:21241`).
+  - Takeaway grids hug.
+  - Position tables have the name column FLEX and numbers at 52.
+  - MOTM Split and Big Calls match rows: the match cell is FLEX, names on one line, rows 48, and the chevron 14 from the right.
+  - "Latest 5 matches" is on one line.
+  - Paired tiles flex.
+  - Split bars are scaled to fit.
+  - The Journal home rail tiles are back to 148 (`378/380/386`).
+  - "You agreed with the fans…" is one wrapping text with the coloured gap inline.
+  - Bottom bars are flush again.
+- **Labels centred over values** (later the same evening; report `Dec 2-4.pdf`). A small label over a big number is centred on the whole number, sign included, measured by ink bounds. 40 Phase 2 pairs and 4 Phase 1 pairs were fixed. The cause was the number sitting left (cax MIN) in a captured fixed-width "Bold Text" box. The boxes now centre and the texts are centre-aligned. Left-aligned tiles (Highest/Lowest, the You/Fans tiles on match cards) stay left.
+- **Phase 2 check after that** (report `Dec 2-5.pdf`):
+  - **Paired tiles.** Grow weights 1 vs ~130 had collapsed one tile in 7 rows (Manager vs Team ×3, the Manager You vs Fans pair ×2, MotmStandout ×2). Each tile is now grow 1 with a FLEX column. Never set `gridChildHorizontalAlign` on a tile: it shrinks it to its content.
+  - **Swipe tracks** are sized to the card on screen, with the SwipeSet rows HUG, so the footer sits 10 below.
+  - **Where You Differ sheet** `464:1483` now has the shared sheet style.
+  - **Match tables:** the name cell is FLEX, names stay on one line, and cells are centred. The just-rated MOTM Split uses columns 90/76/104 with the header padding matching the rows.
+  - The Boldest Call name column is FLEX.
+  - Side-by-side styled tiles in a row share one height.
+- **All pill = ⓘ height, everywhere** (follow-up to Dec 2-1). The 27 captured "Button - Player: …" pills had a 44 min-height; it's cleared and they are now 32. 18 "Player filter" instances had been overridden to 43–44 (16 on the Components board); they are now 32. All 29 pill + ⓘ pairs share height and centre. The open-list panel `2027:26522` is re-anchored 6 below the pill.
+- **One match card.** The Phase 1 "Home match card" set `1921:22502` (10 states) follows the Club Hub rate card. The Rate matchday cards are the compact version. Prototype: `components/MatchHero.tsx`, used by Club Hub, Home (all states) and Rate.
+
 | Frame | ID |
 |---|---|
 | Club Hub · Default v1.2 | `25:13555` |
