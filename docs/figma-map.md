@@ -193,6 +193,10 @@ Prototype (30 Nov, main screens; the secondary screens are Figma only for now):
   - "Manager row · fixed at the top" (sheet `379:833`) now carries the gap ("Same as fans") and a 3.5% white tint. The name lines up with the players at x 98.
   - Clones sit at the top of Home's top three: `1951:26296` in Default (list `378:991`) and `1951:26348` in After rating (list `380:999`). Both lists are renamed "Your manager, then your top three players by your rating".
   - The sheet label `231:14335` was updated.
+- **Shorter gap** (later that evening, `Dec 1-12.pdf`). The leaderboard gap is now just an arrow and the difference ("↑ 0.3", "↓ 0.5"); "vs fans" was removed from 9 VsFansGap frames.
+  - "Same as fans" is now "=" (Inter Extra Bold 14, named "Same as fans (=)"), in 6 places across Home Default, After rating and the sheet.
+- **Header photo** (same report). "Photo · floodlit stadium from the stands" (`378:788`, `380:788`, `386:788`) now uses image hash `54d7a05d…`, the same file as `public/photos/journal-home-floodlit.jpg`.
+  - The overlays (`378:789`, `380:789`, `386:789`) are lighter on top: navy at 22%, 36% at 40%, 82% at 80%, then solid.
 
 **1 Dec · polish on the first three screens (mobile dev's notes).** Report: `Dec 1-2.pdf`.
 - **Season insight tiles.** The four tiles without a kit now have lit art in "Tile art" (inside `JournalRail:align`, above the number): a trophy, a rating gauge (the needle on your usual rating), the you-and-fans overlap, and the Manager shirt with a ball.
