@@ -72,7 +72,8 @@ export const SQUAD: Rating[] = [
   { name: "Trent Alexander-Arnold", pos: "DEF", initial: "T", no: 66, fan: 6.4, fanMotm: 2 },
 ];
 
-export const MANAGER: Rating = { name: "Head Coach", pos: "Manager", initial: "H", no: 0, fan: 7.6, fanMotm: 0 };
+/** The head coach, shown by name everywhere (client, 1 Dec). */
+export const MANAGER: Rating = { name: "Arne Slot", pos: "Manager", initial: "H", no: 0, fan: 7.6, fanMotm: 0 };
 
 /** Newest first. "Today" in the prototype is Sat 7 Mar 2026. */
 export const FIXTURES: Fixture[] = [

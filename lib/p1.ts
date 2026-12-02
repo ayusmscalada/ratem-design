@@ -55,7 +55,7 @@ export type RatePerson = {
 
 /** The open match @ Rapid Wien, Wed 4 Mar. */
 export const RATE_LIST: RatePerson[] = [
-  { key: "coach", name: "Head Coach", short: "Head Coach", pos: "MGR", mins: "Manager", last: "6.5 vs Inter", fans: 7.2, group: "manager" },
+  { key: "coach", name: "Arne Slot", short: "Slot", pos: "MGR", mins: "Manager", last: "6.5 vs Inter", fans: 7.2, group: "manager" },
   { key: "alisson", name: "Alisson Becker", short: "Alisson", pos: "GK", no: 1, mins: "90′", last: "7.6 vs Inter", fans: 7.3, group: "xi" },
   { key: "trent", name: "Trent Alexander-Arnold", short: "Alexander-Arnold", pos: "DEF", no: 66, mins: "90′", last: "7.8 vs Inter", fans: 6.6, group: "xi" },
   { key: "vvd", name: "Virgil van Dijk", short: "Van Dijk", pos: "DEF", no: 4, mins: "90′", last: "7.7 vs Inter", fans: 7.9, group: "xi" },

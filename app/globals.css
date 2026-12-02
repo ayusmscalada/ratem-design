@@ -2954,3 +2954,67 @@ a.fm-note::after { inset: -14px -4px; }
 .agree-marker.close { --agree: #2fd28a; } .agree-marker.mixed { --agree: #ffc23d; } .agree-marker.apart { --agree: #ff6b5e; }
 .fixture .agree-marker { margin: 10px 16px 0; }
 .jm-card .agree-marker { margin: 10px 14px 0; }
+
+/* ============ 1 Dec, client feedback on My Journal ============ */
+/* 1 · a slightly shorter header with two stats: Match streak and Matches rated */
+.j-header-compact { padding-bottom: 12px; }
+.j-header-compact .club-row { padding-top: 14px; }
+.j-stats.two { grid-template-columns: repeat(2, 1fr); margin-top: 12px; }
+.j-header-compact .j-fresh { margin-top: 8px; }
+/* 2 · See all level with its heading, not with the line under it */
+.journal .section-head { align-items: flex-start; }
+.journal .section-head > a, .journal .section-head > button { margin-top: -9px; }
+/* 3 · leaderboard rows: the gap to the fans sits under the two ratings, far right, clear of the MOTM count */
+.j-row-rating { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; grid-template-areas: "rank kit who you fan" "rank kit who gap gap"; column-gap: var(--s3); row-gap: 2px; align-items: center; }
+.j-row-rating > :nth-child(1) { grid-area: rank; }
+.j-row-rating > :nth-child(2) { grid-area: kit; }
+.j-row-rating > :nth-child(3) { grid-area: who; }
+.j-row-rating > .j-cell-you { grid-area: you; align-self: end; }
+.j-row-rating > .j-cell-fan { grid-area: fan; align-self: end; }
+.j-row-rating > .j-cell-gap { grid-area: gap; justify-self: end; align-self: start; }
+.j-cell-gap .vs-gap { font-size: 11px; white-space: nowrap; }
+.sheet.full { max-height: 100%; height: 100%; border-radius: 0; }
+/* 4 · Goals in Your Big Calls */
+.j-ga-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.j-ga-pair > div { display: grid; gap: 2px; align-content: start; padding: 10px 12px; border-radius: 14px; background: rgba(4,12,48,.55); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09); }
+.j-ga-pair .calls { box-shadow: inset 0 0 0 1px rgba(255,211,77,.45); }
+.j-ga-pair small { font-size: 10.5px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: var(--text-meta); }
+.j-ga-pair strong { font-family: var(--display); font-size: 28px; line-height: 1.05; font-weight: 800; color: #fff; }
+.j-ga-pair strong small { font-size: 16px; letter-spacing: 0; color: var(--text-meta); }
+.j-ga-pair span { font-size: 11.5px; line-height: 15px; color: var(--text-secondary); }
+.j-ga-tag { justify-self: start; padding: 3px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; white-space: nowrap; background: rgba(255,211,77,.14); color: #ffe7a3; box-shadow: inset 0 0 0 1px rgba(255,211,77,.42); }
+.j-ga-tag.none { background: rgba(255,255,255,.06); color: var(--text-meta); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+/* 5 · MOTM range: the usual band labelled at both ends, one line under it */
+.j-motm-range.v2 { padding-top: 40px; }
+.rs-track em.j-usual-end { background: var(--you-text); color: #04231a; }
+.rs-track em.j-usual-end.lo { transform: translateX(-100%); border-radius: 6px 6px 0 6px; }
+.rs-track em.j-usual-end.lo::after { left: auto; right: 0; margin-left: 0; }
+.rs-track em.j-usual-end.hi { transform: none; border-radius: 6px 6px 6px 0; }
+.rs-track em.j-usual-end.hi::after { left: 0; margin-left: 0; }
+.j-range-def { font-size: 11.5px; line-height: 16px; color: var(--text-meta); }
+/* 6 · picks by position: counts as 7/13 */
+#bypos .pos-list li { grid-template-columns: 122px 46px 1fr; }
+/* 7 · your MOTM picks for one player */
+.j-picks-freq { font-size: 13.5px; line-height: 19px; color: var(--text-secondary); }
+.j-picks-freq b { color: #fff; }
+.j-table-title { margin-top: 2px; font-size: 11.5px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--text-meta); }
+.div-hero .answer { gap: 2px; }
+/* 8 · your fan identity: DNA art, near the bottom of the Journal */
+.j-identity { position: relative; overflow: hidden; }
+.j-identity-art { position: absolute; right: -4px; top: -8px; z-index: 0; pointer-events: none; filter: drop-shadow(0 0 18px rgba(79,141,255,.45)); }
+.j-identity > :not(.j-identity-art) { position: relative; z-index: 1; }
+.j-identity-head, .j-identity .j-arch { padding-right: 96px; min-height: 104px; }
+/* 9 · how a card is worked out, behind one ⓘ */
+.moment-tools { display: flex; align-items: flex-start; gap: 8px; flex: none; }
+.moment-info-btn { position: relative; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--text-meta); background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+.moment-info-btn::after { content: ""; position: absolute; inset: -7px; }
+.moment-info-btn.on { color: #fff; background: rgba(79,195,255,.18); box-shadow: inset 0 0 0 1px rgba(79,195,255,.55); }
+.moment-info { margin-top: 12px; padding: 11px 13px; border-radius: 14px; background: rgba(4,12,48,.6); box-shadow: inset 0 0 0 1px rgba(79,195,255,.28); }
+.moment-info b { display: block; margin-bottom: 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: #4fc3ff; }
+.moment-info p { font-size: 12px; line-height: 17px; color: var(--text-secondary); }
+
+/* An odd trait out spans the row, so three earned traits still read as a set. */
+.j-traits li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* 1 Dec (client): the manager's fixed spot at the top of the leaderboard, set apart from the ranked players. */
+.j-row-manager { background: rgba(255,255,255,.035); }

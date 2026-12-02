@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { MANAGER } from "@/lib/data";
 import { ALIGNED_WITHIN, MANAGER_USUAL_MIN, MY_POSITIONS, STORY_EXTRA, TOP3_STANDOUT, avg, managerUsualBefore, fanSplitFor, lineupFor, rareMoments, runPairDemo, storyExtras, type JournalMatch, type LineupRating, type RareRecord, type RunChip, type StoryRun } from "@/lib/journal";
 import { fanMatchFor, motmTieDemo, motmVotesFor, voteLeaders } from "@/lib/fanMatch";
 import { PosIcon } from "./Insights";
@@ -389,7 +390,7 @@ function RareCard({ r, i, n }: { r: RareRecord; i: number; n: number }) {
         </>
       ) : r.kind === "mgrHigh" || r.kind === "mgrLow" ? (
         <>
-          <div className="sm-player"><ManagerShirt size={64} /><b className="sm-rec-name">Head Coach</b></div>
+          <div className="sm-player"><ManagerShirt size={64} /><b className="sm-rec-name">{MANAGER.name}</b></div>
           <strong className="sm-hero num gold">{f1(r.value)}</strong>
         </>
       ) : r.p ? (

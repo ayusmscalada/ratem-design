@@ -239,9 +239,9 @@ export function Rate() {
           </>
         ) : (
           <>
-            <button type="button" className="p1-dugout" onClick={() => openOnPitch("coach")} aria-label={`Head Coach, ${ratings.coach === undefined ? "not rated" : `your rating ${ratings.coach.toFixed(1)}`}`}>
+            <button type="button" className="p1-dugout" onClick={() => openOnPitch("coach")} aria-label={`Arne Slot, head coach, ${ratings.coach === undefined ? "not rated" : `your rating ${ratings.coach.toFixed(1)}`}`}>
               <ManagerShirt size={40} />
-              <span><b>Head Coach</b>Manager · in the dugout</span>
+              <span><b>Arne Slot</b>Head coach · in the dugout</span>
               {ratings.coach === undefined ? <span className="p1-ratebtn"><Icon name="plus" size={14} />Rate</span> : <b className="p1-you">{ratings.coach.toFixed(1)}</b>}
             </button>
             <section className="p1-pitch" aria-label="Starting XI on the pitch">

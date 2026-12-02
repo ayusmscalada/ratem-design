@@ -411,7 +411,7 @@ function RatingRow({ r, rank, manager }: { r: Rating; rank?: number; manager?: b
       <div className="rating-who" role="rowheader">
         <strong>{r.name}</strong>
         {manager ? (
-          <small>Manager</small>
+          <small>Head coach</small>
         ) : (
           <span className="motm-counts">
             <small className="pos">{r.pos}</small>

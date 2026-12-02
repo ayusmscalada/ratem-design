@@ -4,6 +4,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties
 import { createPortal } from "react-dom";
 import { KIT, LOGOS, LOW_SAMPLE_MATCHES } from "@/lib/data";
 import { usePrototype } from "./Provider";
+import { useReviewParam } from "./SwipeSet";
 
 export function Img({ src, size, w, h, alt = "", style }: { src: string; size?: number; w?: number; h?: number; alt?: string; style?: CSSProperties }) {
   // eslint-disable-next-line @next/next/no-img-element
@@ -146,7 +147,8 @@ export function PendingPill({ fans }: { fans?: number }) {
   );
 }
 
-export function Sheet({ open, onClose, children, label }: { open: boolean; onClose: () => void; children: ReactNode; label: string }) {
+/** `full`: the sheet runs to the top of the screen (1 Dec, client: the See all players view). */
+export function Sheet({ open, onClose, children, label, full }: { open: boolean; onClose: () => void; children: ReactNode; label: string; full?: boolean }) {
   const [drag, setDrag] = useState(0);
   const start = useRef<number | null>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -171,7 +173,7 @@ export function Sheet({ open, onClose, children, label }: { open: boolean; onClo
   return createPortal(
     <div className="sheet-backdrop" onClick={onClose}>
       <div
-        className="sheet"
+        className={`sheet${full ? " full" : ""}`}
         ref={panel}
         role="dialog"
         aria-modal="true"
@@ -356,6 +358,13 @@ export function Moment({ id, question, title, context, accent = "blue", filter, 
 }) {
   const { edges } = usePrototype();
   const lowSample = edges.sample === "low" && edges.season === "current" && !failed;
+  // 1 Dec (client): how a card is worked out sits behind one small ⓘ, not in a paragraph that's always on screen.
+  // Review link ?info=open opens every explanation at once.
+  const infoLink = useReviewParam("info", "open");
+  const [infoPicked, setInfo] = useState<boolean | null>(null);
+  const info = !!note && (infoPicked ?? infoLink);
+  const autoId = useId();
+  const infoId = `${id ?? autoId.replace(/:/g, "")}-info`;
   return (
     <section id={id} className={`moment accent-${accent}`} aria-labelledby={id ? `${id}-title` : undefined}>
       <div className="moment-top">
@@ -364,8 +373,23 @@ export function Moment({ id, question, title, context, accent = "blue", filter, 
           <h2 id={id ? `${id}-title` : undefined}>{title}</h2>
           {context && <p className="moment-context">{context}</p>}
         </div>
-        {!failed && filter}
+        {!failed && (filter || note) && (
+          <div className="moment-tools">
+            {filter}
+            {note && (
+              <button type="button" className={`moment-info-btn${info ? " on" : ""}`} aria-expanded={info} aria-controls={infoId} aria-label="How this is worked out" onClick={() => setInfo(!info)}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="12" cy="12" r="9.5" /><path d="M12 11v5.5" /><circle cx="12" cy="7.6" r=".6" fill="currentColor" /></svg>
+              </button>
+            )}
+          </div>
+        )}
       </div>
+      {info && (
+        <div className="moment-info" id={infoId} role="note">
+          <b>How this works</b>
+          <p>{note}</p>
+        </div>
+      )}
       {lowSample && <p className="low-sample">Early days: based on only {LOW_SAMPLE_MATCHES} rated matches, so this can still change a lot.</p>}
       {failed ? (
         <div className="state-panel error card-error" role="alert">
@@ -375,7 +399,6 @@ export function Moment({ id, question, title, context, accent = "blue", filter, 
         </div>
       ) : children}
       {action && !failed && <div className="moment-action">{action}</div>}
-      {note && !failed && <p className="moment-note"><Img src="info.svg" size={12} />{note}</p>}
     </section>
   );
 }

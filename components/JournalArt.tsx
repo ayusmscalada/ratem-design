@@ -99,3 +99,62 @@ export function ManagerTeamArt() {
     </span>
   );
 }
+
+/**
+ * Your fan identity (1 Dec, client): a lit DNA helix for "this is your football identity". Two strands turning in depth
+ * (the back one dim, the front one bright with a glow), rungs between them, gold and sky nodes where a trait sits, a soft
+ * blue halo behind and a few sparks. Plain shapes, so it imports into Figma.
+ */
+export function DnaArt({ size = 112 }: { size?: number }) {
+  const id = useId().replace(/:/g, "");
+  const W = 100, H = 136, cx = 50, A = 27, turns = 1.55, steps = 72;
+  const pt = (i: number, phase: number) => {
+    const t = i / steps, a = t * turns * 2 * Math.PI + phase;
+    return { x: cx + A * Math.sin(a), y: 12 + t * (H - 24), z: Math.cos(a) };
+  };
+  const strand = (phase: number) => Array.from({ length: steps + 1 }, (_, i) => pt(i, phase));
+  const s1 = strand(0), s2 = strand(Math.PI);
+  const segs = (pts: ReturnType<typeof strand>, which: number) => pts.slice(1).map((p, i) => ({ d: `M${pts[i].x.toFixed(1)} ${pts[i].y.toFixed(1)}L${p.x.toFixed(1)} ${p.y.toFixed(1)}`, z: (p.z + pts[i].z) / 2, which }));
+  const all = [...segs(s1, 1), ...segs(s2, 2)];
+  const rungs = Array.from({ length: 11 }, (_, k) => { const i = Math.round(((k + 0.5) * steps) / 11); return { a: s1[i], b: s2[i], k }; });
+  return (
+    <svg className="j-dna-art" width={size} height={(size * H) / W} viewBox={`0 0 ${W} ${H}`} aria-hidden>
+      <defs>
+        <radialGradient id={`dh${id}`} cx=".5" cy=".5" r=".5">
+          <stop offset="0" stopColor="#4f8dff" stopOpacity=".55" /><stop offset=".55" stopColor="#1f4dff" stopOpacity=".18" /><stop offset="1" stopColor="#1f4dff" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id={`df${id}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#e6f7ff" /><stop offset=".5" stopColor="#7fd6ff" /><stop offset="1" stopColor="#1fb4ff" />
+        </linearGradient>
+        <linearGradient id={`dg${id}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff3c4" /><stop offset="1" stopColor="#ffc23d" />
+        </linearGradient>
+        <filter id={`dl${id}`} x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="1.6" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+        </filter>
+      </defs>
+      <ellipse cx={cx} cy={H / 2} rx="48" ry="64" fill={`url(#dh${id})`} />
+      {/* back half of both strands, dim */}
+      {all.filter((s) => s.z < 0).map((s, i) => <path key={`b${i}`} d={s.d} stroke="#3a5bd9" strokeOpacity={0.35 + 0.25 * (1 + s.z)} strokeWidth="3.4" strokeLinecap="round" fill="none" />)}
+      {/* rungs, fainter as they turn away */}
+      {rungs.map(({ a, b, k }) => (
+        <g key={`r${k}`} opacity={0.45 + 0.45 * Math.abs(a.z)}>
+          <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#cfe6ff" strokeOpacity=".5" strokeWidth="1.6" strokeLinecap="round" />
+        </g>
+      ))}
+      {/* front half, bright and lit */}
+      <g filter={`url(#dl${id})`}>
+        {all.filter((s) => s.z >= 0).map((s, i) => <path key={`f${i}`} d={s.d} stroke={`url(#df${id})`} strokeWidth="3.8" strokeLinecap="round" fill="none" />)}
+      </g>
+      {/* trait nodes: gold and sky, on the rung ends facing us */}
+      <g filter={`url(#dl${id})`}>
+        {rungs.flatMap(({ a, b, k }) => [a, b].filter((p) => p.z > -0.2).map((p, j) => (
+          <circle key={`n${k}${j}`} cx={p.x} cy={p.y} r={2.2 + 1.2 * Math.max(0, p.z)} fill={(k + j) % 3 === 0 ? `url(#dg${id})` : "#bfeaff"} />
+        )))}
+      </g>
+      {/* rim light on the top turn and a few sparks */}
+      <path d={`M${cx - 20} 20q20 -12 40 0`} stroke="#fff" strokeOpacity=".35" strokeWidth="1.2" fill="none" strokeLinecap="round" />
+      {[[16, 30, 1.3], [86, 52, 1.1], [12, 98, 1], [88, 112, 1.4], [70, 14, 0.9]].map(([x, y, r], i) => <circle key={`s${i}`} cx={x} cy={y} r={r} fill="#e6f7ff" opacity=".8" />)}
+    </svg>
+  );
+}
