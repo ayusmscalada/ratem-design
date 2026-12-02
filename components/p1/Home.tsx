@@ -20,8 +20,8 @@ import { useState, type ReactNode } from "react";
 import { CLUB, SEASON } from "@/lib/data";
 import { BASELINE, JOURNAL_MATCHES, MIN_MATCHES, MY_PLAYERS, OPEN_MATCH, lineupFor, type JournalMatch } from "@/lib/journal";
 import { FOLLOWING_TAKES, ME, badgeFor } from "@/lib/p1";
-import { CompetitionArt, competitionKind } from "../CompetitionSkin";
-import { AgreeMarker, MATCH_BADGE, MatchBadge, agreementOf } from "../MatchState";
+import { MatchHero } from "../MatchHero";
+import { AgreeMarker, MATCH_BADGE, agreementOf } from "../MatchState";
 import { useJournalMatches } from "../Journal";
 import { usePrototype } from "../Provider";
 import { useReviewParam, useReviewValue } from "../SwipeSet";
@@ -169,24 +169,15 @@ function pickCards(ms: HomeMatch[]) {
 function HomeMatchCard({ m, onRate, first }: { m: HomeMatch; onRate: () => void; first?: boolean }) {
   const urgent = m.kind === "open" && (m.closesMin ?? Infinity) < 6 * 60;
   return (
-    <article className={`p1-matchday-card p1-mc k-${m.kind}${urgent ? " k-urgent" : ""}`} aria-label={`${m.home} v ${m.away}, ${MATCH_BADGE[m.kind].label}`}>
-      <CompetitionArt kind={competitionKind(m.competition)} />
-      <div className="p1-md-top">
-        <MatchBadge state={m.kind} minute={m.minute} label={first && m.kind === "rated" ? "Your first rating" : undefined} />
-        {m.kind === "open" && <span className="p1-md-clock">Closes in <b className="num">{m.closes}</b></span>}
-        {m.kind === "rated" && <span className="p1-md-clock">Fans final in <b className="num">{m.closes}</b></span>}
-        {m.kind === "upcoming" && <span className="p1-md-clock">Kick-off in <b className="num">{m.kickoffIn}</b></span>}
-      </div>
-      <div className="p1-md-score">
-        <span className="p1-md-side"><TeamLogo name={m.home} size={40} />{m.home}</span>
-        {m.hs !== undefined ? <strong className="num">{m.hs}<i>–</i>{m.as}</strong> : <strong className="num p1-mc-ko">{m.kickoff ?? <i>v</i>}</strong>}
-        <span className="p1-md-side"><TeamLogo name={m.away} size={40} />{m.away}</span>
-      </div>
-      <p className="task-meta">{m.competition} · {m.when}{m.fans && (m.kind === "open" || m.kind === "rated") ? ` · ${m.fans} fans have rated so far` : ""}</p>
+    // 2 Dec (client): the same card pattern as Club Hub's Rating open card, for every state (MatchHero).
+    <MatchHero state={m.kind} minute={m.minute} badge={first && m.kind === "rated" ? "Your first rating" : undefined} urgent={urgent}
+      label={`${m.home} v ${m.away}, ${MATCH_BADGE[m.kind].label}`} competition={m.competition} home={m.home} away={m.away} hs={m.hs} as={m.as} kickoff={m.kickoff}
+      clock={m.kind === "open" ? <>Closes in <b className="num">{m.closes}</b></> : m.kind === "rated" ? <>Fans final in <b className="num">{m.closes}</b></> : m.kind === "upcoming" ? <>Kick-off in <b className="num">{m.kickoffIn}</b></> : undefined}
+      meta={<>{m.when}{m.fans && (m.kind === "open" || m.kind === "rated") ? ` · ${m.fans} fans have rated so far` : ""}</>}>
       {m.kind === "open" && (
         <>
           {urgent && <p className="p1-mc-note warm"><Icon name="clock" size={15} /><span><b>Last few hours.</b> Then the fans&apos; numbers are final.</span></p>}
-          <Btn icon="star" onClick={onRate}>Rate this match</Btn>
+          <button type="button" className="btn primary block rate-cta" onClick={onRate}><Icon name="star" size={16} />Rate this match</button>
         </>
       )}
       {m.kind === "live" && <p className="p1-mc-note"><Icon name="clock" size={15} />Rating opens at full time, and you&apos;ll have 48 hours.</p>}
@@ -209,7 +200,7 @@ function HomeMatchCard({ m, onRate, first }: { m: HomeMatch; onRate: () => void;
           {m.kind === "rated" ? "Your match story" : m.kind === "final" ? "See how you compare" : "What the fans thought"}<Icon name="chevron-right" size={14} />
         </Link>
       )}
-    </article>
+    </MatchHero>
   );
 }
 

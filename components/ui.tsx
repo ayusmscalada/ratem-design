@@ -403,7 +403,7 @@ export function Moment({ id, question, title, context, accent = "blue", filter, 
   );
 }
 
-export type FilterOption = { id: string; label: string; short?: string; meta?: string };
+export type FilterOption = { id: string; label: string; short?: string; meta?: string; no?: number; keeper?: boolean };
 
 /**
  * In-card player filter ("All ↓"). Lists only players eligible for this card,
@@ -449,16 +449,26 @@ export function PlayerFilter({ options, value, onChange, label }: { options: Fil
         <Img src="dropdown.svg" size={12} style={{ transform: open ? "rotate(180deg)" : undefined }} />
       </button>
       {open && (
+        // 2 Dec (client: "update UI/UX"): a wider list in the sheet style. Each player has his kit, the full name on one
+        // line and the count under it; the picked one is ticked. No names or counts break across lines.
         <ul className="pfilter-list" role="listbox" aria-label={label} ref={list}>
-          {[{ id: "all", label: "All players", meta: "Default" }, ...options].map((o) => (
+          <li className="pfilter-head" aria-hidden>Show this card for</li>
+          {([{ id: "all", label: "All players", meta: "Everyone on this card" }, ...options] as FilterOption[]).map((o) => (
             <li key={o.id}>
               <button role="option" aria-selected={o.id === value} onClick={() => pick(o.id)}>
-                <span>{o.label}</span>
-                {o.meta && <small>{o.meta}</small>}
+                <span className="pf-ico" aria-hidden>
+                  {o.id === "all"
+                    ? <span className="pf-all"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="8" r="3.2" /><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8" /><circle cx="17" cy="9" r="2.6" /><path d="M15.6 14.4c2.6-.3 4.5 1.3 5 4.1" /></svg></span>
+                    : o.no !== undefined ? <Kit no={o.no} size={30} keeper={o.keeper} /> : null}
+                </span>
+                <span className="pf-text"><b>{o.label}</b>{o.meta && <small>{o.meta}</small>}</span>
+                {o.id === value
+                  ? <svg className="pf-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5 10 17.5 19 7" /></svg>
+                  : <span aria-hidden />}
               </button>
             </li>
           ))}
-          <li className="pfilter-foot">Only players with enough data for this insight are listed.</li>
+          <li className="pfilter-foot">Only players with enough data for this card are listed.</li>
         </ul>
       )}
     </div>

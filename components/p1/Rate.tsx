@@ -12,11 +12,11 @@ import { useRouter } from "next/navigation";
 import { useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { MIN_PLAYERS, RATE_FILL, RATE_LIST, RATE_SAMPLE, type RatePerson } from "@/lib/p1";
-import { CompetitionArt } from "../CompetitionSkin";
+import { MatchHero } from "../MatchHero";
 import { PitchField } from "../PitchField";
 import { usePrototype } from "../Provider";
 import { useReviewParam, useReviewValue } from "../SwipeSet";
-import { Kit, ManagerShirt, TeamLogo } from "../ui";
+import { Kit, ManagerShirt } from "../ui";
 import { Btn, Icon, IconBtn, P1Sheet, PageBar, StatTile, TextArea } from "./kit";
 import { saveSubmitted, useMounted, useOpenRated } from "./store";
 
@@ -28,19 +28,9 @@ const fmt = (v: number | undefined) => (v === undefined ? "–" : v.toFixed(1));
 
 function Matchday() {
   return (
-    <section className="p1-matchday-card" aria-label="Rapid Wien 0–2 Sturm Graz, rating open">
-      <CompetitionArt kind="league" />
-      <div className="p1-md-top">
-        <span className="badge open">Rating open</span>
-        <span className="p1-md-clock">Closes in <b className="num">23h 15m</b></span>
-      </div>
-      <div className="p1-md-score">
-        <span className="p1-md-side"><TeamLogo name="Rapid Wien" size={48} />Rapid Wien</span>
-        <strong className="num">0<i>–</i>2</strong>
-        <span className="p1-md-side"><TeamLogo name="Sturm Graz" size={48} />Sturm Graz</span>
-      </div>
-      <p className="task-meta">Bundesliga · Wed 4 Mar · 666 fans have rated so far</p>
-    </section>
+    // 2 Dec (client): the same match card as Club Hub and Home, compact so the player list keeps its room.
+    <MatchHero compact state="open" competition="Bundesliga" home="Rapid Wien" away="Sturm Graz" hs={0} as={2} label="Rapid Wien 0–2 Sturm Graz, rating open"
+      clock={<>Closes in <b className="num">23h 15m</b></>} meta="Wed 4 Mar · 666 fans have rated so far" />
   );
 }
 

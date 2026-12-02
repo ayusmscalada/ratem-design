@@ -872,7 +872,7 @@ export function JournalHome() {
 /* ---------------- tabs: shared bits ---------------- */
 
 const eligible = MY_PLAYERS.filter((p) => p.apps >= 5);
-const playerOptions = (list: MyPlayer[]) => list.map((p) => ({ id: p.short, label: p.name, short: p.short, meta: `${p.apps} ratings` }));
+const playerOptions = (list: MyPlayer[]) => list.map((p) => ({ id: p.short, label: p.name, short: p.short, meta: `${p.apps} ratings`, no: p.no, keeper: p.pos === "GK" }));
 
 function YouVsFans({ you, fans, youLabel = "You", fansLabel = "Fans" }: { you: number; fans: number; youLabel?: string; fansLabel?: string }) {
   return (
@@ -1117,7 +1117,7 @@ function MyMotmPicks({ matches }: { matches: JournalMatch[] }) {
   const { playerFilter, setPlayerFilter } = usePrototype();
   const linked = useReviewValue("motm");
   const data = motmPicks(matches);
-  const options = data.players.filter((p) => p.picks >= MOTM_MIN.filter).map((p) => ({ id: p.short, label: p.short, short: p.short, meta: `${p.picks} picks` }));
+  const options = data.players.filter((p) => p.picks >= MOTM_MIN.filter).map((p) => ({ id: p.short, label: p.short, short: p.short, meta: `${p.picks} MOTM picks`, no: kitOf(p.short)?.no, keeper: kitOf(p.short)?.keeper }));
   const value = playerFilter.jmotm ?? (linked && options.some((o) => o.id === linked) ? linked : "all");
   const { shown, loading } = useSwap(value);
   const sel = data.players.find((p) => p.short === shown && p.picks >= MOTM_MIN.filter);
@@ -1720,7 +1720,7 @@ function GoalEffect({ matches }: { matches: JournalMatch[] }) {
   const fans = p ? PLAYER_GA_FANS[p.short] : { with: GA_ALL.fansWith, without: GA_ALL.fansWithout };
   const fansLift = fans ? round1(fans.with - fans.without) : null;
   const signed = (x: number) => `${x >= 0 ? "+" : "−"}${f1(Math.abs(x))}`;
-  const options = gaPlayers.map((x) => { const g = playerGoalEffect(x.short); return { id: x.short, label: x.name, short: x.short, meta: `${g.nWith} with · ${g.nWithout} without` }; });
+  const options = gaPlayers.map((x) => { const g = playerGoalEffect(x.short); return { id: x.short, label: x.name, short: x.short, meta: `${g.nWith} with a goal or assist · ${g.nWithout} without`, no: x.no, keeper: x.pos === "GK" }; });
   return (
     <Moment id="goals" accent="sky" question="How much does a goal or assist change your rating?" title="Goal Contributions"
       context={p ? `${p.name} · your ${nW + nWo} ratings · ${SEASON}` : `All your ${nW + nWo} player ratings · ${SEASON}`}

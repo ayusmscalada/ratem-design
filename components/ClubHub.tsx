@@ -8,7 +8,7 @@ import { matchesFilter, usePrototype, type HistoryFilter } from "./Provider";
 import { FilterSheet } from "./FilterSheet";
 import { useRace } from "./Insights";
 import { RaceScene } from "./RaceScene";
-import { CompetitionArt, CompetitionIcon, competitionKind } from "./CompetitionSkin";
+import { MatchHero } from "./MatchHero";
 import { Delta, FanNum, Img, Kit, ManagerShirt, Photo, Sheet, TeamLogo, useFitName } from "./ui";
 import { PINNED_BAR, useCollapsingHeader } from "./CollapsingHeader";
 import { useReviewParam, useReviewValue } from "./SwipeSet";
@@ -253,23 +253,11 @@ export function RateCard({ task, onRate }: { task: Fixture; onRate?: () => void 
   const { rateFixture, edges, showToast } = usePrototype();
   const signedOut = edges.account === "out";
   const competition = REVIEW_COMP[edges.comp] ?? task.competition;
-  const kind = competitionKind(competition);
   return (
     <section className="centre" aria-labelledby="centre-title">
       <h2 id="centre-title" className="sr-only">Match to rate</h2>
-      <div className={`task comp-${kind}`}>
-        <CompetitionArt kind={kind} />
-        <div className="task-head">
-          <span className="badge open">Rating open</span>
-          <span className="task-clock">Closes in <b className="num">{task.remaining}</b></span>
-        </div>
-        <p className="task-comp"><CompetitionIcon kind={kind} size={20} /><span>{competition}</span></p>
-        <div className="task-score">
-          <span className="ts-side"><span className="ts-crest"><TeamLogo name={task.home} size={72} /></span><span className="ts-team">{task.home}</span></span>
-          <span className="ts-result"><strong className="num">{task.homeScore}<i>–</i>{task.awayScore}</strong><small>Full time</small></span>
-          <span className="ts-side"><span className="ts-crest"><TeamLogo name={task.away} size={72} /></span><span className="ts-team">{task.away}</span></span>
-        </div>
-        <p className="task-meta">{task.dateLabel} · {task.fans} fans have rated so far</p>
+      <MatchHero state="open" competition={competition} home={task.home} away={task.away} hs={task.homeScore ?? undefined} as={task.awayScore ?? undefined}
+        clock={<>Closes in <b className="num">{task.remaining}</b></>} meta={<>{task.dateLabel} · {task.fans} fans have rated so far</>}>
         {signedOut ? (
           <>
             <button className="btn primary block" onClick={() => showToast("Sign-in is outside this prototype.")}>Sign in to rate</button>
@@ -278,7 +266,7 @@ export function RateCard({ task, onRate }: { task: Fixture; onRate?: () => void 
         ) : (
           <button className="btn primary block rate-cta" onClick={() => (onRate ? onRate() : rateFixture(task.id))}><Img src="star-outline.svg" size={16} />Rate this match</button>
         )}
-      </div>
+      </MatchHero>
     </section>
   );
 }

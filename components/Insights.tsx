@@ -275,7 +275,7 @@ function FanConfidenceShift() {
   };
   const list = shiftsFor(edges.shiftCase);
   const player = list.find((s) => s.short === shown);
-  const options = list.map((s) => ({ id: s.short, label: s.name, short: s.short, meta: s.pos }));
+  const options = list.map((s) => ({ id: s.short, label: s.name, short: s.short, meta: s.pos, no: s.no, keeper: s.pos === "GK" }));
   const rows = list.map((s) => ({ s, ...shiftOf(s) }));
   const up = rows.filter((r) => r.state === "up").sort(byMove);
   const down = rows.filter((r) => r.state === "down").sort(byMove);
@@ -475,7 +475,7 @@ function WidestRange() {
   const widest = [...RANGES].sort((a, b) => b.high - b.low - (a.high - a.low))[0];
   const p = RANGES.find((r) => r.short === shown) ?? widest;
   const spread = p.high - p.low;
-  const options = RANGES.map((r) => ({ id: r.short, label: r.name, short: r.short, meta: `${r.apps} apps` }));
+  const options = RANGES.map((r) => ({ id: r.short, label: r.name, short: r.short, meta: `${r.apps} apps`, no: r.no, keeper: r.pos === "GK" }));
 
   return (
     <Moment id="range" accent="gold" question="Which player’s ratings varied the most?" title="Widest Rating Range"
