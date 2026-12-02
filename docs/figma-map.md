@@ -148,6 +148,22 @@ Prototype (30 Nov, main screens; the secondary screens are Figma only for now):
 
 ### 05 · Screens (Club Hub)
 
+**2 Dec · Club Hub bottom sheets, Insights tab endings, pill and ⓘ height.** Report: `Dec 2-1.pdf`.
+- New band at the bottom of 05 (the section is now 14300 tall). Label `1975:26900` at (180, 12990), captions `1975:26903` to `1975:26906`. Frames are at y 13160, 470 apart:
+  - Fans' ratings · All players `1973:27060`: sheet `1973:27063`, copied from the Journal sheet.
+    - The manager row is fixed at the top, tinted and lined up.
+    - Players have yellow fan MOTM award pills with a "Cup · fan" vector.
+    - Fans' rating only; no Close button.
+  - Fans' top rated `1973:27466` and Fans' lowest rated `1973:27778`: three "Sheet pick" rows each, with kits at 0.8.
+  - Match rating history · Dates `1975:26471`:
+    - chips All / Bundesliga / Champions League;
+    - a "Calendar · March 2026" card with an electric outline and glow, filled navy so only the edge glows;
+    - "Actions · same height" with two 48-tall buttons: Clear all, and Show 8 matches.
+  - Each frame has "Club Hub behind (blurred)", an image of the Club Hub top (hash `7cb545e7…`) with a 6 layer blur, plus a black 50% scrim. The sheet sits at the bottom with 16 top corners.
+- The five Insights frames (`29:13784`, `29:13916`, `30:13850`, `30:13973`, `30:14063`) each end with "Pager + next tab" (`1966:26359`, `1966:26386`, `1966:26413`, `1966:26440`, `1966:26467`, copied from the Journal's) and a Bottom bar instance (Club Hub open), flush with the bottom: `1966:26369`, `1966:26396`, `1966:26423`, `1966:26450`, `1966:26477`. The panels' 132 bottom padding was room for the bar.
+- The "Card info · ⓘ" variants are now 32×32. The 28 filter pills next to one are 32 tall, as is the "Player filter" main `23:13654`.
+- Prototype review links: `/club-hub?sheet=all|top|lowest` and `/club-hub?filter=dates`.
+
 | Frame | ID |
 |---|---|
 | Club Hub · Default v1.2 | `25:13555` |
