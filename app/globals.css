@@ -3018,3 +3018,10 @@ a.fm-note::after { inset: -14px -4px; }
 
 /* 1 Dec (client): the manager's fixed spot at the top of the leaderboard, set apart from the ranked players. */
 .j-row-manager { background: rgba(255,255,255,.035); }
+
+/* 1 Dec (client): the gap is just an arrow and the difference, or "=" when you and the fans match. */
+.vs-gap.level b { font-size: 14px; font-weight: 800; line-height: 1; color: var(--text-meta); }
+
+/* 1 Dec (client): the floodlit stadium on the Journal home header. A lighter scrim up top so the floodlights glow,
+   still dark at the bottom where the stats sit. */
+.j-header.hub-header::before { background: linear-gradient(180deg, rgba(3,10,40,.22) 0%, rgba(3,10,40,.36) 40%, rgba(3,10,40,.82) 80%, #030b2c 100%); }

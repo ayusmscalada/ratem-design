@@ -26,10 +26,11 @@ import { Delta, FanNum, Img, Kit, ManagerShirt, Moment, NavGlyph, Photo, PlayerF
 
 /**
  * One header photo per page, chosen for what the page is about (credits: public/photos/CREDITS.md).
- * Calm, uncrowded images only: busy crowds fight the title text.
+ * The tabs keep calm, uncrowded images. 1 Dec (client): the Journal home is the exception, a full stadium under
+ * floodlights from the stands, more cinematic and closer to the fan experience; a lighter scrim lets the lights glow.
  */
 const JOURNAL_PHOTOS: Record<"home" | JournalTabId, { src: string; pos: string }> = {
-  home: { src: "/photos/journal-home.jpg", pos: "center 18%" },
+  home: { src: "/photos/journal-home-floodlit.jpg", pos: "center 40%" },
   motm: { src: "/photos/journal-motm.jpg", pos: "center 22%" },
   identity: { src: "/photos/journal-identity.jpg", pos: "center 70%" },
   "vs-fans": { src: "/photos/journal-vs-fans.jpg", pos: "center 35%" },
@@ -413,16 +414,17 @@ const rankBy = (sort: RankSort) => (a: MyPlayer, b: MyPlayer) =>
   sort === "you" ? b.you - a.you : sort === "fans" ? b.fans - a.fans : sort === "gap" ? Math.abs(b.you - b.fans) - Math.abs(a.you - a.fans) : b.myMotm - a.myMotm || b.you - a.you;
 
 /**
- * Your season average minus the fans', spelled out so it can't be read as an MOTM count (Michel, 12 Nov):
- * "↑ 0.3 vs fans", "↓ 0.7 vs fans", "Same as fans".
+ * Your season average minus the fans'. 1 Dec (client): just the arrow and the difference ("↑ 0.3", "↓ 0.5"), and "="
+ * when they match. It sits right under the yellow fans' number, so "vs fans" was saying it twice. Screen readers still
+ * hear the full comparison.
  */
 function VsFansGap({ value }: { value: number }) {
   const r = Math.round(value * 10) / 10;
-  if (r === 0) return <span className="vs-gap level">Same as fans</span>;
+  if (r === 0) return <span className="vs-gap level" role="img" aria-label="Same as the fans"><b aria-hidden>=</b></span>;
   return (
-    <span className={`vs-gap ${r > 0 ? "up" : "down"}`} aria-label={`${f1(Math.abs(r))} ${r > 0 ? "higher" : "lower"} than the fans`}>
+    <span className={`vs-gap ${r > 0 ? "up" : "down"}`} role="img" aria-label={`${f1(Math.abs(r))} ${r > 0 ? "higher" : "lower"} than the fans`}>
       <i aria-hidden>{r > 0 ? "↑" : "↓"}</i>
-      <b className="num">{f1(Math.abs(r))}</b> vs fans
+      <b className="num" aria-hidden>{f1(Math.abs(r))}</b>
     </span>
   );
 }

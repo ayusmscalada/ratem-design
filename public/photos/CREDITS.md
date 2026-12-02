@@ -34,3 +34,9 @@ Rejected the same day: American football shots, the UCL starball, a branded Bund
 Replaced on 30 Nov: the two seat close-ups on the profile headers (6D4cBnw5Hcs, a6hh1DdC5DM). The user found them crude and wanted more professional photos, so they gave way to dark, cinematic floodlight shots.
 Also replaced on 30 Nov: the sunlit empty stadium on the splash (n3leohvaCsw). Rejected that day for the splash: the 2022 World Cup final crowd (FIFA, VISA and Qatar boards), Brighton (American Express on the roof), PAOK (betting boards), the Allianz Arena (red ring), and the Hamburg roof.
 Also replaced on 30 Nov: the floodlit line-up (yKHZ65nuEtE) tried on the splash. The user said no (the players were too small), so the splash moved to people-led photos, with options A/B/C side by side.
+
+Journal home header, replaced on 1 Dec 2026 (the client asked for something more atmospheric and cinematic: a stadium under floodlights, a wider view from the stands):
+
+- journal-home-floodlit.jpg  the client's own reference image (a packed stadium under floodlights, seen from the stands). Cropped to rows 150 to 1040 of 1320 so the floodlights sit near the top of the header and a broadcaster's board by the goal is out of frame, then scaled to 1800 wide. The source and licence aren't confirmed and it looks AI-generated (the banner text is gibberish): confirm the rights or swap in a licensed image of the same kind before release.
+- journal-home.jpg (empty seats under one floodlight, yEVFQvR0s78) is no longer used on the home header and is kept for reference.
+- Looked at and rejected the same day: a floodlit Barcelona league match (E3t3uruO_nY: club colours and sponsor boards) and a lit-up baseball park at dusk (OQ2qp54cRdg: T-Mobile Park and BMW signs).
