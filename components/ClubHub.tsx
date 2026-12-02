@@ -11,6 +11,7 @@ import { RaceScene } from "./RaceScene";
 import { CompetitionArt, CompetitionIcon, competitionKind } from "./CompetitionSkin";
 import { Delta, FanNum, Img, Kit, ManagerShirt, Photo, Sheet, TeamLogo, useFitName } from "./ui";
 import { PINNED_BAR, useCollapsingHeader } from "./CollapsingHeader";
+import { useReviewParam, useReviewValue } from "./SwipeSet";
 
 /*
  * Club Hub = the fanbase. My Journal = the user. (Client rule, 4 Nov.)
@@ -398,10 +399,11 @@ function SectionNav() {
   );
 }
 
-function RatingRow({ r, rank, manager }: { r: Rating; rank?: number; manager?: boolean }) {
+/** `slot`: an empty rank cell, so the manager lines up with ranked players in the full list (2 Dec). */
+function RatingRow({ r, rank, manager, slot }: { r: Rating; rank?: number; manager?: boolean; slot?: boolean }) {
   return (
-    <div className="rating-row fans-only" role="row">
-      {rank && <span className="rating-rank num">{rank}</span>}
+    <div className={`rating-row fans-only${manager ? " is-manager" : ""}`} role="row">
+      {rank ? <span className="rating-rank num">{rank}</span> : slot ? <span className="rating-rank num" aria-hidden /> : null}
       {manager ? (
         // 30 Nov (client): the manager wears his own shirt at the kits' size, no circle, so he lines up with the players.
         <ManagerShirt size={44} />
@@ -450,7 +452,7 @@ function RatingsBottomSheet({ sheet, onClose }: { sheet: RatingsSheet | null; on
       </div>
       {sheet?.mode === "all" ? (
         <div className="sheet-list">
-          <RatingRow r={MANAGER} manager />
+          <RatingRow r={MANAGER} manager slot />
           {sorted.map((r, i) => <RatingRow key={r.name} r={r} rank={i + 1} />)}
         </div>
       ) : (
@@ -486,8 +488,14 @@ function FixtureSkeleton() {
 
 export function ClubHub() {
   const { fixtures, filter, setFilter, range, setRange, focusFixture, setFocusFixture, edges, setEdges } = usePrototype();
-  const [sheet, setSheet] = useState<RatingsSheet | null>(null);
-  const [filterOpen, setFilterOpen] = useState(false);
+  // Review links open each sheet straight away: ?sheet=all|top|lowest and ?filter=dates.
+  const sheetLink = useReviewValue("sheet");
+  const [sheetPicked, setSheet] = useState<RatingsSheet | null | undefined>(undefined);
+  const sheet = sheetPicked !== undefined ? sheetPicked
+    : sheetLink === "all" || sheetLink === "top" || sheetLink === "lowest" ? { mode: sheetLink, scope: "season" } as RatingsSheet : null;
+  const filterLink = useReviewParam("filter", "dates");
+  const [filterPicked, setFilterOpen] = useState<boolean | null>(null);
+  const filterOpen = filterPicked ?? filterLink;
   const closeSheet = useMemo(() => () => setSheet(null), []);
   const archived = edges.season === "archived";
   // A finished season has nothing left to rate: no Rate card, no live or open matches.
