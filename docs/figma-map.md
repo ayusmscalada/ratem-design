@@ -164,6 +164,36 @@ Prototype (30 Nov, main screens; the secondary screens are Figma only for now):
 
 ### 08 · My Journal
 
+**1 Dec · client feedback on My Journal (9 points).** Report: `Dec 1-10.pdf`.
+- **Home header** (`378:781`, `380:781`, `386:781`): 265 tall. Two stats, Match streak then Matches rated, in "Stats · match streak, matches rated" (`378:809`, `380:809`, `386:809`, now a horizontal row). MOTM with fans removed.
+- **Section links**: "See all" and "All N players" sit level with their heading (head row aligned top, link 26 tall).
+- **Rating rows**: in Home's top three and the All players sheet, the gap moved into "Ratings · you, fans, gap" (You · Fans pills, gap under them, right-aligned).
+- **All players sheet** `379:781`: 844 tall (opens full height).
+- **Manager by name**: "Head Coach" became "Arne Slot" everywhere, on New Phase 2 (18 texts; the "Manager" line under it became "Head coach") and New Phase 1 (14 texts, plus "Head coach · in the dugout").
+- **Fan identity**: moved to just before Your rated matches.
+  - "DNA art · your fan identity": `1935:25735` in Default and `1935:25931` in After rating. Back and front strands are flattened vectors; the rungs, trait nodes, sparks and glows are separate.
+  - The "Moved by results, like the fans" tile was removed; the third tile spans both columns.
+  - New fan `386:781`: the locked panel moved the same way.
+- **Card info · ⓘ**: component set `1938:25745` (Closed `1938:25735`, Open `1938:25740`) in row `23:13647` of section 04.
+  - The permanent notes were removed from 102 cards in 08, 9 in 09 and 17 in Club Hub Insights (05).
+  - Each card got an instance named "Card info · ⓘ — How this works: <the old note>", in a "Header · text + ⓘ" row.
+  - Open example: "Your MOTM Rating Range · ⓘ open" `1945:26326` at (3436, 20312), labels `1945:26391` and `1945:26392`.
+- **MOTM Rating Range**, rebuilt: `1045:15911` (MOTM Profile), `1938:25751` (Live), `1938:25808` (card frame `1044:15528`), `1938:25865` (flow 02).
+  - "Usually 7.7–8.7 / Half of your MOTM ratings fall here."
+  - Mint end labels on the band. The usual-player marker and the Your extremes heading are gone.
+  - Rows read Lowest MOTM and Highest MOTM, with the line "Usual = the middle 50% of your MOTM ratings."
+- **MOTM Picks by Position** (`459:1442`, `455:1464`, `465:1430`, `1864:21846`): "Attackers receive your MOTM most often", 7/13 fractions, and a 3-column row grid (122/58/116).
+- **Goals in Your Big Calls** (card 4 of Your big calls, replacing Home or Away): `1942:26175` (MOTM Profile track), `1942:26633` (Live), `1942:26707` (every swipe card).
+  - Flow 06 is `1942:26295`.
+  - Card frame `1942:26789` at (1556, 16795), labels `1942:26928` and `1942:26929`.
+- **Home or Away is now Premium**: flow frame `1864:21745` moved to (3120, 24270) as "12 Home or Away · 3 of 3 · Premium", titles `1942:26458`–`1942:26460`. Premium 10 and 11 now read 1 of 3 and 2 of 3.
+- **MOTM Picks · filtered to Salah** `457:798`: "Salah as Your MOTM", Avg 8.7 with its line, "7 times this season", and a table title. The three tiles and the note are gone.
+- **Refits**: Insights frames were refitted to their content, with bottom bars at the bottom. Swipe-set track rows match their first card.
+- **Manager at the top**, the same evening. Report: `Dec 1-11.pdf`.
+  - "Manager row · fixed at the top" (sheet `379:833`) now carries the gap ("Same as fans") and a 3.5% white tint. The name lines up with the players at x 98.
+  - Clones sit at the top of Home's top three: `1951:26296` in Default (list `378:991`) and `1951:26348` in After rating (list `380:999`). Both lists are renamed "Your manager, then your top three players by your rating".
+  - The sheet label `231:14335` was updated.
+
 **1 Dec · polish on the first three screens (mobile dev's notes).** Report: `Dec 1-2.pdf`.
 - **Season insight tiles.** The four tiles without a kit now have lit art in "Tile art" (inside `JournalRail:align`, above the number): a trophy, a rating gauge (the needle on your usual rating), the you-and-fans overlap, and the Manager shirt with a ball.
   - Tiles are 200 tall (196 for a new fan), and the rail lists and their spacers grew to match.
