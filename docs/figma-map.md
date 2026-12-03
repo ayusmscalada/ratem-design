@@ -206,6 +206,7 @@ Prototype (30 Nov, main screens; the secondary screens are Figma only for now):
   - The Boldest Call name column is FLEX.
   - Side-by-side styled tiles in a row share one height.
 - **All pill = ⓘ height, everywhere** (follow-up to Dec 2-1). The 27 captured "Button - Player: …" pills had a 44 min-height; it's cleared and they are now 32. 18 "Player filter" instances had been overridden to 43–44 (16 on the Components board); they are now 32. All 29 pill + ⓘ pairs share height and centre. The open-list panel `2027:26522` is re-anchored 6 below the pill.
+- **3 Dec · leaderboard gap centred** (client; report `Dec 3-1.pdf`). The "Ratings · you, fans, gap" stacks (28, Journal home ×3, the sheet, drill-downs) are now cross-axis CENTER, so the arrow and difference, or "=", sit centred between You and Fans. Prototype: `.j-row-rating > .j-cell-gap { justify-self: center }`.
 - **One match card.** The Phase 1 "Home match card" set `1921:22502` (10 states) follows the Club Hub rate card. The Rate matchday cards are the compact version. Prototype: `components/MatchHero.tsx`, used by Club Hub, Home (all states) and Rate.
 
 | Frame | ID |
@@ -223,6 +224,34 @@ Prototype (30 Nov, main screens; the secondary screens are Figma only for now):
 23 Nov: Club Hub section tabs are one pill with icons (`936:13558`), and the page is a navy-to-blue gradient instead of black. The five Insights frames got the same: "Tabs (sticky) · pill" holds a 358 pill that clips a sideways-scrolling Track (trophy, face, shirt, ball, clipboard icons), with each frame's Track shifted so its open tab sits centred, as the prototype scrolls it. My Journal keeps its own green tabs.
 
 ### 08 · My Journal
+
+**3 Dec · client feedback on My Journal (7 points).** Report: `Dec 3-6.pdf`.
+- **Your ratings / v Fans switch.** "View switch · Your ratings / v Fans" sits above Your player ratings in Home Default `378:781` (Your ratings on), After rating `380:781` and the new **Home · v Fans** `2116:28008` at (4376, 605), labels at y 515.
+  - Your ratings view: rank tabs show Your rating + MOTM picks only (the other two segments hidden), rows show your number only, "You" over it, no highlights' fans number, no Live/Final note. Match cards: You + Your MOTM band (`Your MOTM` cells), no agreement marker, "Player by player: your ratings", first card folded.
+  - v Fans: yellow "Fans' MOTM picks: N" pills next to the green ones (Salah 8, Van Dijk 3, Mac Allister 1, Alisson 1).
+  - All players sheet `379:781` is the Your ratings view; **sheet · v Fans** `2120:27041` at (3436, 1760).
+  - Line-up `377:781` is the v Fans view; **line-up · Your ratings** `2121:26637` at (3906, 1760).
+- **DNA art** moved to the Rating Identity tile ("Art · fan DNA (Rating Identity)", replacing the gauge) in 378, 380 and 2116:28008; removed from Fan identity. Tile line: "Your usual rating · fans' usual 7.0".
+- **MOTM Rating Range**: rows read "Alisson 5.9 · @ Man City · 9 Nov" (no score, rating coloured, pill hidden) and the header has the All pill, in `1045:15911`, `1938:25751`, `1938:25808`, `1938:25865`, `1945:26327`. New flow frame "02b · Salah picked" `2126:26479` at (3720, 22840).
+- **Your MOTM Picks is Premium**: card `459:836` moved to section 09 frame `2122:26663` at (1530, 2930); removed from `455:798` and `465:798`. Flow 01 retitled "· Premium".
+- **No placeholder cards**: new state frame "MOTM Profile · early season" `2123:26635` at (1086, 5399): one big call + "More big calls appear as you rate more matches."
+- **Your Rating Range**: mint number labels on both ends of the usual band in `456:921`, `458:922`, `1866:21217` (Usual tag and full-range tags removed).
+- **Goal Contributions** wording (question, "+1.5 higher with a goal or assist", the comparison line) in `1045:15872`, `1042:15581`, `1866:21328`, `2027:26471`.
+- **You vs Fans**: Above or Below shows three players + "See all 6 players" in `361:781`, `359:781`, flow 17. Players set removed: Where You Differ stands alone (361, 359, 363, flow 18). When You Strongly Disagreed and Where You Agree Most are Premium in section 09: `2125:26679` (2000, 2930) and `2125:26757` (2470, 2930); section 09 widened to 2980. Flows 19 and 20 retitled "· Premium".
+
+**3 Dec · Journal view modes (DNA art placement + Your ratings / v Fans contract).** Report: `Dec 3-8.pdf`.
+- Spec board "Journal view modes · spec" `2141:26479` in 08 at (3436, 2860), labels `2141:26614`/`2141:26615`: visibility table (gold rows = compares in both modes) + states and behaviour (styling, density, transition, empty, partial data, persistence and season switching to confirm, narrow phones).
+- View switch moved above the season insight tiles in `378:781` (`2116:29253`), `380:781` (`2116:29421`), `2116:28008` (`2116:29333`).
+- Your ratings tiles: MOTM Profile "Salah" + "Your most-picked MOTM · 7/8 times" (`378:897`/`378:900`, `380:905`/`380:908`); Rating Identity line "Your usual rating" (`378:911`, `380:919`). v Fans frame keeps 9/13 and "fans' usual 7.0".
+- Prototype: switch on top of the overview; tiles follow the view; fans' side fades in 160 ms; label+number pairs never split (`.j-ev-pair`); ranking names wrap, no ellipsis; line-up "v Fans adds" hint hidden under 5 rated.
+
+- Redo, same day: report `Dec 3-9.pdf` (8 pages: real before/after from the last commit, visibility + states tables, 360/375/390 + stress test, checklist). Prototype only: the switch caption keeps room for two lines (`.j-view-note` min-height 32), so switching never moves the page. Figma done the same day: caption texts `2116:29264`, `2116:29432`, `2116:29344` have min height 32 (switch blocks 76 → 92, frames +16); the v Fans caption got the yellow fans' dot (`rating/fan-line`), like the prototype; Switch styling row `2141:26592` on the spec board updated.
+
+**3 Dec · the same rules app-wide (no placeholder cards, patterns not causes, short lists).** Report: `Dec 3-7.pdf`.
+- Quiet line instead of an empty card: Fanbase Mood state 31:14054 (line 2130:26479, card 31:14058 hidden); Rating by Result · one result 338:781 (line 2130:26482). Prototype: `MoreLine` in components/ui.tsx; review links `?mood=none`, `?managerTrend=one|none`, `?results=one`.
+- Phase 1 Home (1591:7384): Highest rated waiting tile hidden, two tiles fill the row, quiet line under it — 1910:21967 (line 2130:38490) and 1910:22186 (line 2130:38493); label 1910:23341.
+- Where You Differ = top 3 + See all 6 players: 361:914, 359:915, 363:911, 464:924, flow 1866:21709 (buttons 2129:26479/83/87/91/95). Prototype `?diff=all`.
+- Wording, 56 texts on New Phase 2: result questions → "How do … rate … in wins, draws and losses?", "in losses" not "after a loss", "With vs without" not "Rating impact", Scapegoat question, Fan DNA sheet line 559:14656.
 
 **1 Dec · client feedback on My Journal (9 points).** Report: `Dec 1-10.pdf`.
 - **Home header** (`378:781`, `380:781`, `386:781`): 265 tall. Two stats, Match streak then Matches rated, in "Stats · match streak, matches rated" (`378:809`, `380:809`, `386:809`, now a horizontal row). MOTM with fans removed.
@@ -995,3 +1024,27 @@ D-33 / RAT-73, 27 Nov (prototype and Figma): compact Insights header plus a coll
   - frames Expanded `1519:16553`, Collapsing (bar at 50%, scrolled 66) `1519:16718`, Collapsed `1519:16888` (390 × 844);
   - Small iPhone expanded `1519:17084` and collapsed `1519:17249` (375 × 667);
   - handoff note `1520:17242`.
+
+**3 Dec · Edit ratings until the window closes** (product decision; report `Dec 3-2.pdf`). New Phase 1 page `1591:7384`.
+- **Section 04, new row at y 12520** (labels at 12396), sized like the rest of the row (439 wide, K 1.1257):
+  - Submitted · editable `2080:24274`;
+  - Edit ratings · list `2079:23982` (Konaté 7.0 → 6.4 shows "was 7.0", Salah open at 9.0);
+  - Edit ratings · pitch `2081:24462` (changed chips get a green edge);
+  - Check your changes (sheet) `2083:24650`;
+  - Changes saved (sheet) `2083:25317`;
+  - Ratings final · window closed `2081:24320`.
+- **Ratings saved (sheet) `1661:16211`:** the fans-so-far block is now the "you can still edit" note, with the buttons Done + Edit ratings.
+- **Home match card set `1921:22502`, State=Rated:**
+  - "Editable for 23h 15m";
+  - You + Your MOTM only;
+  - the note "The fans' numbers show when the window closes";
+  - Edit ratings (glass secondary, with the pencil).
+- **Section 05:**
+  - new frame Match / Rated · window open `2084:26314` (your ratings only, a "fans wait" card, Edit ratings);
+  - the existing match and fans "rated" frames are now the after-the-window state ("final", "24% of fans").
+- **Copy:** every "final once you submit" line is updated (rate screens, rules sheet, check sheet, Start here, before-you-rate gate).
+- **Prototype:**
+  - `/rate?rated=1` · `?edit=1` · `?edit=1&changed=1` · `?edit=1&sheet=review|saved` · `?rated=1&window=closed`;
+  - `/home?cards=rated`;
+  - `/match?rated=1`, `/fans?rated=1` (`&window=closed` for the final state).
+- **Open:** whether My Journal and Club Hub should also hide the fans' numbers for a just-rated match. They show them as "Live" today.
