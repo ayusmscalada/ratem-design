@@ -25,7 +25,7 @@ import { AgreeMarker, MATCH_BADGE, agreementOf } from "../MatchState";
 import { useJournalMatches } from "../Journal";
 import { usePrototype } from "../Provider";
 import { useReviewParam, useReviewValue } from "../SwipeSet";
-import { Kit, Photo, TeamLogo } from "../ui";
+import { Kit, MoreLine, Photo, TeamLogo } from "../ui";
 import { Avatar, Btn, FanTake, Icon, Medal, SectionTitle, StatTile, type IconName } from "./kit";
 import { useOpenRated } from "./store";
 
@@ -123,7 +123,8 @@ function Tabs({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
  * within 24 hours of kick-off) > recent (newest first). One card design; only its state changes:
  * - open: Rate this match and the time left (amber in the last 6 hours);
  * - live / upcoming / pending: no Rate button, just when rating opens;
- * - rated: Rated, your average and MOTM, the fans' numbers so far, and no agreement marker while they still move;
+ * - rated: Rated, your average and MOTM, and Edit ratings with the time left. 3 Dec (product): ratings stay editable
+ *   until the window closes and the fans' numbers stay hidden until then, so nobody edits toward the crowd;
  * - final: your average next to the fans' final one, with an agreement marker: a colour dot plus words, about
  *   similarity, never good or bad. The bands aren't agreed yet, so each sample match carries its marker as data;
  * - missed: the window closed without your rating; the fans' final number.
@@ -172,7 +173,7 @@ function HomeMatchCard({ m, onRate, first }: { m: HomeMatch; onRate: () => void;
     // 2 Dec (client): the same card pattern as Club Hub's Rating open card, for every state (MatchHero).
     <MatchHero state={m.kind} minute={m.minute} badge={first && m.kind === "rated" ? "Your first rating" : undefined} urgent={urgent}
       label={`${m.home} v ${m.away}, ${MATCH_BADGE[m.kind].label}`} competition={m.competition} home={m.home} away={m.away} hs={m.hs} as={m.as} kickoff={m.kickoff}
-      clock={m.kind === "open" ? <>Closes in <b className="num">{m.closes}</b></> : m.kind === "rated" ? <>Fans final in <b className="num">{m.closes}</b></> : m.kind === "upcoming" ? <>Kick-off in <b className="num">{m.kickoffIn}</b></> : undefined}
+      clock={m.kind === "open" ? <>Closes in <b className="num">{m.closes}</b></> : m.kind === "rated" ? <>Editable for <b className="num">{m.closes}</b></> : m.kind === "upcoming" ? <>Kick-off in <b className="num">{m.kickoffIn}</b></> : undefined}
       meta={<>{m.when}{m.fans && (m.kind === "open" || m.kind === "rated") ? ` · ${m.fans} fans have rated so far` : ""}</>}>
       {m.kind === "open" && (
         <>
@@ -183,21 +184,30 @@ function HomeMatchCard({ m, onRate, first }: { m: HomeMatch; onRate: () => void;
       {m.kind === "live" && <p className="p1-mc-note"><Icon name="clock" size={15} />Rating opens at full time, and you&apos;ll have 48 hours.</p>}
       {m.kind === "upcoming" && <p className="p1-mc-note"><Icon name="clock" size={15} />Kick-off today at {m.kickoff}. Rating opens at full time.</p>}
       {m.kind === "pending" && <p className="p1-mc-note"><Icon name="clock" size={15} />Score not confirmed yet. Rating opens once it is.</p>}
-      {(m.kind === "rated" || m.kind === "final") && (
+      {m.kind === "rated" && (
+        <>
+          <div className="p1-mc-nums two even">
+            <span><small>You</small><b className="num you">{m.you?.toFixed(1)}</b></span>
+            <span><small>Your MOTM</small><b>{m.motm}</b></span>
+          </div>
+          <p className="p1-mc-note"><Icon name="users" size={15} />The fans&apos; numbers show when the window closes.</p>
+          <Link href="/rate?edit=1" scroll={false} className="btn secondary block rate-cta"><Icon name="pencil" size={16} />Edit ratings</Link>
+        </>
+      )}
+      {m.kind === "final" && (
         <div className="p1-mc-nums">
           <span><small>You</small><b className="num you">{m.you?.toFixed(1)}</b></span>
-          <span><small>{m.kind === "rated" ? "Fans so far" : "Fans"}</small><b className="num fan">{m.fansAvg?.toFixed(1)}</b></span>
+          <span><small>Fans</small><b className="num fan">{m.fansAvg?.toFixed(1)}</b></span>
           <span><small>Your MOTM</small><b>{m.motm}</b></span>
         </div>
       )}
-      {m.kind === "rated" && <p className="p1-mc-note">How close you are to the fans shows once their numbers are final.</p>}
       {m.kind === "final" && m.agree && (
         <AgreeMarker n={m.agree.n} of={m.agree.of} />
       )}
       {m.kind === "missed" && <div className="p1-mc-nums two"><span><small>Fans · final</small><b className="num fan">{m.fansAvg?.toFixed(1)}</b></span><span className="p1-mc-missed">You didn&apos;t rate this one.</span></div>}
-      {(m.kind === "rated" || m.kind === "final" || m.kind === "missed") && (
+      {(m.kind === "final" || m.kind === "missed") && (
         <Link href={m.kind === "missed" ? "/fans" : `/my-journal/match/${m.journalId ?? "rated"}`} scroll={false} className="p1-link p1-mc-link">
-          {m.kind === "rated" ? "Your match story" : m.kind === "final" ? "See how you compare" : "What the fans thought"}<Icon name="chevron-right" size={14} />
+          {m.kind === "final" ? "See how you compare" : "What the fans thought"}<Icon name="chevron-right" size={14} />
         </Link>
       )}
     </MatchHero>
@@ -222,7 +232,9 @@ function SeasonCard({ rec, justRated }: { rec: (typeof RECORD)[keyof typeof RECO
       <span className="p1-season-kit"><Kit no={rec.motm.no} size={72} label={`${rec.motm.name}'s kit`} /></span>
       <small>Your season so far</small>
       <h3 id="season-title">{motmLine([rec.motm.name], n)}</h3>
-      <div className="p1-season-row">
+      {/* 3 Dec (app-wide rule): no placeholder tiles. Until a player has PLAYER_MIN of your ratings the Highest rated
+          tile isn't shown; the two earned stats share the row and one quiet line says who's closest. */}
+      <div className={`p1-season-row${best ? "" : " two"}`}>
         <StatTile label="Rated" value={rated} unit={`of ${rec.of}`} />
         <StatTile label="Avg rating" value={rec.avg.toFixed(1)} you />
         {best ? (
@@ -231,10 +243,7 @@ function SeasonCard({ rec, justRated }: { rec: (typeof RECORD)[keyof typeof RECO
             <span><b className="p1-hi-name">{best.short}</b><b className="num you">{best.you.toFixed(1)}</b></span>
           </div>
         ) : (
-          <div className="p1-stat p1-hi wait">
-            <small>Highest rated</small>
-            <span><b className="p1-hi-name">{rec.closest ? rec.closest.name : "—"}</b><em>{rec.closest ? `${rec.closest.n} of ${PLAYER_MIN} ratings needed` : `Needs ${PLAYER_MIN} ratings of a player`}</em></span>
-          </div>
+          <MoreLine>Highest rated shows once you&apos;ve rated a player {PLAYER_MIN} times{rec.closest ? <>. Closest: {rec.closest.name}, {rec.closest.n} of {PLAYER_MIN}</> : null}.</MoreLine>
         )}
         <Btn kind="secondary" small href="/my-journal">Open My Journal</Btn>
       </div>
@@ -345,12 +354,12 @@ function Following() {
   const open = fixtures.find((f) => f.status === "open");
   return (
     <div className="p1-content" style={{ gap: 16 }}>
-      <p className="p1-note sky"><Icon name="info" size={16} />Ratings from fans you follow. Each match shows once you&apos;ve rated it or its window has closed.</p>
+      <p className="p1-note sky"><Icon name="info" size={16} />Ratings from fans you follow. Each match shows once its rating window has closed.</p>
       {open && !open.youRated && (
         <section className="p1-wait" aria-label="Waiting on you">
           <small>2 fans you follow have rated</small>
           <h3>Rapid Wien 0–2 Sturm Graz</h3>
-          <p>Their takes show after you rate. Window closes in {open.remaining}.</p>
+          <p>Their takes show when the window closes, in {open.remaining}. Rate yours first.</p>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <span className="p1-stack"><Avatar initials="SK" size="s" /><Avatar initials="LM" size="s" /></span>
             <span className="p1-flex" />

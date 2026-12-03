@@ -5,7 +5,11 @@
  * the competition's light, your MOTM in a gold spotlight, and a celebration when your ratings are in.
  * Client, 30 Nov: rate in a list (as today) or on the pitch, like the line-up comparison's List / Pitch toggle.
  * Rules (Phase 1): at least 11 players who played most of the match plus the manager, one MOTM, 1.0–10.0 in 0.1 steps,
- * 48 hours from full time, final once submitted. Your numbers are green; the fans' show only after you submit.
+ * 48 hours from full time. Your numbers are green.
+ * 3 Dec (product): you can edit your ratings and MOTM until the window closes (prefilled, in the list or on the pitch),
+ * and the fans' numbers stay hidden until then, so nobody edits toward the crowd. After the window: final, fans show.
+ * Review links: ?rated=1 (submitted, editable) · ?edit=1 (editing) · ?edit=1&sheet=review (your changes) ·
+ * ?edit=1&changed=1 (two ratings moved) · ?edit=1&sheet=saved · ?rated=1&window=closed (final).
  */
 
 import { useRouter } from "next/navigation";
@@ -18,7 +22,7 @@ import { usePrototype } from "../Provider";
 import { useReviewParam, useReviewValue } from "../SwipeSet";
 import { Kit, ManagerShirt } from "../ui";
 import { Btn, Icon, IconBtn, P1Sheet, PageBar, StatTile, TextArea } from "./kit";
-import { saveSubmitted, useMounted, useOpenRated } from "./store";
+import { saveSubmitted, useMounted, useOpenRated, useSubmitted, useWindowClosed, type Submitted } from "./store";
 
 const BY_KEY = Object.fromEntries(RATE_LIST.map((p) => [p.key, p])) as Record<string, RatePerson>;
 /** The team attacks up the pitch, as in the Club Hub and Journal line-ups (right-sided players on the right). */
@@ -26,11 +30,13 @@ const FORMATION = [["diaz", "nunez", "salah"], ["macca", "grav", "szobo"], ["rob
 const clamp = (v: number) => Math.min(10, Math.max(1, Math.round(v * 10) / 10));
 const fmt = (v: number | undefined) => (v === undefined ? "–" : v.toFixed(1));
 
-function Matchday() {
+function Matchday({ state = "open" }: { state?: "open" | "rated" | "final" }) {
   return (
     // 2 Dec (client): the same match card as Club Hub and Home, compact so the player list keeps its room.
-    <MatchHero compact state="open" competition="Bundesliga" home="Rapid Wien" away="Sturm Graz" hs={0} as={2} label="Rapid Wien 0–2 Sturm Graz, rating open"
-      clock={<>Closes in <b className="num">23h 15m</b></>} meta="Wed 4 Mar · 666 fans have rated so far" />
+    <MatchHero compact state={state} competition="Bundesliga" home="Rapid Wien" away="Sturm Graz" hs={0} as={2}
+      label={`Rapid Wien 0–2 Sturm Graz, ${state === "open" ? "rating open" : state === "rated" ? "rated, editable" : "ratings final"}`}
+      clock={state === "final" ? undefined : <>{state === "rated" ? "Editable for" : "Closes in"} <b className="num">23h 15m</b></>}
+      meta={state === "final" ? "Wed 4 Mar · window closed Fri 6 Mar" : "Wed 4 Mar · 666 fans have rated so far"} />
   );
 }
 
@@ -72,26 +78,49 @@ function RatingControl({ p, value, onChange, isMotm, onMotm }: { p: RatePerson; 
   );
 }
 
-function PlayerRow({ p, value, isMotm, onOpen }: { p: RatePerson; value: number | undefined; isMotm: boolean; onOpen: () => void }) {
+/** `was`: while editing, the rating you submitted, shown under a changed number so you can see what you moved. */
+function PlayerRow({ p, value, isMotm, onOpen, was }: { p: RatePerson; value: number | undefined; isMotm: boolean; onOpen: () => void; was?: number }) {
+  const changed = was !== undefined && value !== was;
   return (
-    <button type="button" className={`p1-prow${isMotm ? " motm" : ""}`} onClick={onOpen} aria-label={`${p.name}, ${value === undefined ? "not rated" : `your rating ${value.toFixed(1)}`}${isMotm ? ", your MOTM" : ""}`}>
+    <button type="button" className={`p1-prow${isMotm ? " motm" : ""}${changed ? " changed" : ""}`} onClick={onOpen}
+      aria-label={`${p.name}, ${value === undefined ? "not rated" : `your rating ${value.toFixed(1)}`}${changed ? `, changed from ${was.toFixed(1)}` : ""}${isMotm ? ", your MOTM" : ""}`}>
       <Who p={p} />
       <span className="p1-prow-who"><b>{p.name}</b><small>{p.group === "manager" ? "Manager" : `${p.pos} · ${p.mins}`}</small></span>
       {isMotm && <Icon name="trophy" size={16} style={{ color: "var(--gold)" }} />}
-      {value === undefined ? <span className="p1-ratebtn"><Icon name="plus" size={14} />Rate</span> : <b className="p1-you">{value.toFixed(1)}</b>}
+      {value === undefined ? <span className="p1-ratebtn"><Icon name="plus" size={14} />Rate</span> : (
+        <span className="p1-prow-val"><b className="p1-you">{value.toFixed(1)}</b>{changed && <small className="p1-was">was {was.toFixed(1)}</small>}</span>
+      )}
     </button>
   );
 }
 
-function PitchCard({ p, value, isMotm, active, onOpen }: { p: RatePerson; value: number | undefined; isMotm: boolean; active: boolean; onOpen: () => void }) {
+function PitchCard({ p, value, isMotm, active, onOpen, was }: { p: RatePerson; value: number | undefined; isMotm: boolean; active: boolean; onOpen: () => void; was?: number }) {
+  const changed = was !== undefined && value !== was;
   return (
     <button type="button" role="listitem" className={`p1-pc${isMotm ? " motm" : ""}${active ? " active" : ""}`} onClick={onOpen}
-      aria-label={`${p.name}, ${value === undefined ? "not rated" : `your rating ${value.toFixed(1)}`}${isMotm ? ", your MOTM" : ""}`}>
+      aria-label={`${p.name}, ${value === undefined ? "not rated" : `your rating ${value.toFixed(1)}`}${changed ? `, changed from ${was.toFixed(1)}` : ""}${isMotm ? ", your MOTM" : ""}`}>
       {isMotm && <span className="p1-pc-cup" aria-hidden><Icon name="trophy" size={12} /></span>}
       <Kit no={p.no} size={44} keeper={p.pos === "GK"} clearNo />
       <span className="p1-pc-name">{p.short}</span>
-      <span className={`p1-pc-chip${value === undefined ? " empty" : ""}`}>{value === undefined ? "Rate" : value.toFixed(1)}</span>
+      <span className={`p1-pc-chip${value === undefined ? " empty" : ""}${changed ? " changed" : ""}`}>{value === undefined ? "Rate" : value.toFixed(1)}</span>
     </button>
+  );
+}
+
+/** Your submitted ratings, read-only: MOTM first, then every rating. Used after you submit and once they're final. */
+function YourRatings({ s }: { s: Submitted }) {
+  const list = RATE_LIST.filter((p) => s.ratings[p.key] !== undefined);
+  return (
+    <>
+      <div className="p1-motm-card">
+        <Kit no={BY_KEY[s.motm].no} size={40} />
+        <span><small><Icon name="trophy" size={12} />Your man of the match</small><b>{BY_KEY[s.motm].name}</b></span>
+        <b className="p1-you">{fmt(s.ratings[s.motm])}</b>
+      </div>
+      <div className="p1-grid2">
+        {list.map((p) => <div key={p.key} className="p1-mini"><span>{p.short}</span><b>{s.ratings[p.key].toFixed(1)}</b></div>)}
+      </div>
+    </>
   );
 }
 
@@ -129,26 +158,40 @@ export function Rate() {
   const full = useReviewParam("rate", "full");
   const pitchLink = useReviewParam("view", "pitch");
   const guideLink = useReviewParam("guide", "1");
+  const editLink = useReviewParam("edit", "1");
   const sheetLink = useReviewValue("sheet");
-  const alreadyRated = useOpenRated();
+  const ratedNow = useOpenRated();
+  const closed = useWindowClosed();
+  const submitted = useSubmitted();
 
   // Review links set where the screen starts: ?rate=fresh (nothing rated yet), ?rate=full (ready to submit),
-  // ?guide=1 (first-time guide), ?sheet=rules|review|saved, ?view=pitch. Once you act, your own state takes over.
-  const start = fresh || guideLink;
+  // ?guide=1 (first-time guide), ?sheet=rules|review|saved, ?view=pitch, ?edit=1 (editing what you submitted).
+  // Once you act, your own state takes over.
+  const alreadyRated = ratedNow || editLink;
+  const [editingPicked, setEditing] = useState<boolean | null>(null);
+  const editing = alreadyRated && !closed && (editingPicked ?? editLink);
+  const base: Submitted | null = editing ? submitted : null;
+  const start = !editing && (fresh || guideLink);
   const linkSheet = sheetLink === "rules" || sheetLink === "review" || sheetLink === "saved" ? sheetLink : null;
   const filled = full || linkSheet === "review" || linkSheet === "saved";
+  // The review link for "your changes" moves two ratings and the MOTM, so the sheet has something to show.
+  const changedLink = useReviewParam("changed", "1");
+  const linkEdits: Record<string, number> = editLink && (changedLink || linkSheet === "review" || linkSheet === "saved") ? { salah: 9.0, konate: 6.4 } : {};
   const [ratingsPicked, setRatings] = useState<Record<string, number> | null>(null);
   const [motmPicked, setMotm] = useState<string | null | undefined>(undefined);
   const [activePicked, setActive] = useState<string | null | undefined>(undefined);
-  const [comment, setComment] = useState("");
+  const [commentPicked, setComment] = useState<string | null>(null);
   const [pickedView, setView] = useState<"list" | "pitch" | null>(null);
-  const [sheetPicked, setSheet] = useState<null | "rules" | "review" | "saved" | "rate" | undefined>(undefined);
+  const [sheetPicked, setSheet] = useState<null | "rules" | "review" | "saved" | "rate" | "discard" | undefined>(undefined);
   const [guidePicked, setGuide] = useState<number | null | undefined>(undefined);
-  const ratings = ratingsPicked ?? (start ? {} : filled ? { ...RATE_SAMPLE, ...RATE_FILL } : RATE_SAMPLE);
-  const motm = motmPicked !== undefined ? motmPicked : start ? null : "salah";
-  const active = activePicked !== undefined ? activePicked : start ? "coach" : "salah";
+  // What the last save changed, kept because the saved ratings become the new baseline the moment they are stored.
+  const [savedInfo, setSavedInfo] = useState<{ n: number; motm: string | null } | null>(null);
+  const ratings = ratingsPicked ?? (base ? { ...base.ratings, ...linkEdits } : start ? {} : filled ? { ...RATE_SAMPLE, ...RATE_FILL } : RATE_SAMPLE);
+  const motm = motmPicked !== undefined ? motmPicked : base ? base.motm : start ? null : "salah";
+  const comment = commentPicked ?? (base ? base.comment : "");
+  const active = activePicked !== undefined ? activePicked : start ? "coach" : base ? null : "salah";
   const sheet = sheetPicked !== undefined ? sheetPicked : linkSheet;
-  const guide = guidePicked !== undefined ? guidePicked : guideLink ? 0 : null;
+  const guide = guidePicked !== undefined ? guidePicked : guideLink && !editing ? 0 : null;
   const view = pickedView ?? (pitchLink ? "pitch" : "list");
 
   const players = RATE_LIST.filter((p) => p.group !== "manager");
@@ -156,7 +199,13 @@ export function Rate() {
   const managerRated = ratings.coach !== undefined;
   const left = Math.max(0, MIN_PLAYERS - ratedPlayers);
   const ready = left === 0 && managerRated && !!motm;
-  const helper = left > 0 ? `Rate ${left} more player${left === 1 ? "" : "s"} to submit` : !managerRated ? "Rate the manager to submit" : !motm ? "Pick your MOTM to submit" : "Ready when you are. Ratings are final once you submit.";
+  const changes = base ? RATE_LIST.filter((p) => ratings[p.key] !== base.ratings[p.key]) : [];
+  const motmChanged = !!base && motm !== base.motm;
+  const commentChanged = !!base && comment.trim() !== base.comment.trim();
+  const dirty = changes.length > 0 || motmChanged || commentChanged;
+  const helper = left > 0 ? `Rate ${left} more player${left === 1 ? "" : "s"} to ${editing ? "save" : "submit"}` : !managerRated ? `Rate the manager to ${editing ? "save" : "submit"}` : !motm ? `Pick your MOTM to ${editing ? "save" : "submit"}`
+    : editing ? (dirty ? `${changes.length + (motmChanged ? 1 : 0)} change${changes.length + (motmChanged ? 1 : 0) === 1 ? "" : "s"} · you can edit until the window closes` : "Change what you need, then save")
+    : "Ready when you are. You can edit until the window closes.";
   const values = Object.values(ratings);
   const average = values.length ? (values.reduce((a, b) => a + b, 0) / values.length).toFixed(1) : "–";
 
@@ -164,21 +213,47 @@ export function Rate() {
   const toggleMotm = (key: string) => setMotm(motm === key ? null : key);
   const nextUnrated = () => RATE_LIST.find((p) => p.group !== "subs" && ratings[p.key] === undefined && p.key !== active)?.key ?? null;
   const openOnPitch = (key: string) => { setActive(key); setSheet("rate"); };
+  const startEditing = () => { setRatings(null); setMotm(undefined); setComment(null); setActive(null); setSheet(null); setEditing(true); };
+  const stopEditing = () => { setSavedInfo(null); setRatings(null); setMotm(undefined); setComment(null); setActive(undefined); setSheet(null); setEditing(false); };
 
   const submit = () => {
+    if (editing) setSavedInfo({ n: changes.length, motm: motmChanged ? motm : null });
     saveSubmitted({ ratings, motm: motm ?? "salah", comment });
-    rateFixture("open");
+    if (!editing) rateFixture("open");
     setSheet("saved");
   };
 
-  if (alreadyRated && sheet !== "saved") {
+  // After you submit: your ratings, read-only, with Edit ratings while the window is open; final once it closes.
+  if (alreadyRated && !editing && sheet !== "saved" && submitted) {
     return (
       <div className="p1 p1-rate page-in">
-        <PageBar title="Rate the match" back="/home" />
+        <PageBar title={closed ? "Your ratings" : "Rate the match"} back="/home" />
         <div className="p1-content">
-          <Matchday />
-          <div className="state-panel"><strong>You&apos;ve rated this match</strong><span>Ratings are final once submitted. See how the fans saw it, or watch your match story.</span></div>
-          <div className="p1-row2"><Btn kind="secondary" href="/fans">What fans think</Btn><Btn href="/my-journal/match/open">Match story</Btn></div>
+          <Matchday state={closed ? "final" : "rated"} />
+          {closed ? (
+            <div className="state-panel p1-final-panel">
+              <strong><Icon name="check" size={16} />Your ratings are final</strong>
+              <span>The rating window closed on Fri 6 Mar, so these can&apos;t change any more. The fans&apos; numbers are in: see how you compare.</span>
+            </div>
+          ) : (
+            <div className="p1-editable">
+              <div className="p1-editable-top">
+                <span className="p1-editable-ico" aria-hidden><Icon name="check" size={18} /></span>
+                <span><b>Your ratings are in</b><small>You can change any rating or your MOTM until the window closes.</small></span>
+              </div>
+              <div className="p1-editable-time"><Icon name="clock" size={15} /><span>Editable for <b className="num">23h 15m</b></span></div>
+              <Btn icon="pencil" onClick={startEditing}>Edit ratings</Btn>
+            </div>
+          )}
+          <section className="p1-stackgap" aria-label="Your ratings" style={{ gap: 10 }}>
+            <h2 className="p1-cap p1-cap-row">Your ratings</h2>
+            <YourRatings s={submitted} />
+          </section>
+          {closed ? (
+            <div className="p1-row2"><Btn kind="secondary" href="/fans">What fans think</Btn><Btn href="/match">See how you compare</Btn></div>
+          ) : (
+            <p className="p1-note plain p1-fans-wait"><Icon name="users" size={16} /><span>The fans&apos; numbers show when the window closes in <b className="num">23h 15m</b>, so nobody changes their ratings to match the crowd.</span></p>
+          )}
         </div>
       </div>
     );
@@ -191,27 +266,39 @@ export function Rate() {
         active === p.key ? (
           <RatingControl key={p.key} p={p} value={ratings[p.key]} onChange={(v) => set(p.key, v)} isMotm={motm === p.key} onMotm={() => toggleMotm(p.key)} />
         ) : (
-          <PlayerRow key={p.key} p={p} value={ratings[p.key]} isMotm={motm === p.key} onOpen={() => setActive(p.key)} />
+          <PlayerRow key={p.key} p={p} value={ratings[p.key]} isMotm={motm === p.key} onOpen={() => setActive(p.key)} was={base?.ratings[p.key]} />
         ),
       )}
     </section>
   );
 
   const activeP = active ? BY_KEY[active] : null;
+  const leave = () => (editing ? (dirty ? setSheet("discard") : stopEditing()) : router.push("/home", { scroll: false }));
 
   return (
     <div className="p1 p1-rate page-in">
-      <PageBar title="Rate the match" back="/home" action={{ icon: "info", label: "How rating works", onClick: () => setSheet("rules") }} />
+      <header className="p1-bar">
+        <button type="button" className="p1-ibtn" aria-label={editing ? "Stop editing" : "Back"} onClick={leave}><Icon name={editing ? "x" : "arrow-left"} /></button>
+        <h1 className="p1-bar-title">{editing ? "Edit your ratings" : "Rate the match"}</h1>
+        <button type="button" className="p1-ibtn" aria-label="How rating works" onClick={() => setSheet("rules")}><Icon name="info" /></button>
+      </header>
       <div className="p1-content">
-        <Matchday />
-        <section className="p1-progress" aria-label="Your progress">
-          <div className="p1-progress-top">
-            <span><b className="num">{ratedPlayers}</b>of {MIN_PLAYERS} players rated</span>
-            <span className={`p1-motm-chip${motm ? " on" : ""}`}><Icon name="trophy" size={13} />{motm ? `MOTM · ${BY_KEY[motm].short}` : "No MOTM yet"}</span>
-          </div>
-          <div className="p1-bar-track" aria-hidden><i style={{ width: `${Math.min(1, ratedPlayers / MIN_PLAYERS) * 100}%` }} /></div>
-          <p className="p1-rules-line">Rate at least 11 players who played most of the match, plus the manager. Ratings are final once you submit.</p>
-        </section>
+        <Matchday state={editing ? "rated" : "open"} />
+        {editing ? (
+          <section className="p1-edit-banner" aria-label="Editing">
+            <span className="p1-edit-ico" aria-hidden><Icon name="pencil" size={16} /></span>
+            <span><b>Editing your ratings</b><small>Your ratings and MOTM are filled in. Change only what you need. <b className="num">23h 15m</b> left.</small></span>
+          </section>
+        ) : (
+          <section className="p1-progress" aria-label="Your progress">
+            <div className="p1-progress-top">
+              <span><b className="num">{ratedPlayers}</b>of {MIN_PLAYERS} players rated</span>
+              <span className={`p1-motm-chip${motm ? " on" : ""}`}><Icon name="trophy" size={13} />{motm ? `MOTM · ${BY_KEY[motm].short}` : "No MOTM yet"}</span>
+            </div>
+            <div className="p1-bar-track" aria-hidden><i style={{ width: `${Math.min(1, ratedPlayers / MIN_PLAYERS) * 100}%` }} /></div>
+            <p className="p1-rules-line">Rate at least 11 players who played most of the match, plus the manager. You can edit until the window closes.</p>
+          </section>
+        )}
 
         <div className="p1-viewrow">
           <h2 className="p1-sec" style={{ alignItems: "center" }}><span style={{ fontFamily: "var(--display)", fontSize: 22, textTransform: "uppercase", letterSpacing: ".6px" }}>Your ratings</span></h2>
@@ -232,7 +319,9 @@ export function Rate() {
             <button type="button" className="p1-dugout" onClick={() => openOnPitch("coach")} aria-label={`Arne Slot, head coach, ${ratings.coach === undefined ? "not rated" : `your rating ${ratings.coach.toFixed(1)}`}`}>
               <ManagerShirt size={40} />
               <span><b>Arne Slot</b>Head coach · in the dugout</span>
-              {ratings.coach === undefined ? <span className="p1-ratebtn"><Icon name="plus" size={14} />Rate</span> : <b className="p1-you">{ratings.coach.toFixed(1)}</b>}
+              {ratings.coach === undefined ? <span className="p1-ratebtn"><Icon name="plus" size={14} />Rate</span> : (
+                <span className="p1-prow-val"><b className="p1-you">{ratings.coach.toFixed(1)}</b>{base && ratings.coach !== base.ratings.coach && <small className="p1-was">was {base.ratings.coach?.toFixed(1)}</small>}</span>
+              )}
             </button>
             <section className="p1-pitch" aria-label="Starting XI on the pitch">
               <h2 className="sr-only">Starting XI</h2>
@@ -240,7 +329,7 @@ export function Rate() {
                 <PitchField />
                 {FORMATION.map((row, i) => (
                   <div className={`pitch-row${row.length === 1 ? " solo" : ""}`} key={i} style={row.length === 3 ? { justifyContent: "space-around" } : undefined}>
-                    {row.map((k) => <PitchCard key={k} p={BY_KEY[k]} value={ratings[k]} isMotm={motm === k} active={sheet === "rate" && active === k} onOpen={() => openOnPitch(k)} />)}
+                    {row.map((k) => <PitchCard key={k} p={BY_KEY[k]} value={ratings[k]} isMotm={motm === k} active={sheet === "rate" && active === k} onOpen={() => openOnPitch(k)} was={base?.ratings[k]} />)}
                   </div>
                 ))}
               </div>
@@ -248,7 +337,7 @@ export function Rate() {
             <section className="p1-bench" aria-label="Bench, optional">
               <h2 className="p1-cap">Bench · optional</h2>
               <div className="p1-bench-row" role="list">
-                {RATE_LIST.filter((p) => p.group === "subs").map((p) => <PitchCard key={p.key} p={p} value={ratings[p.key]} isMotm={motm === p.key} active={false} onOpen={() => openOnPitch(p.key)} />)}
+                {RATE_LIST.filter((p) => p.group === "subs").map((p) => <PitchCard key={p.key} p={p} value={ratings[p.key]} isMotm={motm === p.key} active={false} onOpen={() => openOnPitch(p.key)} was={base?.ratings[p.key]} />)}
               </div>
             </section>
           </>
@@ -259,12 +348,13 @@ export function Rate() {
 
       <div className="p1-foot">
         <span>{helper}</span>
-        <Btn disabled={!ready} onClick={() => setSheet("review")}>Review &amp; submit</Btn>
+        {editing ? <Btn disabled={!ready || !dirty} onClick={() => setSheet("review")}>Review changes</Btn> : <Btn disabled={!ready} onClick={() => setSheet("review")}>Review &amp; submit</Btn>}
       </div>
 
       {/* Pitch view: the tapped player's rating in a sheet, with a way straight on to the next player. */}
       <P1Sheet open={sheet === "rate" && !!activeP} onClose={() => setSheet(null)} title={activeP?.name ?? ""} sub={activeP?.group === "manager" ? "Manager" : activeP ? `${activeP.pos} · ${activeP.mins}` : undefined}>
         {activeP && <RatingControl p={activeP} value={ratings[activeP.key]} onChange={(v) => set(activeP.key, v)} isMotm={motm === activeP.key} onMotm={() => toggleMotm(activeP.key)} />}
+        {activeP && base && ratings[activeP.key] !== base.ratings[activeP.key] && base.ratings[activeP.key] !== undefined && <p className="p1-rules-line">You submitted <b className="p1-you">{base.ratings[activeP.key].toFixed(1)}</b> for {activeP.short}.</p>}
         <div className="p1-row2">
           <Btn kind="secondary" onClick={() => setSheet(null)}>Done</Btn>
           <Btn onClick={() => { const n = nextUnrated(); if (n) setActive(n); else setSheet(null); }}>Next player</Btn>
@@ -272,29 +362,61 @@ export function Rate() {
       </P1Sheet>
 
       <P1Sheet open={sheet === "rules"} onClose={() => setSheet(null)} title="How rating works">
-        {([["users", "Rate at least 11 players who played most of the match. Rate the manager too."], ["sliders", "Use the full scale, 1.0 to 10.0, in steps of 0.1."], ["trophy", "Pick one Man of the Match."], ["clock", "You have 48 hours from full time. New fans get 48 hours from sign-up for their first match."], ["check", "Ratings are final once you submit. You see the fans’ numbers straight after."]] as const).map(([icon, text]) => (
+        {([["users", "Rate at least 11 players who played most of the match. Rate the manager too."], ["sliders", "Use the full scale, 1.0 to 10.0, in steps of 0.1."], ["trophy", "Pick one Man of the Match."], ["clock", "You have 48 hours from full time. New fans get 48 hours from sign-up for their first match."], ["pencil", "Changed your mind? Edit your ratings and MOTM any time until the window closes. Then they’re final."], ["eye", "The fans’ numbers show when the window closes, so nobody rates to match the crowd."]] as const).map(([icon, text]) => (
           <div key={text} className="p1-rule"><span><Icon name={icon} size={16} /></span>{text}</div>
         ))}
         <Btn onClick={() => setSheet(null)}>Got it</Btn>
       </P1Sheet>
 
-      <P1Sheet open={sheet === "review"} onClose={() => setSheet(null)} title="Check your ratings" sub="Ratings are final once you submit. You can’t change them later.">
-        {motm && (
-          <div className="p1-motm-card">
-            <Kit no={BY_KEY[motm].no} size={40} />
-            <span><small><Icon name="trophy" size={12} />Your man of the match</small><b>{BY_KEY[motm].name}</b></span>
-            <b className="p1-you">{fmt(ratings[motm])}</b>
+      {editing && base ? (
+        <P1Sheet open={sheet === "review"} onClose={() => setSheet(null)} title="Check your changes" sub="You can still edit until the window closes in 23h 15m.">
+          {motmChanged && motm && (
+            <div className="p1-motm-card">
+              <Kit no={BY_KEY[motm].no} size={40} />
+              <span><small><Icon name="trophy" size={12} />New man of the match</small><b>{BY_KEY[motm].name}</b><em className="p1-was">was {BY_KEY[base.motm].short}</em></span>
+              <b className="p1-you">{fmt(ratings[motm])}</b>
+            </div>
+          )}
+          {changes.length > 0 && (
+            <div className="p1-changes" role="list" aria-label="Changed ratings">
+              {changes.map((p) => (
+                <div key={p.key} className="p1-change" role="listitem">
+                  <Who p={p} />
+                  <span className="p1-prow-who"><b>{p.name}</b><small>{p.group === "manager" ? "Manager" : p.pos}</small></span>
+                  <span className="p1-change-nums"><s className="num">{fmt(base.ratings[p.key])}</s><Icon name="chevron-right" size={14} /><b className="p1-you">{fmt(ratings[p.key])}</b></span>
+                </div>
+              ))}
+            </div>
+          )}
+          {commentChanged && <p className="p1-rules-line">Your memorable moment changed too.</p>}
+          <p className="p1-rules-line">Everything else stays as you submitted it. Your match average <b className="p1-you" style={{ fontSize: 19 }}>{average}</b></p>
+          <div className="p1-row2"><Btn kind="secondary" onClick={() => setSheet(null)}>Keep editing</Btn><Btn onClick={submit}>Save changes</Btn></div>
+        </P1Sheet>
+      ) : (
+        <P1Sheet open={sheet === "review"} onClose={() => setSheet(null)} title="Check your ratings" sub="You can edit them until the window closes in 23h 15m.">
+          {motm && (
+            <div className="p1-motm-card">
+              <Kit no={BY_KEY[motm].no} size={40} />
+              <span><small><Icon name="trophy" size={12} />Your man of the match</small><b>{BY_KEY[motm].name}</b></span>
+              <b className="p1-you">{fmt(ratings[motm])}</b>
+            </div>
+          )}
+          <div className="p1-grid2">
+            {RATE_LIST.filter((p) => ratings[p.key] !== undefined).map((p) => <div key={p.key} className="p1-mini"><span>{p.short}</span><b>{ratings[p.key].toFixed(1)}</b></div>)}
           </div>
-        )}
-        <div className="p1-grid2">
-          {RATE_LIST.filter((p) => ratings[p.key] !== undefined).map((p) => <div key={p.key} className="p1-mini"><span>{p.short}</span><b>{ratings[p.key].toFixed(1)}</b></div>)}
-        </div>
-        {comment.trim() && <p className="p1-note plain">{comment}</p>}
-        <p className="p1-rules-line">Your match average <b className="p1-you" style={{ fontSize: 19 }}>{average}</b> · {values.length} rated, MOTM picked</p>
-        <div className="p1-row2"><Btn kind="secondary" onClick={() => setSheet(null)}>Edit</Btn><Btn onClick={submit}>Submit ratings</Btn></div>
+          {comment.trim() && <p className="p1-note plain">{comment}</p>}
+          <p className="p1-rules-line">Your match average <b className="p1-you" style={{ fontSize: 19 }}>{average}</b> · {values.length} rated, MOTM picked</p>
+          <div className="p1-row2"><Btn kind="secondary" onClick={() => setSheet(null)}>Back</Btn><Btn onClick={submit}>Submit ratings</Btn></div>
+        </P1Sheet>
+      )}
+
+      <P1Sheet open={sheet === "discard"} onClose={() => setSheet(null)} title="Discard your changes?" close={false}>
+        <p style={{ fontSize: 15, lineHeight: "21px", color: "var(--text-secondary)" }}>Your ratings stay as you submitted them. You can edit again until the window closes.</p>
+        <Btn kind="danger" onClick={stopEditing}>Discard changes</Btn>
+        <Btn kind="ghost" onClick={() => setSheet(null)}>Keep editing</Btn>
       </P1Sheet>
 
-      <P1Sheet open={sheet === "saved"} onClose={() => router.push("/home", { scroll: false })} title="Ratings saved" sub="Rapid Wien 0–2 Sturm Graz · Wed 4 Mar" close={false}>
+      <P1Sheet open={sheet === "saved"} onClose={() => (editing ? stopEditing() : router.push("/home", { scroll: false }))} title={editing ? "Changes saved" : "Ratings saved"} sub="Rapid Wien 0–2 Sturm Graz · Wed 4 Mar" close={false}>
         <div className="p1-saved-art" aria-hidden>
           <i className="p1-glow" style={{ "--c": "rgba(7,74,255,.7)", "--s": "240px", left: "50%", top: "50%" } as CSSProperties} />
           <span className="p1-saved-ring"><Icon name="check" size={44} /></span>
@@ -302,18 +424,23 @@ export function Rate() {
             <span key={i} className="p1-spark" style={{ left: `${x}%`, top: `${y}%`, color: c as string, animationDelay: `${i * 0.4}s` }}><Icon name="sparkle" size={s as number} /></span>
           ))}
         </div>
-        <p style={{ textAlign: "center", fontSize: 15, lineHeight: "21px", color: "var(--text-secondary)" }}>Saved to your season journal. Your streak is now 6.</p>
-        <div className="p1-just-nums">
-          <StatTile label="Streak" value={6} unit="+1" />
-          <StatTile label="Rated" value={14} unit="this season" />
-          <StatTile label="Your average" value={average} you />
-        </div>
-        <div className="p1-fans-so-far">
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}><small className="p1-cap" style={{ color: "var(--fan-text)" }}>The fans so far</small><span className="badge live"><i className="p1-live" aria-hidden />Live</span></div>
-          <span><b className="num">7.4</b>fans&apos; average from 667 ratings · final in 23h 15m</span>
-        </div>
-        <Btn href="/my-journal/match/open">See your match story</Btn>
-        <Btn kind="ghost" href="/home">Done</Btn>
+        {editing ? (
+          <p style={{ textAlign: "center", fontSize: 15, lineHeight: "21px", color: "var(--text-secondary)" }}>
+            {(() => { const n = savedInfo?.n ?? changes.length; const m = savedInfo ? savedInfo.motm : motmChanged ? motm : null; return <>{n} rating{n === 1 ? "" : "s"} updated{m ? ` · MOTM now ${BY_KEY[m].short}` : ""}. Your season numbers use your latest ratings.</>; })()}
+          </p>
+        ) : (
+          <>
+            <p style={{ textAlign: "center", fontSize: 15, lineHeight: "21px", color: "var(--text-secondary)" }}>Saved to your season journal. Your streak is now 6.</p>
+            <div className="p1-just-nums">
+              <StatTile label="Streak" value={6} unit="+1" />
+              <StatTile label="Rated" value={14} unit="this season" />
+              <StatTile label="Your average" value={average} you />
+            </div>
+          </>
+        )}
+        <p className="p1-note plain p1-fans-wait"><Icon name="clock" size={16} /><span>You can still edit until the window closes in <b className="num">23h 15m</b>. The fans&apos; numbers show then.</span></p>
+        {editing ? <Btn onClick={stopEditing}>Done</Btn> : <Btn href="/home">Done</Btn>}
+        {!editing && <Btn kind="ghost" onClick={() => { setSheet(null); startEditing(); }}>Edit ratings</Btn>}
       </P1Sheet>
 
       {guide !== null && <Guide step={guide} onSkip={() => setGuide(null)} onNext={() => setGuide(guide >= 3 ? null : guide + 1)} />}

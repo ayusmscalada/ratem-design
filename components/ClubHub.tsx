@@ -9,7 +9,7 @@ import { FilterSheet } from "./FilterSheet";
 import { useRace } from "./Insights";
 import { RaceScene } from "./RaceScene";
 import { MatchHero } from "./MatchHero";
-import { Delta, FanNum, Img, Kit, ManagerShirt, Photo, Sheet, TeamLogo, useFitName } from "./ui";
+import { Delta, FanNum, Img, Kit, ManagerShirt, Photo, Sheet, TeamLogo, useFitName, gapOf } from "./ui";
 import { PINNED_BAR, useCollapsingHeader } from "./CollapsingHeader";
 import { useReviewParam, useReviewValue } from "./SwipeSet";
 
@@ -307,14 +307,14 @@ function InsightRail() {
   const tiles = [
     // The race is a season insight, so it's here for everyone, even with a match waiting to be rated (Warren, 4 Nov).
     { href: "race", accent: "gold", label: "Season MOTM Race", art: <span className="tile-art">{leaders.slice(0, 2).map((p) => <Kit key={p.short} no={p.no} size={52} />)}</span>, big: <>{race[0].awards}<small> awards</small></>, line: <>{leaders.length > 1 ? `${leaders.map((p) => p.short).join(" & ")} level` : `${race[0].short} leads`}</> },
-    { href: "fan-mood#mood", accent: "sky", label: "Fanbase Mood", big: latest.value.toFixed(1), line: <><Delta value={latest.value - FAN_MEDIAN} /> vs fans&apos; usual</>, fresh: true },
+    { href: "fan-mood#mood", accent: "sky", label: "Fanbase Mood", big: latest.value.toFixed(1), line: <><Delta value={gapOf(latest.value, FAN_MEDIAN)} /> vs fans&apos; usual</>, fresh: true },
     edges.partial
       ? { href: "fan-mood#shift", accent: "violet", label: "Who's Up, Who's Down", big: "—", line: <>Couldn&apos;t load. Open to try again.</>, fresh: true }
       : { href: "fan-mood#shift", accent: "violet", label: "Who's Up, Who's Down", big: mover ? <Delta value={mover.diff ?? 0} /> : "–", line: mover ? <>Fans have {mover.state === "down" ? "cooled on" : "warmed to"} {mover.s.short}</> : <>No big moves lately</>, fresh: true },
     // 27 Nov (D-31): his kit with his number above the name, like the race tile, from the shared Kit at the same size so the
     // RATEM badge matches. No number in the data: the same kit without a number.
     { href: "fan-mood#divisive", accent: "coral", label: "Most Divisive", art: <span className="tile-art tight"><Kit no={DIVISIVE.no} size={52} keeper={DIVISIVE.pos === "GK"} /></span>, big: <span className="tile-name">{DIVISIVE.short.replace("-", "-​")}</span>, line: <>{DIVISIVE.bands[3].share}% gave 8–10, {DIVISIVE.bands[0].share}% gave 1–3</> },
-    { href: "manager#mvt", accent: "blue", label: "Manager vs Team", big: <>{MANAGER_SEASON.toFixed(1)}<small> / {TEAM_SEASON.toFixed(1)}</small></>, line: <>Manager <Delta value={MANAGER_SEASON - TEAM_SEASON} /> vs team</> },
+    { href: "manager#mvt", accent: "blue", label: "Manager vs Team", big: <>{MANAGER_SEASON.toFixed(1)}<small> / {TEAM_SEASON.toFixed(1)}</small></>, line: <>Manager <Delta value={gapOf(MANAGER_SEASON, TEAM_SEASON)} /> vs team</> },
     { href: "matches#extremes", accent: "sky", label: "Best-rated match", big: "8.4", line: <>vs Man City, 4–1 · 12 Jan</> },
   ];
   return (

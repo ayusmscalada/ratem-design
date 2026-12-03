@@ -7,7 +7,7 @@ import { CLUB } from "@/lib/data";
 import { BANDS, FAN_MATCH_MIN, fanMatchFor, type FanMatch } from "@/lib/fanMatch";
 import { useJournalMatches, useRateAndReveal } from "./Journal";
 import { usePrototype } from "./Provider";
-import { Img, Kit, TeamLogo, useStoryAnnounce } from "./ui";
+import { Img, Kit, TeamLogo, useStoryAnnounce, fmt1, gapOf, round1 } from "./ui";
 
 /*
  * Fan match insights (Michel's question, 12 Nov; Jimmy + Warren agreed): the fanbase's story of one
@@ -17,8 +17,8 @@ import { Img, Kit, TeamLogo, useStoryAnnounce } from "./ui";
  * one small line.
  */
 
-const f1 = (x: number) => x.toFixed(1);
-const r1 = (x: number) => Math.round(x * 10) / 10;
+const f1 = fmt1;
+const r1 = round1;
 
 /** Moments a rater already saw in You vs Fans (team rating vs the fans, the MOTM vote with their pick). */
 const REPEATS_YOU_VS_FANS = ["rating", "motm"];

@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import type { LineupRating } from "@/lib/journal";
 import { DIP_BACKDROP, DipScene } from "./DipScene";
 import { PEAK_BACKDROP, PeakScene } from "./PeakScene";
-import { Delta, Img, Kit } from "./ui";
+import { Delta, Img, Kit, fmt1, gapOf, round1 } from "./ui";
 
 /*
  * Season high / Season low as one shared card (26 Nov thread, client + product):
@@ -21,8 +21,8 @@ import { Delta, Img, Kit } from "./ui";
 export type SeasonRecordRow = { p: LineupRating; prev: number; prevAt: string };
 export const SEASON_RECORDS_SHOWN = 3;
 
-const f1 = (x: number) => x.toFixed(1);
-const r1 = (x: number) => Math.round(x * 10) / 10;
+const f1 = fmt1;
+const r1 = round1;
 const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 
 export function SeasonBadge({ kind }: { kind: "high" | "low" }) {
@@ -48,7 +48,7 @@ export function SeasonRecordsCard({ kind, rows, run }: { kind: "high" | "low"; r
         <h2 className="sm-title">{p.short}</h2>
         <div className="sm-duo">
           <div className="you"><small>Today</small><strong className="num">{f1(p.you)}</strong></div>
-          <Delta value={r1(p.you - prev)} className="big" />
+          <Delta value={gapOf(p.you, prev)} className="big" />
           <div><small>Previous {best}</small><strong className="num">{f1(prev)}</strong></div>
         </div>
         <p className="sm-line">Your {high ? "highest" : "lowest"} rating for him this season. Your previous {best} was {prevAt}.</p>
@@ -72,7 +72,7 @@ export function SeasonRecordsCard({ kind, rows, run }: { kind: "high" | "low"; r
               <div className="sr-panel">
                 <b className={`sr-name${p.short.length > 11 ? " long" : ""}`}>{p.short}</b>
                 <strong className="num sr-today">{f1(p.you)}</strong>
-                <Delta value={r1(p.you - prev)} />
+                <Delta value={gapOf(p.you, prev)} />
                 <small>was <b className="num">{f1(prev)}</b></small>
               </div>
             </li>
@@ -100,7 +100,7 @@ export function SeasonRecordsCard({ kind, rows, run }: { kind: "high" | "low"; r
                 <li key={p.short}>
                   <Kit no={p.no} size={34} keeper={p.pos === "GK"} />
                   <span className="sr-who"><b>{p.short}</b><small>Previous {best} <span className="num">{f1(prev)}</span> · {prevAt}</small></span>
-                  <span className="sr-row-n"><strong className="num">{f1(p.you)}</strong><Delta value={r1(p.you - prev)} /></span>
+                  <span className="sr-row-n"><strong className="num">{f1(p.you)}</strong><Delta value={gapOf(p.you, prev)} /></span>
                 </li>
               ))}
             </ol>

@@ -2,8 +2,10 @@
 
 /*
  * Match page and What fans think (Phase 1 redesign, 30 Nov). Phase 1's match page (You / Fans) and "See what fans think",
- * on the Club Hub card language. A match's fan numbers wait until you rate it or its window closes (4 Nov rule); before
- * that you get a calm "rate first" state with the fan count, never a lock. Your numbers green, fans' yellow.
+ * on the Club Hub card language. Your numbers green, fans' yellow.
+ * 3 Dec (product): ratings stay editable for the 48-hour window and the fans' numbers and takes stay hidden until it
+ * closes, rated or not, so nobody edits toward the crowd. Before that: your own ratings and a calm "show when the window
+ * closes" card, never a lock. ?window=closed shows the final state.
  */
 
 import Link from "next/link";
@@ -15,7 +17,7 @@ import { usePrototype } from "../Provider";
 import { useReviewParam, useReviewValue } from "../SwipeSet";
 import { Kit, ManagerShirt, TeamLogo } from "../ui";
 import { Avatar, Btn, Chips, Choices, FanTake, Group, Icon, IconBtn, P1Sheet, PageBar, PhotoBg, Row, SectionTitle, TextArea } from "./kit";
-import { useOpenRated, useSubmitted, type Submitted } from "./store";
+import { useOpenRated, useSubmitted, useWindowClosed, type Submitted } from "./store";
 
 const FORMATION = [["diaz", "nunez", "salah"], ["macca", "grav", "szobo"], ["robertson", "vvd", "konate", "trent"], ["alisson"]];
 const BY_KEY = Object.fromEntries(RATE_LIST.map((p) => [p.key, p]));
@@ -23,7 +25,7 @@ const gapText = (g: number) => `${g > 0 ? "+" : g < 0 ? "−" : ""}${Math.abs(g)
 
 const useRated = useOpenRated;
 
-function Hero({ rated }: { rated: boolean }) {
+function Hero({ rated, closed }: { rated: boolean; closed: boolean }) {
   return (
     <header className="p1-mhero">
       <PhotoBg src="/photos/match-stadium-night.jpg" fade="head" position="center 60%" />
@@ -40,8 +42,8 @@ function Hero({ rated }: { rated: boolean }) {
       </div>
       <div className="p1-pills">
         {/* D-46: the same status words as every match card. */}
-        <MatchBadge state={rated ? "rated" : "open"} />
-        <span className="p1-pill gold"><Icon name="clock" size={13} />{rated ? "Fans final in 23h 15m" : "Closes in 23h 15m"}</span>
+        <MatchBadge state={closed ? (rated ? "final" : "missed") : rated ? "rated" : "open"} />
+        {closed ? <span className="p1-pill"><Icon name="check" size={13} />Window closed Fri 6 Mar</span> : <span className="p1-pill gold"><Icon name="clock" size={13} />{rated ? "Editable for 23h 15m" : "Closes in 23h 15m"}</span>}
       </div>
     </header>
   );
@@ -53,10 +55,51 @@ function Gate({ fans = 666 }: { fans?: number }) {
       <div className="p1-gate-card"><small>Fans</small><b>?</b><span style={{ fontSize: 12, color: "var(--text-meta)" }}>{fans} ratings in</span></div>
       <span className="p1-stack">{["SK", "LM", "TB", "MP"].map((i) => <Avatar key={i} initials={i} size="s" />)}</span>
       <h3>Rate first, then see what fans think</h3>
-      <p>{fans} fans have rated this match. Their numbers and takes show the moment you submit yours, so nothing sways you.</p>
+      <p>{fans} fans have rated this match. Their numbers and takes show when the window closes, so nothing sways anyone.</p>
       <Btn href="/rate" icon="star">Rate this match</Btn>
       <small style={{ fontSize: 12, color: "var(--text-meta)" }}>Window closes in 23h 15m</small>
     </div>
+  );
+}
+
+/** Rated, window still open: the fans wait for the close; you can still edit. */
+function Hold({ what = "numbers" }: { what?: "numbers" | "takes" }) {
+  return (
+    <div className="p1-hold">
+      <span className="p1-stack">{["SK", "LM", "TB", "MP"].map((i) => <Avatar key={i} initials={i} size="s" />)}</span>
+      <h3>{what === "takes" ? "Fans’ takes show when the window closes" : "The fans’ numbers show when the window closes"}</h3>
+      <p>666 fans have rated so far. Everyone&apos;s numbers and takes show together in <b className="num">23h 15m</b>, so nobody edits to match the crowd.</p>
+      <Btn kind="secondary" icon="pencil" href="/rate?edit=1">Edit ratings</Btn>
+    </div>
+  );
+}
+
+/** Your submitted ratings on the match page while the window is open: yours only, no fans' column. */
+function YourRatingsTab({ s }: { s: Submitted }) {
+  const rows = RATE_LIST.filter((p) => s.ratings[p.key] !== undefined);
+  return (
+    <>
+      <section className="p1-motm-box" aria-label="Your man of the match">
+        <small><Icon name="trophy" size={14} />Your man of the match</small>
+        <div className="p1-picks one">
+          <div className="p1-pick"><Kit no={BY_KEY[s.motm]?.no} size={40} /><span><small style={{ color: "var(--you-text)" }}>YOU</small><b style={{ color: "var(--you-text)" }}>{BY_KEY[s.motm]?.short}</b><em>Editable for 23h 15m</em></span></div>
+        </div>
+      </section>
+      <Hold />
+      <section className="p1-stackgap" aria-labelledby="yr-title">
+        <SectionTitle title="Your ratings" caption="As you submitted them · you can still edit" />
+        <h2 id="yr-title" className="sr-only">Your ratings</h2>
+        <div className="p1-table you-only" role="table" aria-label="Your rating per player">
+          <div className="p1-tr head" role="row"><span role="columnheader">Player</span><span role="columnheader">You</span></div>
+          {rows.map((p) => (
+            <div className="p1-tr" role="row" key={p.key}>
+              <span className="p1-tr-who" role="rowheader">{p.group === "manager" ? <ManagerShirt size={26} /> : <Kit no={p.no} size={26} keeper={p.pos === "GK"} />}<span>{p.short}<small>{p.pos}</small></span></span>
+              <span role="cell" className="p1-n you">{s.ratings[p.key].toFixed(1)}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+    </>
   );
 }
 
@@ -70,11 +113,11 @@ function RatingsTab({ s }: { s: Submitted }) {
         <small><Icon name="trophy" size={14} />Man of the match</small>
         <div className="p1-picks">
           <div className="p1-pick"><Kit no={BY_KEY[s.motm]?.no} size={40} /><span><small style={{ color: "var(--you-text)" }}>YOU</small><b style={{ color: "var(--you-text)" }}>{BY_KEY[s.motm]?.short}</b><em>Your pick</em></span></div>
-          <div className="p1-pick"><Kit no={4} size={40} /><span><small style={{ color: "var(--fan-text)" }}>FANS</small><b style={{ color: "var(--fan-text)" }}>Van Dijk</b><em>24% so far</em></span></div>
+          <div className="p1-pick"><Kit no={4} size={40} /><span><small style={{ color: "var(--fan-text)" }}>FANS</small><b style={{ color: "var(--fan-text)" }}>Van Dijk</b><em>24% of fans</em></span></div>
         </div>
       </section>
       <section className="p1-stackgap" aria-labelledby="pr-title">
-        <SectionTitle title="Player ratings" caption="Fans’ numbers update live until the window closes" />
+        <SectionTitle title="Player ratings" caption="Final: the window has closed" />
         <h2 id="pr-title" className="sr-only">Player ratings</h2>
         <div className="p1-table" role="table" aria-label="Your rating, the fans' rating and the gap, per player">
           <div className="p1-tr head" role="row"><span role="columnheader">Player</span><span role="columnheader">You</span><span role="columnheader">Fans</span><span role="columnheader">Gap</span></div>
@@ -101,7 +144,7 @@ function RatingsTab({ s }: { s: Submitted }) {
   );
 }
 
-function LineupTab({ s, none }: { s: Submitted; none: boolean }) {
+function LineupTab({ s, none, fans = true }: { s: Submitted; none: boolean; fans?: boolean }) {
   if (none) return <div className="state-panel"><strong>Line-up unavailable</strong><span>We don&apos;t get line-ups for this competition yet, so players can&apos;t be rated for this match.</span></div>;
   return (
     <section className="p1-pitch" aria-label="Line-up: your rating and the fans' per player">
@@ -115,7 +158,7 @@ function LineupTab({ s, none }: { s: Submitted; none: boolean }) {
                 <div role="listitem" key={k} className={`p1-pc${s.motm === k ? " motm" : ""}`}>
                   <Kit no={p.no} size={40} keeper={p.pos === "GK"} clearNo />
                   <span className="p1-pc-name">{p.short}</span>
-                  <span style={{ display: "flex", gap: 4 }}><span className="p1-pc-chip" style={{ minWidth: 34 }}>{s.ratings[k]?.toFixed(1) ?? "–"}</span><span className="p1-pc-chip" style={{ minWidth: 34, color: "var(--fan-text)" }}>{p.fans.toFixed(1)}</span></span>
+                  <span style={{ display: "flex", gap: 4 }}><span className="p1-pc-chip" style={{ minWidth: 34 }}>{s.ratings[k]?.toFixed(1) ?? "–"}</span>{fans && <span className="p1-pc-chip" style={{ minWidth: 34, color: "var(--fan-text)" }}>{p.fans.toFixed(1)}</span>}</span>
                 </div>
               );
             })}
@@ -126,7 +169,7 @@ function LineupTab({ s, none }: { s: Submitted; none: boolean }) {
   );
 }
 
-function TakesTab() {
+function TakesTab({ holding = false }: { holding?: boolean }) {
   const [sheet, setSheet] = useState<null | "actions" | "edit" | "delete">(null);
   const [text, setText] = useState(MY_TAKE.text);
   const [gone, setGone] = useState(false);
@@ -141,7 +184,7 @@ function TakesTab() {
           <div className="p1-take-actions"><span style={{ display: "inline-flex", gap: 6, fontSize: 12, color: "var(--text-secondary)" }}><Icon name="thumbs-up" size={16} />{MY_TAKE.likes}</span><span style={{ display: "inline-flex", gap: 6, fontSize: 12, color: "var(--text-secondary)" }}><Icon name="thumbs-down" size={16} />{MY_TAKE.dislikes}</span><span className="p1-flex" /><button type="button" aria-label="More about your take" onClick={() => setSheet("actions")}><Icon name="more" size={18} /></button></div>
         </section>
       )}
-      <Link href="/fans" className="p1-entry" scroll={false}><span className="p1-tile"><Icon name="message" /></span><span><b>All 212 takes</b><small>Most similar to you first</small></span><Icon name="chevron-right" size={18} className="p1-chev" /></Link>
+      {holding ? <Hold what="takes" /> : <Link href="/fans" className="p1-entry" scroll={false}><span className="p1-tile"><Icon name="message" /></span><span><b>All 212 takes</b><small>Most similar to you first</small></span><Icon name="chevron-right" size={18} className="p1-chev" /></Link>}
       <P1Sheet open={sheet === "actions"} onClose={() => setSheet(null)} title="Your take">
         <Group>
           <Row icon="pencil" title="Edit your take" sub="Ratings stay as submitted" onClick={() => setSheet("edit")} />
@@ -150,7 +193,7 @@ function TakesTab() {
         </Group>
         <Group><Row icon="trash" title="Delete your take" danger onClick={() => setSheet("delete")} /></Group>
       </P1Sheet>
-      <P1Sheet open={sheet === "edit"} onClose={() => setSheet(null)} title="Edit your take" sub="Only the words can change. Your ratings are final.">
+      <P1Sheet open={sheet === "edit"} onClose={() => setSheet(null)} title="Edit your take" sub="This changes the words only. Edit your ratings from the match card.">
         <TextArea label="Your take" value={text} onChange={setText} words={200} />
         <div className="p1-row2"><Btn kind="secondary" onClick={() => setSheet(null)}>Cancel</Btn><Btn onClick={() => { setSheet(null); showToast({ message: "Take updated", tone: "success" }); }}>Save changes</Btn></div>
       </P1Sheet>
@@ -165,6 +208,8 @@ function TakesTab() {
 
 export function MatchPage() {
   const rated = useRated();
+  const closed = useWindowClosed();
+  const holding = rated && !closed;
   const s = useSubmitted();
   const lineupNone = useReviewParam("lineup", "none");
   const tabLink = useReviewValue("tab");
@@ -173,14 +218,14 @@ export function MatchPage() {
   const TABS = [["ratings", "Ratings", "star"], ["lineup", "Line-up", "users"], ["takes", "Takes", "message"]] as const;
   return (
     <div className="p1 page-in">
-      <Hero rated={rated} />
+      <Hero rated={rated} closed={closed} />
       <nav className="p1-tabs" aria-label="Match">
         <div className="seg-pill" role="tablist">
           {TABS.map(([id, label, icon]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? "on" : undefined} onClick={() => setTab(id)}><Icon name={icon} size={16} />{label}</button>)}
         </div>
       </nav>
       <div className="p1-content" style={{ gap: 20 }}>
-        {!rated && !(tab === "lineup" && lineupNone) ? <Gate /> : s && (tab === "ratings" ? <RatingsTab s={s} /> : tab === "lineup" ? <LineupTab s={s} none={lineupNone} /> : <TakesTab />)}
+        {!rated && !(tab === "lineup" && lineupNone) ? <Gate /> : s && (tab === "ratings" ? (holding ? <YourRatingsTab s={s} /> : <RatingsTab s={s} />) : tab === "lineup" ? <LineupTab s={s} none={lineupNone} fans={!holding} /> : <TakesTab holding={holding} />)}
       </div>
     </div>
   );
@@ -220,6 +265,7 @@ function Compare({ take, s, onClose }: { take: Take | null; s: Submitted | null;
 
 export function FansPage() {
   const rated = useRated();
+  const closedWindow = useWindowClosed();
   const s = useSubmitted();
   const stateLink = useReviewValue("state");
   const [who, setWho] = useState<"all" | "following">("all");
@@ -229,30 +275,31 @@ export function FansPage() {
   const [reason, setReason] = useState<string | null>(null);
   const [details, setDetails] = useState("");
   const { showToast } = usePrototype();
-  const state = stateLink === "closed" || stateLink === "first" || stateLink === "gate" ? stateLink : rated ? "rated" : "gate";
+  // rated: you rated and the window is open, so the fans wait. final: you rated and it closed. closed: it closed unrated.
+  const state = stateLink === "closed" || stateLink === "first" || stateLink === "gate" || stateLink === "final" ? stateLink : closedWindow ? (rated ? "final" : "closed") : rated ? "rated" : "gate";
   const list = who === "following" ? TAKES.filter((t) => t.tag === "following") : TAKES;
   return (
     <div className="p1 page-in">
       <PageBar title="What fans think" back="/match" />
       <div className="p1-content" style={{ gap: 14 }}>
-        <Strip badge={state === "closed" ? ["muted", "Final"] : state === "rated" ? ["live", "Live"] : ["open", "Rating open"]} />
+        <Strip badge={state === "closed" || state === "final" ? ["muted", "Final"] : state === "rated" ? ["rated", "Rated · editable"] : ["open", "Rating open"]} />
         {state === "gate" && <Gate />}
+        {state === "rated" && <Hold />}
         {state === "first" && <div className="state-panel"><strong>You&apos;re the first to rate</strong><span>Takes from other fans show up here as they come in.</span></div>}
-        {(state === "rated" || state === "closed") && (
+        {(state === "final" || state === "closed") && (
           <>
             {state === "closed" && <p className="p1-note plain"><Icon name="info" size={16} />You didn&apos;t rate this match. The window closed Fri 6 Mar, so here&apos;s how the fans saw it.</p>}
             <section className="p1-summary" aria-label="The fans' verdict">
-              <div className="p1-grouphead"><span>{state === "closed" ? "Final · 1,042 fans rated" : "666 fans have rated"}</span>{state === "rated" && <span className="badge live">Live</span>}</div>
+              <div className="p1-grouphead"><span>Final · 1,042 fans rated</span></div>
               <div className="p1-summary-cells">
-                <div><small>Fans</small><b style={{ color: "var(--fan-text)" }}>{state === "closed" ? "7.2" : "7.4"}</b></div>
-                {state === "rated" ? <div><small>You</small><b style={{ color: "var(--you-text)" }}>6.9</b></div> : <div><small>Top 3</small><b style={{ fontSize: 16 }}>VVD · Salah · MAC</b></div>}
+                <div><small>Fans</small><b style={{ color: "var(--fan-text)" }}>7.2</b></div>
+                {state === "final" ? <div><small>You</small><b style={{ color: "var(--you-text)" }}>6.9</b></div> : <div><small>Top 3</small><b style={{ fontSize: 16 }}>VVD · Salah · MAC</b></div>}
                 <div><small>Fans’ MOTM</small><b style={{ color: "var(--fan-text)", fontSize: 18 }}>Van Dijk</b></div>
               </div>
-              {state === "rated" && <p className="p1-rules-line">Live until the window closes in 23h 15m.</p>}
             </section>
             <Chips label="Whose takes" value={who} onChange={setWho} items={[{ id: "all", label: "All fans" }, { id: "following", label: "Following" }]} />
             {list.map((t) => (
-              <FanTake key={t.id} take={state === "closed" ? { ...t, tag: undefined } : t} compare={state === "rated"} onCompare={() => setCompare(t)} onMore={() => setActions(t)} />
+              <FanTake key={t.id} take={state === "closed" ? { ...t, tag: undefined } : t} compare={state === "final"} onCompare={() => setCompare(t)} onMore={() => setActions(t)} />
             ))}
           </>
         )}
@@ -260,7 +307,7 @@ export function FansPage() {
       <Compare take={compare} s={s} onClose={() => setCompare(null)} />
       <P1Sheet open={!!actions} onClose={() => setActions(null)} title={actions ? `${actions.name}’s take` : ""}>
         <Group>
-          {state === "rated" && <Row icon="users" title="Compare with you" onClick={() => { const t = actions; setActions(null); setCompare(t); }} />}
+          {state === "final" && <Row icon="users" title="Compare with you" onClick={() => { const t = actions; setActions(null); setCompare(t); }} />}
           <Row icon="user" title={actions ? `See ${actions.name.split(" ")[0]}’s profile` : ""} onClick={() => showToast("Fan profiles are on the New Phase 1 Figma page.")} />
           <Row icon="share" title="Share this take" onClick={() => showToast("Link copied")} />
         </Group>

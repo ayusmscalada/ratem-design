@@ -3001,9 +3001,6 @@ a.fm-note::after { inset: -14px -4px; }
 .div-hero .answer { gap: 2px; }
 /* 8 · your fan identity: DNA art, near the bottom of the Journal */
 .j-identity { position: relative; overflow: hidden; }
-.j-identity-art { position: absolute; right: -4px; top: -8px; z-index: 0; pointer-events: none; filter: drop-shadow(0 0 18px rgba(79,141,255,.45)); }
-.j-identity > :not(.j-identity-art) { position: relative; z-index: 1; }
-.j-identity-head, .j-identity .j-arch { padding-right: 96px; min-height: 104px; }
 /* 9 · how a card is worked out, behind one ⓘ */
 .moment-tools { display: flex; align-items: flex-start; gap: 8px; flex: none; }
 .moment-info-btn { position: relative; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--text-meta); background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
@@ -3097,3 +3094,58 @@ a.fm-note::after { inset: -14px -4px; }
 
 /* 2 Dec · a small label over a big number is centred on the whole number, sign and % included (every insight card). */
 .j-trend > div { justify-items: center; text-align: center; }
+
+/* 3 Dec (client): the gap to the fans sits centred between your number and the fans', not against the right edge. */
+.j-row-rating > .j-cell-gap { justify-self: center; }
+
+/* 3 Dec (client) · Your ratings / v Fans: one global view. Your ratings = your numbers only; v Fans adds the fans. */
+.j-view-wrap { display: grid; gap: 6px; }
+.j-view { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 99px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+.j-view button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: 99px; font-size: 14px; font-weight: 700; color: var(--text-secondary); transition: background .2s, color .2s; }
+.j-view button.on { background: var(--ratem-blue); color: #fff; box-shadow: 0 6px 16px rgba(7,74,255,.35), inset 0 1px 0 rgba(255,255,255,.18); }
+.j-view-note { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 11.5px; color: var(--text-meta); text-align: center; }
+.j-view-note .fan-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--fan-line); }
+/* rows with your number only */
+.j-row-rating.you-only { grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: "rank kit who you"; }
+.j-row-rating.you-only > .j-cell-you { align-self: center; }
+.rating-head.j-head.you-only { grid-template-columns: 1fr 46px; }
+.j-row-rating .motm-counts .count.fan { font-size: 10px; }
+.jl-tr.you-only { grid-template-columns: minmax(0, 1fr) 50px; }
+.jl-top.solo { justify-content: flex-end; }
+.jl-key-hint { margin-left: auto; font-style: italic; }
+.summary-table.you-only { align-items: stretch; }
+.summary-table.you-only .st-row { display: contents; }
+.summary-table.you-only .row-label, .summary-table.you-only .plain-head { align-self: center; }
+.summary-table.you-only .stat:not(.plain-head) { padding: 3px 6px; border-radius: 12px; }
+.summary-table.you-only .stat span { white-space: normal; text-align: center; line-height: 14px; overflow-wrap: normal; }
+.jm-band.two { grid-template-columns: 1fr 1.6fr; }
+.jm-band .jm-motm { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 700; color: var(--you-text); white-space: nowrap; }
+/* 3 Dec (client) · MOTM range ends: the player and the rating he got, then where and when ("Salah 7.4 · @ Brighton · 18 Feb") */
+.range-ends.j-ext > .j-ext-row.named > .j-ext-text { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.j-ext-v { font-style: normal; font-weight: 800; }
+.j-ext-v.low { color: var(--status-negative); }
+.j-ext-v.high { color: var(--status-positive); }
+/* 3 Dec (client) · Above or Below: three players, then See all */
+.j-see-all { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; border-radius: 14px; font-size: 13.5px; font-weight: 700; color: #fff; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+/* 3 Dec (client) · no placeholder cards: a set shows only the insights you've earned, plus one quiet line */
+.j-set-more { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 14px; font-size: 12px; line-height: 16px; color: var(--text-secondary); background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.j-set-more i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ratem-blue); box-shadow: 0 0 8px rgba(61,123,255,.8); }
+.j-set.solo .j-set-track { overflow: visible; }
+.range-ends.j-ext > .j-ext-row.named > span.j-go { flex: none; display: inline-flex; }
+/* 3 Dec (view modes): the caption always keeps room for two lines, so switching modes never pushes the page down. */
+.j-view-note { display: block; min-height: 32px; line-height: 16px; }
+.j-view-note .fan-dot { vertical-align: 1px; margin: 0 2px; }
+
+/* 3 Dec (view modes): switching to v Fans fades the fans' side in (160 ms). Nothing moves or reflows except the
+   columns that appear; your own numbers stay put. Off for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .j-cell-fan, .j-cell-gap, .j-row-rating .count.fan, .jm-band .fan { animation: jv-in .16s ease-out; }
+}
+@keyframes jv-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* 3 Dec (narrow widths): a label and its number never split across lines. */
+.j-ev-pair { white-space: nowrap; }
+
+/* 3 Dec (narrow widths, no ellipsis on names): on a 360 phone with the fans column showing, a long name wraps to a
+   second line instead of being cut. */
+.j-row-rating .rating-who strong { white-space: normal; overflow: visible; text-overflow: clip; }

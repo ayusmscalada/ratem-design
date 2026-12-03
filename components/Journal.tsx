@@ -21,8 +21,8 @@ import { PitchField } from "./PitchField";
 import { usePrototype } from "./Provider";
 import { CrestHint, StoryCrest } from "./StoryCrest";
 import { SwipeSet, noSubscribe, useReviewParam, useReviewValue } from "./SwipeSet";
-import { DnaArt, GaugeArt, ManagerTeamArt, OverlapArt, TrophyArt } from "./JournalArt";
-import { Delta, FanNum, Img, Kit, ManagerShirt, Moment, NavGlyph, Photo, PlayerFilter, RecordMedal, Sheet, TeamLogo, YouNum, useSwap } from "./ui";
+import { DnaArt, ManagerTeamArt, OverlapArt, TrophyArt } from "./JournalArt";
+import { Delta, FanNum, Img, Kit, ManagerShirt, Moment, MoreLine, NavGlyph, Photo, PlayerFilter, RecordMedal, Sheet, TeamLogo, YouNum, useSwap, fmt1, gapOf, round1 } from "./ui";
 
 /**
  * One header photo per page, chosen for what the page is about (credits: public/photos/CREDITS.md).
@@ -43,8 +43,47 @@ const JOURNAL_PHOTOS: Record<"home" | JournalTabId, { src: string; pos: string }
  * Unlike Club Hub, everything here updates the moment the fan rates (Michel, 4 Nov).
  */
 
-const f1 = (x: number) => x.toFixed(1);
-const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const f1 = fmt1;
+
+/*
+ * 3 Dec (client): one global view for the Journal. "Your ratings" is the default and shows only your own numbers.
+ * "v Fans" adds the fans' ratings, the gaps, the agreement markers and the fans' MOTM picks (yellow trophy). Cards that
+ * are about the fans by nature (Biggest gap, You vs Fans, Fan identity) still compare, whatever the view.
+ * The choice is kept for the visit; the review link ?view=fans opens on v Fans.
+ */
+type JView = "you" | "fans";
+const VIEW_KEY = "ratem-jview";
+const viewSubs = new Set<() => void>();
+const readView = (): JView => (sessionStorage.getItem(VIEW_KEY) as JView | null) ?? (new URLSearchParams(window.location.search).get("view") === "fans" ? "fans" : "you");
+export function useJournalView(): [JView, (v: JView) => void] {
+  const v = useSyncExternalStore((cb) => { viewSubs.add(cb); return () => { viewSubs.delete(cb); }; }, readView, () => "you" as JView);
+  const set = useCallback((n: JView) => { sessionStorage.setItem(VIEW_KEY, n); viewSubs.forEach((f) => f()); }, []);
+  return [v, set];
+}
+
+function ViewSwitch() {
+  const [v, set] = useJournalView();
+  return (
+    <div className="j-view-wrap">
+      <div className="j-view" role="tablist" aria-label="Your ratings, or your ratings next to the fans'">
+        <button role="tab" aria-selected={v === "you"} className={v === "you" ? "on" : ""} onClick={() => set("you")}>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden><path d="M12 3.5 14.6 8.8 20.5 9.6 16.2 13.7 17.2 19.5 12 16.8 6.8 19.5 7.8 13.7 3.5 9.6 9.4 8.8Z" /></svg>
+          Your ratings
+        </button>
+        <button role="tab" aria-selected={v === "fans"} className={v === "fans" ? "on" : ""} onClick={() => set("fans")}>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5" /><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.7.8 2.7 2.5 3 5.2" /></svg>
+          v Fans
+        </button>
+      </div>
+      <p className="j-view-note">{v === "you" ? "Your own ratings and MOTM picks." : <>Your ratings next to the fans&apos; <i className="fan-dot" aria-hidden />, with the gaps and the fans&apos; MOTM.</>}</p>
+    </div>
+  );
+}
+
+/** How often the fans' MOTM was this player, in your rated matches (final results only). */
+const fanMotmCount = (short: string, matches: JournalMatch[]) => matches.filter((m) => m.fanMotm === short).length;
+
+const median =(xs: number[]) => { const s = [...xs].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
 /** Your rated matches, newest first. The open match joins the moment you rate it. */
 export function useJournalMatches(): JournalMatch[] {
@@ -163,10 +202,20 @@ function JournalRail({ matches, enough }: { matches: JournalMatch[]; enough: boo
   const sf = season(useSettled(matches).compared);
   const top = [...MY_PLAYERS].sort((a, b) => b.you - a.you)[0];
   const dash = "—";
+  // 3 Dec (view modes): the tiles follow the switch. Your ratings = your own numbers only; v Fans adds the fans' side.
+  // You vs Fans is about the fans by nature, so it compares in both modes.
+  const [view] = useJournalView();
+  const cmp = view === "fans";
+  const topPick = motmPicks(matches).players[0];
   const tiles: { id: JournalTabId; accent: string; label: string; big: ReactNode; line: ReactNode; art?: ReactNode }[] = [
     // 1 Dec (mobile dev): every tile gets art in its empty middle, like the player tile's kit (see JournalArt.tsx).
-    { id: "motm", accent: "gold", label: "MOTM Profile", art: <span className={`tile-art j-art${enough ? "" : " dim"}`}><TrophyArt /></span>, big: enough ? <>{sf.motmMatched}<small>/{sf.rated}</small></> : dash, line: enough ? "MOTM picks that matched the fans" : `After ${MIN_MATCHES} rated matches` },
-    { id: "identity", accent: "sky", label: "Rating Identity", art: <span className={`tile-art j-art${enough ? "" : " dim"}`}><GaugeArt value={enough ? BASELINE.you : null} /></span>, big: enough ? f1(BASELINE.you) : dash, line: enough ? <>Your usual rating · fans {f1(BASELINE.fans)}</> : `After ${MIN_MATCHES} rated matches` },
+    { id: "motm", accent: "gold", label: "MOTM Profile", art: <span className={`tile-art j-art${enough ? "" : " dim"}`}><TrophyArt /></span>,
+      big: !enough ? dash : cmp ? <>{sf.motmMatched}<small>/{sf.rated}</small></> : <span className="tile-name">{topPick?.short}</span>,
+      line: !enough ? `After ${MIN_MATCHES} rated matches` : cmp ? "MOTM picks that matched the fans" : <>Your most-picked MOTM · {topPick?.picks} times</> },
+    // 3 Dec (client): the DNA art belongs here, on the Rating Identity tile next to MOTM Profile (not on Fan identity).
+    // The numbers are the Baseline card's own (BASELINE: the median of the same player ratings on both sides), so the
+    // tile and the card always match.
+    { id: "identity", accent: "sky", label: "Rating Identity", art: <span className={`tile-art j-art j-art-dna${enough ? "" : " dim"}`}><DnaArt size={46} /></span>, big: enough ? f1(BASELINE.you) : dash, line: !enough ? `After ${MIN_MATCHES} rated matches` : cmp ? <>Your usual rating · fans&apos; usual {f1(BASELINE.fans)}</> : "Your usual rating" },
     { id: "vs-fans", accent: "gold", label: "You vs Fans", art: <span className={`tile-art j-art${enough ? "" : " dim"}`}><OverlapArt /></span>, big: enough ? <>{AGREEMENT.season}<small>%</small></> : dash, line: enough ? `of your ratings within ${ALIGNED_WITHIN} of fans` : `After ${MIN_MATCHES} rated matches` },
     { id: "manager", accent: "blue", label: "Manager & Team", art: <span className={`tile-art j-art${enough ? "" : " dim"}`}><ManagerTeamArt /></span>, big: enough ? <>{f1(s.managerAvg)}<small> / {f1(s.teamAvg)}</small></> : dash, line: enough ? "Your manager vs team rating" : `After ${MIN_MATCHES} rated matches` },
     { id: "players", accent: "violet", label: "Player Patterns", art: enough ? <span className="tile-art"><Kit no={top.no} size={52} /></span> : undefined, big: enough ? <span className="tile-name">{top.short}</span> : dash, line: enough ? <>Your top-rated player · {f1(top.you)}</> : `After ${MIN_MATCHES} rated matches` },
@@ -230,8 +279,10 @@ const POS_GROUPS: { pos: LineupRating["pos"]; label: string }[] = [
  * Player-by-player comparison for one rated match (Michel and Warren, 9 Nov): always available once
  * the user has rated. List view first (easiest to compare), pitch view one tap away.
  */
-function LineupCompare({ m, focus }: { m: JournalMatch; focus?: DrillFocus | null }) {
+function LineupCompare({ m, focus, cmp = true }: { m: JournalMatch; focus?: DrillFocus | null; cmp?: boolean }) {
   const pitchLink = useReviewParam("lineup", "pitch");
+  // 3 Dec (view modes): the "v Fans adds the fans' numbers" hint only makes sense once the switch exists (5+ rated).
+  const hasSwitch = season(useJournalMatches()).rated >= MIN_MATCHES;
   const [picked, setView] = useState<"list" | "pitch" | null>(null);
   const view = picked ?? (pitchLink ? "pitch" : "list");
   const remaining = useProvisional(m);
@@ -246,19 +297,21 @@ function LineupCompare({ m, focus }: { m: JournalMatch; focus?: DrillFocus | nul
   // Headline picks first (Michel, 16 Nov): MOTM, lowest and highest, you vs the fans, before the full line-up.
   const yourPicks = picksFrom(lineup, m.myMotm, "you");
   const fanPicks = picksFrom(lineup, m.fanMotm, "fans");
+  // 3 Dec (client): on Your ratings the line-up is yours only: no fans' column, gaps or highlights.
+  const gapOn = (you: number, fans: number) => cmp && isGap(you, fans);
   const row = (key: string, name: ReactNode, you: number, fans: number) => (
-    <div className={`jl-tr${isGap(you, fans) ? " gap" : ""}${focus?.short === key ? " focus" : ""}`} role="row" key={key}>
+    <div className={`jl-tr${cmp ? "" : " you-only"}${gapOn(you, fans) ? " gap" : ""}${focus?.short === key ? " focus" : ""}`} role="row" key={key}>
       <span role="rowheader" className="jl-who">{name}</span>
       <span role="cell"><Xs who="you" value={you} motm={key === m.myMotm} /></span>
-      <span role="cell"><Xs who="fan" value={fans} provisional={prov} motm={key === m.fanMotm} /></span>
-      <span role="cell"><Delta value={you - fans} /></span>
+      {cmp && <span role="cell"><Xs who="fan" value={fans} provisional={prov} motm={key === m.fanMotm} /></span>}
+      {cmp && <span role="cell"><Delta value={gapOf(you, fans)} /></span>}
     </div>
   );
   return (
     <div className="jl">
-      <PicksCompare you={yourPicks} fans={fanPicks} className="jl-picks" />
-      <div className="jl-top">
-        <p className="jl-sum">You agreed with the fans{prov ? " so far" : ""} on <b className="num">{aligned}</b> of 11 · biggest gap <b>{big.short}</b> <Delta value={big.you - big.fans} /></p>
+      <PicksCompare you={yourPicks} fans={cmp ? fanPicks : undefined} className="jl-picks" />
+      <div className={`jl-top${cmp ? "" : " solo"}`}>
+        {cmp && <p className="jl-sum">You agreed with the fans{prov ? " so far" : ""} on <b className="num">{aligned}</b> of 11 · biggest gap <b>{big.short}</b> <Delta value={gapOf(big.you, big.fans)} /></p>}
         <div className="jl-view" role="tablist" aria-label="Comparison view">
           <button role="tab" aria-selected={view === "list"} className={view === "list" ? "on" : ""} onClick={() => setView("list")}>List</button>
           <button role="tab" aria-selected={view === "pitch"} className={view === "pitch" ? "on" : ""} onClick={() => setView("pitch")}>Pitch</button>
@@ -266,7 +319,7 @@ function LineupCompare({ m, focus }: { m: JournalMatch; focus?: DrillFocus | nul
       </div>
       {view === "list" ? (
         <div className="jl-list" role="table" aria-label={`Player by player: your rating and the fans'${prov ? " so far" : ""}`}>
-          <div className="jl-tr head" role="row"><span role="columnheader">Player</span><span role="columnheader">You</span><span role="columnheader">{fansLabel}</span><span role="columnheader">Gap</span></div>
+          <div className={`jl-tr head${cmp ? "" : " you-only"}`} role="row"><span role="columnheader">Player</span><span role="columnheader">You</span>{cmp && <><span role="columnheader">{fansLabel}</span><span role="columnheader">Gap</span></>}</div>
           {row("coach", <><ManagerShirt size={22} />{MANAGER.name}</>, m.manager, fansManagerFor(m))}
           {POS_GROUPS.map((g) => (
             <div role="rowgroup" key={g.pos}>
@@ -284,7 +337,7 @@ function LineupCompare({ m, focus }: { m: JournalMatch; focus?: DrillFocus | nul
           <div className="manager-row jl-manager">
             <span className="manager-name"><Img src="tie-xs.svg" w={3.2} h={7.8} />{MANAGER.name}</span>
             <Xs who="you" value={m.manager} />
-            <Xs who="fan" value={fansManagerFor(m)} provisional={prov} />
+            {cmp && <Xs who="fan" value={fansManagerFor(m)} provisional={prov} />}
           </div>
           <div className="pitch jl-pitch" role="list" aria-label="Line-up: your rating and the fans' rating per player">
             <PitchField />
@@ -293,10 +346,10 @@ function LineupCompare({ m, focus }: { m: JournalMatch; focus?: DrillFocus | nul
                 {r.map((idx) => {
                   const p = lineup[idx];
                   return (
-                    <div role="listitem" className={`player-card jl-card${isGap(p.you, p.fans) ? " gap" : ""}${focus?.short === p.short ? " focus" : ""}`} key={p.short}>
+                    <div role="listitem" className={`player-card jl-card${gapOn(p.you, p.fans) ? " gap" : ""}${focus?.short === p.short ? " focus" : ""}`} key={p.short}>
                       <span className="jl-kit"><Kit no={p.no} size={40} keeper={p.pos === "GK"} clearNo /></span>
                       <span className="player-name">{p.short}</span>
-                      <span className="jl-pills"><Xs who="you" value={p.you} motm={p.short === m.myMotm} /><Xs who="fan" value={p.fans} provisional={prov} motm={p.short === m.fanMotm} /></span>
+                      <span className="jl-pills"><Xs who="you" value={p.you} motm={p.short === m.myMotm} />{cmp && <Xs who="fan" value={p.fans} provisional={prov} motm={p.short === m.fanMotm} />}</span>
                     </div>
                   );
                 })}
@@ -307,21 +360,25 @@ function LineupCompare({ m, focus }: { m: JournalMatch; focus?: DrillFocus | nul
             <h3>Subs</h3>
             <div className="bench-grid">
               {subs.map((s) => (
-                <div className={`bench-player${isGap(s.you, s.fans) ? " gap" : ""}`} key={s.short}>
+                <div className={`bench-player${gapOn(s.you, s.fans) ? " gap" : ""}`} key={s.short}>
                   <span className="bench-name">{s.short}</span>
-                  <span className="bench-ratings"><Xs who="you" value={s.you} motm={s.short === m.myMotm} /><Xs who="fan" value={s.fans} provisional={prov} motm={s.short === m.fanMotm} /></span>
+                  <span className="bench-ratings"><Xs who="you" value={s.you} motm={s.short === m.myMotm} />{cmp && <Xs who="fan" value={s.fans} provisional={prov} motm={s.short === m.fanMotm} />}</span>
                 </div>
               ))}
             </div>
           </div>
         </>
       )}
-      <p className="jl-key"><span><i className="you" />You</span><span><i className="fan" />{fansLabel}</span>{prov ? <span className="pill-live">Live</span> : <span className="pill-final">Final</span>}<span className="jl-key-motm"><Img src="cup-you.svg" size={9} /><Img src="cup-fan.svg" size={9} />MOTM</span><span className="jl-key-gap"><i className={`gap gap-${view}`} aria-hidden />You and fans more than {ALIGNED_WITHIN} apart</span></p>
+      {cmp ? (
+        <p className="jl-key"><span><i className="you" />You</span><span><i className="fan" />{fansLabel}</span>{prov ? <span className="pill-live">Live</span> : <span className="pill-final">Final</span>}<span className="jl-key-motm"><Img src="cup-you.svg" size={9} /><Img src="cup-fan.svg" size={9} />MOTM</span><span className="jl-key-gap"><i className={`gap gap-${view}`} aria-hidden />You and fans more than {ALIGNED_WITHIN} apart</span></p>
+      ) : (
+        <p className="jl-key"><span><i className="you" />Your ratings</span><span className="jl-key-motm"><Img src="cup-you.svg" size={9} />Your MOTM</span>{hasSwitch && <span className="jl-key-hint">v Fans adds the fans&apos; numbers</span>}</p>
+      )}
     </div>
   );
 }
 
-function MatchCardJ({ m, open, onToggle, focus }: { m: JournalMatch; open: boolean; onToggle: () => void; focus?: DrillFocus | null }) {
+function MatchCardJ({ m, open, onToggle, focus, cmp = true }: { m: JournalMatch; open: boolean; onToggle: () => void; focus?: DrillFocus | null; cmp?: boolean }) {
   const remaining = useProvisional(m);
   const prov = remaining !== null;
   // Straight after rating you land here (Michel + Warren, 20 Nov): bring the just-rated card into view.
@@ -345,6 +402,7 @@ function MatchCardJ({ m, open, onToggle, focus }: { m: JournalMatch; open: boole
         <span className="jm-score"><span className="num">{m.score}</span><em className={`res ${m.result}`}>{m.result}</em></span>
       </div>
       <CrestHint id={m.id} />
+      {cmp ? (
       <div className="jm-band" role="group" aria-label={`Team rating: you ${f1(m.you)}, fans ${f1(m.fans)}${prov ? " so far" : ""}`}>
         <span className="jm-cell"><small>You</small><YouNum value={m.you} label="Your team rating" /></span>
         <span className="jm-cell"><small>{prov ? "Fans so far" : "Fans"}</small><FanNum value={m.fans} /></span>
@@ -354,22 +412,30 @@ function MatchCardJ({ m, open, onToggle, focus }: { m: JournalMatch; open: boole
           <span className="jm-cell status"><span className="pill-final">Final</span><small>{m.fansRated} fans rated</small></span>
         )}
       </div>
+      ) : (
+        <div className="jm-band two" role="group" aria-label={`Your team rating ${f1(m.you)}, your MOTM ${m.myMotm}`}>
+          <span className="jm-cell"><small>You</small><YouNum value={m.you} label="Your team rating" /></span>
+          <span className="jm-cell motm"><small>Your MOTM</small><b className="jm-motm"><Img src="cup-you.svg" size={13} />{m.myMotm}</b></span>
+        </div>
+      )}
       {/* D-46: how close you were to the fans, once their numbers are final. */}
-      {!prov && <AgreeMarker {...agreementOf(lineupFor(m))} />}
+      {cmp && !prov && <AgreeMarker {...agreementOf(lineupFor(m))} />}
       <div className="jm-actions">
         <button className="jm-lineup" aria-expanded={open} aria-controls={`jl-${m.id}`} onClick={onToggle}>
-          <span>Player by player: you vs the fans</span>
+          <span>{cmp ? "Player by player: you vs the fans" : "Player by player: your ratings"}</span>
           <Img src="dropdown.svg" size={12} style={{ transform: open ? "rotate(180deg)" : undefined }} />
         </button>
       </div>
       <div id={`jl-${m.id}`} className={`expand${open ? " open" : ""}`}>
-        <div>{open && <LineupCompare m={m} focus={focus} />}</div>
+        <div>{open && <LineupCompare m={m} focus={focus} cmp={cmp} />}</div>
       </div>
     </li>
   );
 }
 
 function RatedMatches({ matches }: { matches: JournalMatch[] }) {
+  const [view] = useJournalView();
+  const cmp = view === "fans";
   const [all, setAll] = useState(false);
   // The newest match opens with its comparison, so it's there straight away (and follows a new rating).
   const [picked, setOpenId] = useState<string | null | undefined>(undefined);
@@ -380,7 +446,7 @@ function RatedMatches({ matches }: { matches: JournalMatch[] }) {
       <div className="section-head">
         <div>
           <h2 id="j-matches-title">Your rated matches</h2>
-          <p className="section-sub">Your team rating next to the fans&apos; · newest first</p>
+          <p className="section-sub">{cmp ? <>Your team rating next to the fans&apos; · newest first</> : <>Your team rating and MOTM · newest first</>}</p>
         </div>
       </div>
       {matches.length === 0 ? (
@@ -391,7 +457,7 @@ function RatedMatches({ matches }: { matches: JournalMatch[] }) {
         </div>
       ) : (
         <ul className="j-matches cards">
-          {shown.map((m) => <MatchCardJ key={m.id} m={m} open={openId === m.id} onToggle={() => setOpenId(openId === m.id ? null : m.id)} />)}
+          {shown.map((m) => <MatchCardJ key={m.id} m={m} cmp={cmp} open={openId === m.id} onToggle={() => setOpenId(openId === m.id ? null : m.id)} />)}
         </ul>
       )}
       {matches.length > 6 && (
@@ -433,9 +499,9 @@ function VsFansGap({ value }: { value: number }) {
  * 1 Dec (client): the gap to the fans sits at the far right, right under the two ratings, on the same line as before,
  * so it reads as part of the numbers and stays clear of the MOTM count under the name.
  */
-function MyRatingRow({ p, rank }: { p: MyPlayer; rank: number }) {
+function MyRatingRow({ p, rank, cmp, fanMotm = 0 }: { p: MyPlayer; rank: number; cmp: boolean; fanMotm?: number }) {
   return (
-    <div className="rating-row j-row-rating" role="row">
+    <div className={`rating-row j-row-rating${cmp ? "" : " you-only"}`} role="row">
       <span className="rating-rank num">{rank}</span>
       <Kit no={p.no} size={40} keeper={p.pos === "GK"} />
       <div className="rating-who" role="rowheader">
@@ -443,31 +509,39 @@ function MyRatingRow({ p, rank }: { p: MyPlayer; rank: number }) {
         <span className="motm-counts">
           <small className="pos">{p.pos}</small>
           <span className="count you" aria-label={`Your MOTM picks: ${p.myMotm}`}><Img src="cup-you.svg" size={12} />{p.myMotm}</span>
+          {/* 3 Dec (client): on v Fans the fans' MOTM picks sit next to yours, with the yellow trophy. */}
+          {cmp && <span className="count fan" aria-label={`The fans' MOTM: ${fanMotm}`}><Img src="cup-fan.svg" size={12} />{fanMotm}</span>}
         </span>
       </div>
       {/* 27 Nov: no circles. The You / Fans header names the columns, so each row is just the two numbers. */}
       <span role="cell" className="j-cell-you"><YouNum value={p.you} /></span>
-      <span role="cell" className="j-cell-fan"><FanNum value={p.fans} /></span>
-      <span className="j-cell-gap"><VsFansGap value={p.you - p.fans} /></span>
+      {cmp && <span role="cell" className="j-cell-fan"><FanNum value={p.fans} /></span>}
+      {cmp && <span className="j-cell-gap"><VsFansGap value={gapOf(p.you, p.fans)} /></span>}
     </div>
   );
 }
 
-function SortChips({ value, onChange, label: aria }: { value: RankSort; onChange: (s: RankSort) => void; label: string }) {
+function SortChips({ value, onChange, label: aria, cmp }: { value: RankSort; onChange: (s: RankSort) => void; label: string; cmp: boolean }) {
+  // 3 Dec (client): the fans' rating and biggest gap sorts only exist on v Fans.
+  const sorts = RANK_SORTS.filter((s) => cmp || s.id === "you" || s.id === "motm");
   return (
     // 1 Dec (mobile dev: "the rating filter tabs aren't well balanced"): one row, four equal segments, like the Club Hub tabs.
-    <div className="j-sort seg" role="group" aria-label={aria}>
-      {RANK_SORTS.map((s) => <button key={s.id} aria-pressed={value === s.id} className={value === s.id ? "on" : ""} onClick={() => onChange(s.id)}>{s.label}</button>)}
+    <div className="j-sort seg" role="group" aria-label={aria} style={{ gridTemplateColumns: `repeat(${sorts.length}, minmax(0, 1fr))` }}>
+      {sorts.map((s) => <button key={s.id} aria-pressed={value === s.id} className={value === s.id ? "on" : ""} onClick={() => onChange(s.id)}>{s.label}</button>)}
     </div>
   );
 }
 
 function MyPlayerRatings({ matches }: { matches: JournalMatch[] }) {
-  const { live, remaining } = useSettled(matches);
+  const { live, remaining, compared } = useSettled(matches);
+  const [view] = useJournalView();
+  const cmp = view === "fans";
   const sheetLink = useReviewParam("players", "all");
   const [sheetPicked, setSheet] = useState<boolean | null>(null);
   const sheet = sheetPicked ?? sheetLink;
-  const [sort, setSort] = useState<RankSort>("you");
+  const [sortPicked, setSort] = useState<RankSort>("you");
+  const sort: RankSort = !cmp && (sortPicked === "fans" || sortPicked === "gap") ? "you" : sortPicked;
+  const fm = (p: MyPlayer) => fanMotmCount(p.short, compared);
   const [pos, setPos] = useState<string>("All");
   const byYou = [...MY_PLAYERS].sort(rankBy("you"));
   const top = byYou[0];
@@ -477,11 +551,13 @@ function MyPlayerRatings({ matches }: { matches: JournalMatch[] }) {
   const ranked = [...MY_PLAYERS].sort(rankBy(sort));
   const inSheet = ranked.filter((p) => pos === "All" || p.pos === pos);
   const head = (
-    <div className="rating-head j-head" role="row">
+    <div className={`rating-head j-head${cmp ? "" : " you-only"}`} role="row">
       {/* Mirrors the row (Michel, 17 Nov): "Player" over the names, and the line under each name explained on one line. */}
-      <span role="columnheader" className="j-head-who"><span>Player</span><small><Img src="cup-you.svg" size={11} />your MOTM picks · you vs fans</small></span>
+      <span role="columnheader" className="j-head-who"><span>Player</span>{cmp
+        ? <small><Img src="cup-you.svg" size={11} />yours <Img src="cup-fan.svg" size={11} />fans&apos; MOTM · gap</small>
+        : <small><Img src="cup-you.svg" size={11} />your MOTM picks</small>}</span>
       <span role="columnheader">You</span>
-      <span role="columnheader">Fans</span>
+      {cmp && <span role="columnheader">Fans</span>}
     </div>
   );
   /*
@@ -495,13 +571,13 @@ function MyPlayerRatings({ matches }: { matches: JournalMatch[] }) {
    */
   const mgrYou = s.managerAvg, mgrFans = avg(matches.map(fansManagerFor));
   const managerRow = (
-    <div className="rating-row j-row-rating j-row-manager" role="row">
+    <div className={`rating-row j-row-rating j-row-manager${cmp ? "" : " you-only"}`} role="row">
       <span className="rating-rank num" aria-hidden />
       <ManagerShirt size={40} />
       <div className="rating-who" role="rowheader"><strong>{MANAGER.name}</strong><small>Head coach</small></div>
       <span role="cell" className="j-cell-you"><YouNum value={mgrYou} /></span>
-      <span role="cell" className="j-cell-fan"><FanNum value={mgrFans} /></span>
-      <span className="j-cell-gap"><VsFansGap value={mgrYou - mgrFans} /></span>
+      {cmp && <span role="cell" className="j-cell-fan"><FanNum value={mgrFans} /></span>}
+      {cmp && <span className="j-cell-gap"><VsFansGap value={gapOf(mgrYou, mgrFans)} /></span>}
     </div>
   );
   const tile = (kind: "up" | "down", p: MyPlayer, title: string) => (
@@ -509,7 +585,7 @@ function MyPlayerRatings({ matches }: { matches: JournalMatch[] }) {
       <span className="hl-label"><Img src={kind === "up" ? "up-you.svg" : "down-you.svg"} size={12} />{title}</span>
       <Kit no={p.no} size={46} keeper={p.pos === "GK"} />
       <b className="hl-name">{p.short}</b>
-      <span className="hl-nums"><YouNum value={p.you} /><small>Fans <b className="num">{f1(p.fans)}</b></small></span>
+      <span className="hl-nums"><YouNum value={p.you} />{cmp && <small>Fans <b className="num">{f1(p.fans)}</b></small>}</span>
     </div>
   );
   return (
@@ -521,11 +597,11 @@ function MyPlayerRatings({ matches }: { matches: JournalMatch[] }) {
         </div>
         <button onClick={() => setSheet(true)}>All {MY_PLAYERS.length} players<Img src="arrow-up-right.svg" size={15} /></button>
       </div>
-      <SortChips value={sort} onChange={setSort} label="Rank players by" />
+      <SortChips value={sort} onChange={setSort} label="Rank players by" cmp={cmp} />
       <div className="rating-list" role="table" aria-label={`Your manager, then your top three players by ${RANK_SORTS.find((x) => x.id === sort)!.label.toLowerCase()}`}>
         {head}
         {managerRow}
-        {ranked.slice(0, 3).map((p, i) => <MyRatingRow key={p.name} p={p} rank={i + 1} />)}
+        {ranked.slice(0, 3).map((p, i) => <MyRatingRow key={p.name} p={p} rank={i + 1} cmp={cmp} fanMotm={fm(p)} />)}
       </div>
       <div className="j-hl" role="group" aria-label="Your highest rated, lowest rated and most picked player">
         {tile("up", top, "Highest rated")}
@@ -537,17 +613,17 @@ function MyPlayerRatings({ matches }: { matches: JournalMatch[] }) {
           <span className="hl-count"><b className="num">{motm.myMotm}</b><small>of {s.rated} matches</small></span>
         </div>
       </div>
-      <p className="j-final-note">{live ? <>Includes {label(live)}: fans are still rating, so the fans&apos; numbers can change until the window closes in {remaining}.</> : <>Fans&apos; numbers are final once a match&apos;s rating window closes. A just-rated match shows straight away, marked Live until then.</>}</p>
+      {cmp && <p className="j-final-note">{live ? <>Includes {label(live)}: fans are still rating, so the fans&apos; numbers can change until the window closes in {remaining}.</> : <>Fans&apos; numbers are final once a match&apos;s rating window closes. A just-rated match shows straight away, marked Live until then.</>}</p>}
       <Sheet full open={sheet} onClose={() => setSheet(false)} label="Your player ratings">
         <div className="sheet-header">
           <div>
             <h2>Your player ratings</h2>
-            <p>Your season average, with the fans&apos; for the same matches</p>
+            <p>{cmp ? <>Your season average, with the fans&apos; for the same matches</> : <>Your season average for each player</>}</p>
           </div>
           <button aria-label="Close" onClick={() => setSheet(false)}><Img src="close.svg" size={24} /></button>
         </div>
         <div className="j-sheet-filters">
-          <SortChips value={sort} onChange={setSort} label="Sort players by" />
+          <SortChips value={sort} onChange={setSort} label="Sort players by" cmp={cmp} />
           <div className="j-sort pos" role="group" aria-label="Filter by position">
             {["All", "FWD", "MID", "DEF", "GK"].map((p) => <button key={p} aria-pressed={pos === p} className={pos === p ? "on" : ""} onClick={() => setPos(p)}>{p === "All" ? "All positions" : p}</button>)}
           </div>
@@ -555,7 +631,7 @@ function MyPlayerRatings({ matches }: { matches: JournalMatch[] }) {
         <div className="sheet-list rating-list" role="table" aria-label="All players">
           {head}
           {managerRow}
-          {inSheet.map((p, i) => <MyRatingRow key={p.name} p={p} rank={i + 1} />)}
+          {inSheet.map((p, i) => <MyRatingRow key={p.name} p={p} rank={i + 1} cmp={cmp} fanMotm={fm(p)} />)}
           {inSheet.length === 0 && <div className="state-panel"><strong>No players here yet</strong><span>Rate this position in 5+ matches and it shows up.</span></div>}
         </div>
       </Sheet>
@@ -592,10 +668,11 @@ function fanIdentity(matches: JournalMatch[]) {
   return {
     headline: strict.judge.startsWith("In step") ? `In step with the fans, and ${pos.who.replace("backs", "backing").replace("values", "valuing").replace("trusts", "trusting")}` : earned.pos ? `${strict.judge} who ${pos.who}` : strict.judge,
     traits: [
-      { title: strict.chip, ev: <>Your usual <b className="num">{f1(BASELINE.you)}</b> · fans <b className="num">{f1(BASELINE.fans)}</b></> },
-      earned.pos && { title: pos.chip, ev: <>{topG.label} <b className="num">{f1(topG.you)}</b> · {lowG.label.toLowerCase()} <b className="num">{f1(lowG.you)}</b></> },
+      // 3 Dec (narrow widths): each "label number" pair stays on one line, so a number never wraps away from its label.
+      { title: strict.chip, ev: <><span className="j-ev-pair">Your usual <b className="num">{f1(BASELINE.you)}</b></span> · <span className="j-ev-pair">fans <b className="num">{f1(BASELINE.fans)}</b></span></> },
+      earned.pos && { title: pos.chip, ev: <><span className="j-ev-pair">{topG.label} <b className="num">{f1(topG.you)}</b></span> · <span className="j-ev-pair">{lowG.label.toLowerCase()} <b className="num">{f1(lowG.you)}</b></span></> },
       earned.motm && { title: motm, ev: <><b className="num">{s.motmMatched}/{s.rated}</b> MOTM picks matched the fans</> },
-      earned.result && result && { title: result, ev: <><b className="num">+{f1(swing)}</b> after wins vs losses · fans +{f1(fanSwing)}</> },
+      earned.result && result && { title: result, ev: <><b className="num">+{f1(swing)}</b> in wins vs losses · <span className="j-ev-pair">fans +{f1(fanSwing)}</span></> },
     ].filter((t): t is { title: string; ev: React.JSX.Element } => !!t),
   };
 }
@@ -767,8 +844,7 @@ function FanIdentity({ matches, enough }: { matches: JournalMatch[]; enough: boo
   const arch = dna?.primary ? archetype(dna.primary.id) : null;
   return (
     <section className="j-identity" aria-labelledby="j-identity-title">
-      {/* 1 Dec (client): a DNA-inspired visual for your football identity. */}
-      <span className="j-identity-art" aria-hidden><DnaArt /></span>
+
       {arch && dna?.primary ? (
         <div className="j-arch" style={{ ["--arch" as string]: arch.colour }}>
           <p className="j-identity-eyebrow">Your fan archetype</p>
@@ -851,6 +927,10 @@ export function JournalHome() {
       <JournalHeader rated={s.rated} />
       <div className="hub-content">
         <MatchInsightsEntry matches={matches} />
+        {/* 3 Dec (view modes): the switch leads the overview, so it visibly covers everything under it: the season
+            insight tiles, your player rankings and your rated matches. Hidden before MIN_MATCHES (nothing to compare
+            yet; the overview is personal). */}
+        {enough && <ViewSwitch />}
         <JournalRail matches={matches} enough={enough} />
         {enough && <YourRecords matches={matches} />}
         {enough && <MyPlayerRatings matches={matches} />}
@@ -1079,6 +1159,10 @@ export function RatedMatchPage({ id, from }: { id: string; from: string | null }
     router.back();
   };
   const focus = m ? drillFocus(from, m, matches) : null;
+  // 3 Dec: the global view applies here too, except when you came from a card that compares you with the fans.
+  const [view] = useJournalView();
+  const fromFans = Boolean(focus && "fans" in focus && focus.fans !== undefined) || /^(differ|card:)/.test(from ?? "");
+  const cmp = view === "fans" || fromFans;
   return (
     <div className="journal rm page-in">
       <header className="rm-bar">
@@ -1100,7 +1184,7 @@ export function RatedMatchPage({ id, from }: { id: string; from: string | null }
           <>
             {focus && <p className="rm-why">{focus.line}</p>}
             <ul className="j-matches cards">
-              <MatchCardJ m={m} open={open} onToggle={() => setOpen(!open)} focus={focus && focus.short ? (focus as DrillFocus) : null} />
+              <MatchCardJ m={m} cmp={cmp} open={open} onToggle={() => setOpen(!open)} focus={focus && focus.short ? (focus as DrillFocus) : null} />
             </ul>
           </>
         )}
@@ -1439,7 +1523,7 @@ function MotmOutput({ matches }: { matches: JournalMatch[] }) {
       </ul>
       {o.impact && (
         <p className="ga-impact">
-          <span className="ga-impact-tag">Rating impact</span>
+          <span className="ga-impact-tag">With vs without</span>
           <span>Your MOTM picks average <b className="num">{f1(o.impact.with)}</b> with a goal or assist, versus <b className="num">{f1(o.impact.without)}</b> without one.</span>
         </p>
       )}
@@ -1489,20 +1573,35 @@ function MotmStandout({ matches }: { matches: JournalMatch[] }) {
  * Your MOTM Rating Range (Michel, 24 Nov): the rating you give your Man of the Match, as a range, with your usual
  * player rating marked for scale. Your own picks, so it updates as soon as you rate. Tap an end to open that match.
  */
+/** A player needs this many MOTM picks from you before the range card can show his own range. */
+const MOTM_RANGE_PLAYER = 3;
+
 function MotmRange({ matches }: { matches: JournalMatch[] }) {
-  const r = motmRange(matches);
-  if (!r) return null;
+  const { playerFilter, setPlayerFilter } = usePrototype();
+  const linked = useReviewValue("mrange");
+  const all = motmRange(matches);
+  const picks = motmPicks(matches).players.filter((p) => p.picks >= MOTM_RANGE_PLAYER);
+  const options = picks.map((p) => ({ id: p.short, label: p.short, short: p.short, meta: `${p.picks} MOTM picks`, no: kitOf(p.short)?.no, keeper: kitOf(p.short)?.keeper }));
+  const value = playerFilter.jmrange ?? (linked && options.some((o) => o.id === linked) ? linked : "all");
+  const { shown, loading } = useSwap(value);
+  const sel = options.find((o) => o.id === shown)?.id ?? null;
+  const r = sel ? motmRange(matches.filter((m) => m.myMotm === sel), MOTM_RANGE_PLAYER) : all;
+  if (!all || !r) return null;
   const pos = (v: number) => `${v * 10}%`;
   // 1 Dec (client): one takeaway the visual shows straight away. The usual band is labelled at both ends, the lowest
   // and highest MOTM stay, and the "your usual rating for any player" comparison is gone.
+  // 3 Dec (client): each end names the player with the rating he got in that match, then where and when, no score:
+  // "Salah 7.4 · @ Brighton · 18 Feb". With a player picked, it's his own range as your MOTM.
   const ends = [["low", r.low, "Lowest MOTM"], ["high", r.high, "Highest MOTM"]] as const;
   return (
-    <Moment id="motmrange" accent="gold" question="What does it take to be your Man of the Match?" title="Your MOTM Rating Range"
-      context={`The rating you gave your MOTM · ${r.n} matches · ${SEASON}`}
-      note={<>Usual = the middle 50% of the ratings you gave your MOTM (from the 25th to the 75th percentile). Lowest and highest are single matches. Your own picks, so it updates as soon as you rate. Tap one to open that match.</>}>
+    <Moment id="motmrange" accent="gold" question={sel ? `What does it take for ${sel} to be your MOTM?` : "What does it take to be your Man of the Match?"} title={sel ? `${sel}'s MOTM Rating Range` : "Your MOTM Rating Range"}
+      context={sel ? `The rating you gave ${sel} as your MOTM · ${r.n} matches · ${SEASON}` : `The rating you gave your MOTM · ${r.n} matches · ${SEASON}`}
+      filter={<PlayerFilter label="Player" options={options} value={value} onChange={(id) => setPlayerFilter("jmrange", id)} />}
+      note={<>Usual = the middle 50% of the ratings you gave your MOTM (from the 25th to the 75th percentile). Lowest and highest are single matches. Your own picks, so it updates as soon as you rate. A player needs {MOTM_RANGE_PLAYER}+ MOTM picks from you. Tap one to open that match.</>}>
+      {loading ? <Skeleton rows={3} /> : <div className="swap-in j-stack">
       <div className="answer">
         <strong className="answer-big">Usually <span className="num">{f1(r.usualLow)}–{f1(r.usualHigh)}</span></strong>
-        <span className="answer-line">Half of your MOTM ratings fall here.</span>
+        <span className="answer-line">{sel ? `Half of your ratings for ${sel} as MOTM fall here.` : "Half of your MOTM ratings fall here."}</span>
       </div>
       <div className="range-scale2 j-range j-motm-range v2" role="img" aria-label={`Your MOTM usually gets ${f1(r.usualLow)} to ${f1(r.usualHigh)}, from ${f1(r.low.v)} to ${f1(r.high.v)} in all.`}>
         <div className="rs-track">
@@ -1516,15 +1615,15 @@ function MotmRange({ matches }: { matches: JournalMatch[] }) {
       <div className="j-extremes">
         <div className="range-ends j-ext j-ext-stack">
           {ends.map(([k, e, word]) => (
-            <DrillLink key={k} m={e.m} from={`motmrange:${e.m.myMotm}`} className={`j-ext-row ${k}`} label={`${word}: ${e.m.myMotm}, ${f1(e.v)}, ${label(e.m)}. Open the match`}>
-              <em className={`j-ext-pill ${k} num`}>{f1(e.v)}</em>
-              <span><small>{word}</small><b>{e.m.myMotm} · {label(e.m)} {e.m.score}, {e.m.date}</b></span>
+            <DrillLink key={k} m={e.m} from={`motmrange:${e.m.myMotm}`} className={`j-ext-row ${k} named`} label={`${word}: ${e.m.myMotm} ${f1(e.v)}, ${label(e.m)}, ${e.m.date}. Open the match`}>
+              <span className="j-ext-text"><small>{word}</small><b>{e.m.myMotm} <em className={`j-ext-v ${k} num`}>{f1(e.v)}</em> · {label(e.m)} · {e.m.date}</b></span>
               <span className="j-go" aria-hidden><Img src="chevron-right.svg" size={14} /></span>
             </DrillLink>
           ))}
         </div>
       </div>
       <p className="j-range-def">Usual = the middle 50% of your MOTM ratings.</p>
+      </div>}
     </Moment>
   );
 }
@@ -1590,13 +1689,14 @@ function RangeCard() {
             <strong className="answer-big">Usually <span className="num">{f1(r.usualLow)}–{f1(r.usualHigh)}</span></strong>
             <span className="answer-line">{p ? <>Where you normally rate {p.short}: half your ratings for him land here</> : <>Where you normally rate: half your ratings land here</>}</span>
           </div>
-          <div className="range-scale2 j-range" role="img" aria-label={`Usual range ${f1(r.usualLow)} to ${f1(r.usualHigh)}, inside your full range from ${f1(r.low)} to ${f1(r.high)}`}>
+          {/* 3 Dec (client): both ends of the usual range carry their number, as on the MOTM Rating Range card, so you
+              read where it starts and ends without working it out from the bar. Your extremes are listed underneath. */}
+          <div className="range-scale2 j-range j-motm-range v2" role="img" aria-label={`Usual range ${f1(r.usualLow)} to ${f1(r.usualHigh)}, inside your full range from ${f1(r.low)} to ${f1(r.high)}`}>
             <div className="rs-track">
               <i className="j-full" style={{ left: `${r.low * 10}%`, right: `${100 - r.high * 10}%` }} />
               <i className="j-usual" style={{ left: `${r.usualLow * 10}%`, right: `${100 - r.usualHigh * 10}%` }} />
-              <span className="j-usual-tag" style={{ left: `${(r.usualLow + r.usualHigh) * 5}%` }}>Usual</span>
-              <em className="low num" style={{ left: `${r.low * 10}%` }}>{f1(r.low)}</em>
-              <em className="high num" style={{ left: `${r.high * 10}%` }}>{f1(r.high)}</em>
+              <em className="j-usual-end lo num" style={{ left: `${r.usualLow * 10}%` }}>{f1(r.usualLow)}</em>
+              <em className="j-usual-end hi num" style={{ left: `${r.usualHigh * 10}%` }}>{f1(r.usualHigh)}</em>
             </div>
             <div className="rs-axis"><span>0</span><span>5</span><span>10</span></div>
           </div>
@@ -1703,7 +1803,6 @@ function HowYouRate() {
  * against the fans' lift in the same matches. The filter lists players with GA_MIN+ matches each way.
  */
 const gaPlayers = eligible.filter((p) => playerGoalEffect(p.short).ok);
-const round1 = (x: number) => Math.round(x * 10) / 10;
 
 function GoalEffect({ matches }: { matches: JournalMatch[] }) {
   const { playerFilter, setPlayerFilter } = usePrototype();
@@ -1722,15 +1821,17 @@ function GoalEffect({ matches }: { matches: JournalMatch[] }) {
   const signed = (x: number) => `${x >= 0 ? "+" : "−"}${f1(Math.abs(x))}`;
   const options = gaPlayers.map((x) => { const g = playerGoalEffect(x.short); return { id: x.short, label: x.name, short: x.short, meta: `${g.nWith} with a goal or assist · ${g.nWithout} without`, no: x.no, keeper: x.pos === "GK" }; });
   return (
-    <Moment id="goals" accent="sky" question="How much does a goal or assist change your rating?" title="Goal Contributions"
+    <Moment id="goals" accent="sky" question="How do you rate players in matches when they score or assist?" title="Goal Contributions"
       context={p ? `${p.name} · your ${nW + nWo} ratings · ${SEASON}` : `All your ${nW + nWo} player ratings · ${SEASON}`}
       filter={<PlayerFilter label="Player" options={options} value={value} onChange={(id) => setPlayerFilter("jga", id)} />}
-      note={<>From match data: goals and assists per player in each match. Plain averages of your ratings. Each side needs {GA_MIN}+ ratings, so the filter lists players with {GA_MIN}+ matches each way. Fans = their average for the same players in the same matches.</>}>
+      note={<>From match data: goals and assists per player in each match. Plain averages of your ratings. Each side needs {GA_MIN}+ ratings, so the filter lists players with {GA_MIN}+ matches each way. Fans = their average for the same players in the same matches. It shows a pattern in your ratings, not the reason for them: a player who scores often played well in other ways too.</>}>
       {loading ? <Skeleton rows={3} /> : (
         <div className="swap-in j-stack">
           <div className="answer">
-            <strong className="answer-big"><span className="num you-num">{signed(lift)}</span> for a goal or assist</strong>
-            <span className="answer-line">How much higher you rate {p ? p.short : "a player"} when he scores or assists</span>
+            <strong className="answer-big"><span className="num you-num">{signed(lift)}</span> {lift >= 0 ? "higher" : "lower"} with a goal or assist</strong>
+            {/* 3 Dec (client): describe the pattern, never the cause. It compares matches with and without a goal or
+              assist; it doesn't say the goal is why. */}
+          <span className="answer-line">Your ratings for {p ? p.short : "players"} in matches with a goal or assist, compared with matches without</span>
           </div>
           {/* Michel (24 Nov, later): the fans' actual averages sit under yours in each box, smaller, so both the ratings and
               the lift are visible. Same players, same matches on both sides. */}
@@ -1829,7 +1930,7 @@ function PlayerDiffSheet({ p, onClose }: { p: MyPlayer | null; onClose: () => vo
                     <span role="cell" className="j-fx"><b>{r.label}</b><small>{r.date}</small></span>
                     <span role="cell"><Xs who="you" value={r.you} /></span>
                     <span role="cell"><Xs who="fan" value={r.fans} /></span>
-                    <span role="cell"><Delta value={r.you - r.fans} /></span>
+                    <span role="cell"><Delta value={gapOf(r.you, r.fans)} /></span>
                     <span aria-hidden className="j-go"><Img src="chevron-right.svg" size={14} /></span>
                   </>
                 );
@@ -1850,6 +1951,9 @@ function WhereYouDiffer({ matches }: { matches: JournalMatch[] }) {
   const { compared, live, remaining } = useSettled(matches);
   // The open player lives in the URL (?differ=Salah), so Back from a match returns to his sheet.
   const [linked, setPicked] = useUrlParam("differ");
+  const [dPicked, setDAll] = useState<boolean | null>(null);
+  const dLink = useReviewParam("diff", "all");
+  const dAll = dPicked ?? dLink;
   const sorted = [...eligible].sort((a, b) => Math.abs(b.you - b.fans) - Math.abs(a.you - a.fans));
   const lead = sorted[0];
   const openName = linked === "1" ? lead.short : linked;
@@ -1863,9 +1967,10 @@ function WhereYouDiffer({ matches }: { matches: JournalMatch[] }) {
         <span className="answer-line"><b className="num">{f1(lead.you)}</b> from you, <b className="num">{f1(lead.fans)}</b> from the fans</span>
       </div>
       <p className="movers-key"><span>You · Fans · gap · tap a player for match by match</span></p>
-      <ul className="movers j-differ">
-        {sorted.map((p) => {
-          const g = Math.round((p.you - p.fans) * 10) / 10;
+      {/* 3 Dec (app-wide rule, as on Above or Below): the three biggest gaps first, the rest one tap away. */}
+      <ul className="movers j-differ" id="differ-list">
+        {(dAll ? sorted : sorted.slice(0, 3)).map((p) => {
+          const g = gapOf(p.you, p.fans);
           return (
             <li key={p.name}>
               <button className="j-row j-row-btn" onClick={() => setPicked(p.short)} aria-label={`${p.short}: you ${f1(p.you)}, fans ${f1(p.fans)}. ${g === 0 ? "Same as the fans" : g > 0 ? "You rate him higher" : "You rate him lower"}. Open match by match`}>
@@ -1873,13 +1978,19 @@ function WhereYouDiffer({ matches }: { matches: JournalMatch[] }) {
                 <span className="mv-name">{p.short}</span>
                 <span className="j-nums"><b className="you num">{f1(p.you)}</b><b className="fan num">{f1(p.fans)}</b></span>
                 <span className={`j-dir ${g > 0 ? "up" : g < 0 ? "down" : "level"}`} aria-hidden>{g > 0 ? "↑" : g < 0 ? "↓" : "="}</span>
-                <Delta value={p.you - p.fans} />
+                <Delta value={gapOf(p.you, p.fans)} />
                 <Img src="chevron-right.svg" size={14} />
               </button>
             </li>
           );
         })}
       </ul>
+      {sorted.length > 3 && (
+        <button className="j-see-all" aria-expanded={dAll} aria-controls="differ-list" onClick={() => setDAll(!dAll)}>
+          {dAll ? "Show top 3" : `See all ${sorted.length} players`}
+          <Img src="dropdown.svg" size={12} style={{ transform: dAll ? "rotate(180deg)" : undefined }} />
+        </button>
+      )}
       <SettledLine live={live} remaining={remaining} count={compared.length} />
       <PlayerDiffSheet p={openP} onClose={() => setPicked(null)} />
     </Moment>
@@ -1904,6 +2015,9 @@ const LEAN_WORD = { higher: "Usually higher", lower: "Usually lower", level: "Wi
  */
 function AboveBelowFans({ matches }: { matches: JournalMatch[] }) {
   const { compared, live, remaining } = useSettled(matches);
+  const [abPicked, setAbAll] = useState<boolean | null>(null);
+  const abLink = useReviewParam("ab", "all");
+  const abAll = abPicked ?? abLink;
   const rows = [...vsRows].sort((a, b) => b.oneSided - a.oneSided);
   const { above, level, below } = ABOVE_BELOW;
   const n = above + level + below;
@@ -1937,8 +2051,10 @@ function AboveBelowFans({ matches }: { matches: JournalMatch[] }) {
       </Takeaway>
       <p className="ab-by-head"><b>By player</b><span>How often you were above, level or below the fans on each one</span></p>
       <p className="ab-key"><span><i className="up" />Above the fans</span><span><i className="level" />Level</span><span><i className="down" />Below</span></p>
-      <ul className="ab-list">
-        {rows.map((r) => (
+      {/* 3 Dec (client): three players first, the most one-sided, and the rest one tap away, so the card stays short as
+          the season adds players. */}
+      <ul className="ab-list" id="ab-list">
+        {(abAll ? rows : rows.slice(0, 3)).map((r) => (
           <li key={r.p.short} aria-label={`${r.p.short}: above the fans in ${r.above}, level in ${r.level}, below in ${r.below} of ${r.n} matches. ${LEAN_WORD[r.lean as keyof typeof LEAN_WORD]}`}>
             <Kit no={r.p.no} size={28} keeper={r.p.pos === "GK"} />
             <div className="ab-mid">
@@ -1959,6 +2075,12 @@ function AboveBelowFans({ matches }: { matches: JournalMatch[] }) {
           </li>
         ))}
       </ul>
+      {rows.length > 3 && (
+        <button className="j-see-all" aria-expanded={abAll} aria-controls="ab-list" onClick={() => setAbAll(!abAll)}>
+          {abAll ? "Show top 3" : `See all ${rows.length} players`}
+          <Img src="dropdown.svg" size={12} style={{ transform: abAll ? "rotate(180deg)" : undefined }} />
+        </button>
+      )}
       <SettledLine live={live} remaining={remaining} count={compared.length} />
     </Moment>
   );
@@ -2176,8 +2298,11 @@ function ResultEffect({ matches }: { matches: JournalMatch[] }) {
   const single = have.filter((r) => r.n === 1);
   const youRaw = have.length > 1 && best.you !== null && worst.you !== null ? best.you - worst.you : null;
   const sheet = picked && picked in RESULT_TITLE ? (picked as Result) : null;
+  // 3 Dec (app-wide rule): no placeholder cards. With only one kind of result there's nothing to compare, so the card
+  // waits and one quiet line says when it comes.
+  if (have.length < 2) return <MoreLine>Your Rating by Result appears once you&apos;ve rated a {have[0]?.r === "W" || !have[0] ? "draw or a loss" : "different result"}.</MoreLine>;
   return (
-    <Moment id="result" accent="sky" question="Does the result change how you rate the team?" title="Your Rating by Result"
+    <Moment id="result" accent="sky" question="How do you rate the team in wins, draws and losses?" title="Your Rating by Result"
       context={`Your team rating · ${s.rated} matches · ${SEASON}`}
       note={<>Team rating = the average of your 11 player ratings. Fans = their team rating in exactly the same matches. Only results you&apos;ve rated are shown.</>}>
       {have.length < 2 ? (
@@ -2322,7 +2447,7 @@ function ManagerByResult({ matches }: { matches: JournalMatch[] }) {
   const youRaw = rows.length > 1 && best.you !== null && worst.you !== null ? best.you - worst.you : 0;
   const single = rows.filter((r) => r.n === 1);
   return (
-    <Moment id="mgrresult" accent="sky" question="Does the result change how you rate the manager?" title="The Manager by Result"
+    <Moment id="mgrresult" accent="sky" question="How do you rate the manager in wins, draws and losses?" title="The Manager by Result"
       context={`Your manager rating · ${compared.length} matches · ${SEASON}`}
       note={<>Your manager rating, averaged by result. Fans = their manager rating in the same matches. Team = your team rating in the same matches, for comparison.</>}>
       {rows.length < 2 ? (
@@ -2343,7 +2468,7 @@ function ManagerByResult({ matches }: { matches: JournalMatch[] }) {
               </div>
             ))}
           </div>
-          {you !== null && <p className="answer-line">After {RESULT_WORD[best.r]} you rate the manager {byResultWords(youRaw, you)} than after {RESULT_WORD[worst.r]}.{fans !== null && <> Fans: <b className="num j-fan">{signed(fans)}</b>.</>}</p>}
+          {you !== null && <p className="answer-line">In {RESULT_WORD[best.r]} you rate the manager {byResultWords(youRaw, you)} than in {RESULT_WORD[worst.r]}.{fans !== null && <> Fans: <b className="num j-fan">{signed(fans)}</b>.</>}</p>}
           {single.length > 0 && <p className="j-onematch">Your {single.map((r) => RESULT_ONE[r.r]).join(" and ")} average is based on a single match, so treat it as a first read.</p>}
           {you !== null && team !== null && (
             <p className="ga-impact">
@@ -2533,7 +2658,7 @@ function Scapegoat({ t, full }: { t: Types; full: boolean }) {
   if (!s) return null;
   const drop = Number(f1(s.wdAvg)) - Number(f1(s.lossAvg));
   return (
-    <Moment id="scapegoat" accent="coral" question="Who takes the blame when you lose?" title="Scapegoat"
+    <Moment id="scapegoat" accent="coral" question="Who do you rate lowest when you lose?" title="Scapegoat"
       context={typeCtx(t, full)}
       note={<>Shown when a player has 12+ appearances with 7+ losses and 7+ wins or draws rated, is in your bottom 3 in 7+ losses (and at least half of them), and averages 2.0+ lower in losses. If several qualify, the biggest drop wins.</>}>
       <div className="div-hero">
@@ -2710,18 +2835,19 @@ function ResultsPlayers() {
   const lead = ranked[0];
   const headline = (x: typeof resultRows[number]) => {
     const s = x.swing ?? 0;
-    return Math.abs(s) < ALIGNED_WITHIN ? `Results don't move ${x.p.short} with you` : s > 0 ? `Losses cost ${x.p.short} ${f1(s)} with you` : `${x.p.short} gets more from you after losses`;
+    // 3 Dec (app-wide rule): describe the pattern ("lower in losses"), never a cause ("losses cost him").
+    return Math.abs(s) < ALIGNED_WITHIN ? `You rate ${x.p.short} the same in wins and losses` : s > 0 ? `You rate ${x.p.short} ${f1(s)} lower in losses` : `You rate ${x.p.short} ${f1(-s)} higher in losses`;
   };
   return (
-    <Moment id="presult" accent="sky" question="Does the result change how you rate a player?" title={row ? `Results and ${row.p.short}` : "Results and Your Players"}
-      context={row ? `${row.p.name} · your ${row.p.apps} ratings by result · ${SEASON}` : `Your average per player, after a win vs after a loss · ${SEASON}`}
+    <Moment id="presult" accent="sky" question="How do you rate a player in wins and losses?" title={row ? `Results and ${row.p.short}` : "Results and Your Players"}
+      context={row ? `${row.p.name} · your ${row.p.apps} ratings by result · ${SEASON}` : `Your average per player, in wins vs in losses · ${SEASON}`}
       filter={<PlayerFilter label="Player" options={playerOptions(eligible)} value={value} onChange={(id) => setPlayerFilter("jresult", id)} />}
-      note={<>Your average rating for the player after each result. The swing = after a win minus after a loss. The whole team is in Rating by Result (Manager &amp; Team). Players need {MIN_MATCHES}+ of your ratings.</>}>
+      note={<>Your average rating for the player in each result. The swing = in wins minus in losses. It shows a pattern in your ratings, not the reason for it. The whole team is in Rating by Result (Manager &amp; Team). Players need {MIN_MATCHES}+ of your ratings.</>}>
       {loading ? <Skeleton rows={3} /> : row ? (
         <div className="swap-in j-stack">
           <div className="answer">
             <strong className="answer-big">{headline(row)}</strong>
-            <span className="answer-line">{row.rs.filter((r) => r.avg !== null).map((r, i) => <span key={r.r}>{i > 0 && " · "}<b className="num">{f1(r.avg!)}</b> after {RESULT_WORD[r.r]}</span>)}</span>
+            <span className="answer-line">{row.rs.filter((r) => r.avg !== null).map((r, i) => <span key={r.r}>{i > 0 && " · "}<b className="num">{f1(r.avg!)}</b> in {RESULT_WORD[r.r]}</span>)}</span>
           </div>
           <ul className="j-rbars" aria-label={`Your average rating for ${row.p.short} by result`}>
             {row.rs.map((r) => (
@@ -2737,8 +2863,8 @@ function ResultsPlayers() {
       ) : (
         <div className="swap-in">
           <div className="answer">
-            <strong className="answer-big">{Math.abs(lead.swing!) < ALIGNED_WITHIN ? "Results barely move your ratings" : <>Results move {lead.p.short} most</>}</strong>
-            <span className="answer-line"><b className="num">{f1(Math.abs(lead.swing!))}</b> {lead.swing! > 0 ? "lower" : "higher"} after a loss than after a win{Math.abs(lead.swing!) < ALIGNED_WITHIN ? `, for ${lead.p.short}, the most of anyone` : ""}</span>
+            <strong className="answer-big">{Math.abs(lead.swing!) < ALIGNED_WITHIN ? "Your ratings barely differ by result" : <>The biggest win-loss gap: {lead.p.short}</>}</strong>
+            <span className="answer-line"><b className="num">{f1(Math.abs(lead.swing!))}</b> {lead.swing! > 0 ? "lower" : "higher"} in losses than in wins{Math.abs(lead.swing!) < ALIGNED_WITHIN ? `, for ${lead.p.short}, the most of anyone` : ""}</span>
           </div>
           <ul className="movers j-patterns j-rlist">
             {ranked.map((x) => (
@@ -2746,7 +2872,7 @@ function ResultsPlayers() {
                 <button onClick={() => setPlayerFilter("jresult", x.p.short)} aria-label={`${headline(x)}. Show his ratings by result`}>
                   <Kit no={x.p.no} size={28} keeper={x.p.pos === "GK"} />
                   <span className="mv-name">{x.p.short}<small>Win <span className="num">{f1(x.rs[0].avg!)}</span> · Loss <span className="num">{f1(x.rs[2].avg!)}</span></small></span>
-                  <span className="j-rl-swing"><Delta value={-x.swing!} /><small>after a loss</small></span>
+                  <span className="j-rl-swing"><Delta value={-x.swing!} /><small>in losses</small></span>
                 </button>
               </li>
             ))}
@@ -2775,7 +2901,7 @@ function MyPositions() {
             <span role="cell" className="pos-name"><PosIcon label={r.label} />{r.label}</span>
             <span role="cell"><YouNum value={r.you} /></span>
             <span role="cell"><FanNum value={r.fans} /></span>
-            <span role="cell"><Delta value={r.you - r.fans} /></span>
+            <span role="cell"><Delta value={gapOf(r.you, r.fans)} /></span>
           </div>
         ))}
       </div>
@@ -2819,27 +2945,48 @@ export function JournalTab({ tab }: { tab: JournalTabId }) {
     active.current?.scrollIntoView({ inline: "center", block: "nearest" });
   }, [index]);
 
+  // Review link ?season=early: the MOTM chapter as it looks after your first 6 matches, when only some big calls are ready.
+  const early = useReviewValue("season") === "early";
+  const mm = early ? matches.slice(-6) : matches;
+  const mmCompared = useSettled(mm).compared;
+  const prof = motmProfile(mmCompared);
+  const callsReady = {
+    boldest: motmBoldest(mm) !== null,
+    split: Boolean(prof.topPair),
+    agreement: Boolean(prof.lowest),
+    callsga: mmCompared.filter((m) => m.myMotm !== m.fanMotm).length >= 3,
+  };
+  // 3 Dec (app-wide rule): the same "only when ready" check for the other sets' cards that can come up empty.
+  const allCompared = useSettled(matches).compared;
+  const standoutReady = motmStandout(allCompared) !== null;
+  const mgrResultReady = managerByResult(allCompared).filter((r) => r.n > 0).length >= 2;
+
   const content: Record<JournalTabId, ReactNode> = {
     motm: (
       <>
-        <MyMotmPicks matches={matches} />
-        {/* 24 Nov (Michel): how high your MOTM's rating goes, right under who you pick. */}
-        <MotmRange matches={matches} />
-        {/* 1 Dec (Warren): each set says where you are and what comes next, and its last card leads on to the next set. */}
-        <SwipeSet id="calls" title="Your big calls" sub="Where your MOTM went against the fans" then={{ id: "look", title: "What you look for" }} cards={[
-          { key: "boldest", title: "Your Boldest Call", taps: true, node: <MotmBoldest matches={matches} /> },
-          { key: "split", title: "Your MOTM Split", taps: true, node: <MotmSplit matches={matches} /> },
-          { key: "agreement", title: "Where You Disagree Most", node: <MotmAgreement matches={matches} /> },
+        {/* 24 Nov (Michel): how high your MOTM's rating goes. 3 Dec (client): it now leads the chapter, because
+            Your MOTM Picks moved to Premium (below). */}
+        <MotmRange matches={mm} />
+        {/* 1 Dec (Warren): each set says where you are and what comes next, and its last card leads on to the next set.
+            3 Dec (client): only the big calls you've earned show; no placeholder cards. */}
+        <SwipeSet id="calls" title="Your big calls" sub="Where your MOTM went against the fans" then={{ id: "look", title: "What you look for" }}
+          more="More big calls appear as you rate more matches." cards={[
+          { key: "boldest", title: "Your Boldest Call", taps: true, ready: callsReady.boldest, node: <MotmBoldest matches={mm} /> },
+          { key: "split", title: "Your MOTM Split", taps: true, ready: callsReady.split, node: <MotmSplit matches={mm} /> },
+          { key: "agreement", title: "Where You Disagree Most", ready: callsReady.agreement, node: <MotmAgreement matches={mm} /> },
           // 1 Dec (client): Home or Away moved to Premium; this card asks if your big calls came with a goal or assist.
-          { key: "callsga", title: "Goals in Your Big Calls", taps: true, node: <BigCallsGA matches={matches} /> },
+          { key: "callsga", title: "Goals in Your Big Calls", taps: true, ready: callsReady.callsga, node: <BigCallsGA matches={mm} /> },
         ]} />
-        <SwipeSet id="look" title="What you look for" sub="What your MOTM picks have in common" then={edges.premium ? { id: "motm-premium", title: "Your MOTM, deeper" } : undefined} cards={[
+        <SwipeSet id="look" title="What you look for" sub="What your MOTM picks have in common" then={edges.premium ? { id: "motm-premium", title: "Your MOTM, deeper" } : undefined}
+          more="More about your MOTM picks appears as you rate more matches." cards={[
           { key: "bypos", title: "MOTM Picks by Position", node: <MotmByPosition matches={matches} /> },
           { key: "output", title: "Goals & Assists", node: <MotmOutput matches={matches} /> },
-          { key: "standout", title: "Your Standout Factor", node: <MotmStandout matches={matches} /> },
+          { key: "standout", title: "Your Standout Factor", ready: standoutReady, node: <MotmStandout matches={matches} /> },
         ]} />
         {edges.premium && (
           <PremiumLater note="Premium · later. Deeper MOTM cards come after the free Journal.">
+            {/* 3 Dec (client): Your MOTM Picks is a Premium feature. */}
+            <MyMotmPicks matches={matches} />
             <SwipeSet id="motm-premium" title="Your MOTM, deeper" sub="Wins and losses, how independent you are, home or away" cards={[
               { key: "motmwl", title: "Your MOTM in Wins and Losses", node: <MotmWinsLosses matches={matches} /> },
               { key: "independent", title: "Your MOTM Independence", node: <MotmIndependence matches={matches} /> },
@@ -2857,12 +3004,18 @@ export function JournalTab({ tab }: { tab: JournalTabId }) {
         <Agreement matches={matches} />
         {/* Its own card since 24 Nov (Michel): which way you go when you're not level with the fans. */}
         <AboveBelowFans matches={matches} />
-        <SwipeSet id="players-vs" title="Players: you vs the fans" sub="Who you differ on, how strongly, and where you agree" cards={[
-          { key: "differ", title: "Where You Differ", node: <WhereYouDiffer matches={matches} /> },
-          { key: "strong", title: "When You Strongly Disagreed", taps: true, node: <StrongDisagree matches={matches} /> },
-          { key: "agreemost", title: "Where You Agree Most", node: <AgreeMost matches={matches} /> },
-        ]} />
-        {edges.premium && <PremiumLater note="Premium · later. Where you sit among all fans comes after the free Journal."><PlayerPercentiles /></PremiumLater>}
+        {/* 3 Dec (client): When You Strongly Disagreed and Where You Agree Most are Premium for now (designs and logic kept,
+            so they can go free later). Where You Differ stays free, on its own. */}
+        <WhereYouDiffer matches={matches} />
+        {edges.premium && (
+          <PremiumLater note="Premium · later. Strong disagreements, where you agree most and where you sit among all fans come after the free Journal.">
+            <SwipeSet id="players-vs" title="Players: you vs the fans" sub="How strongly you differ, and where you agree" cards={[
+              { key: "strong", title: "When You Strongly Disagreed", taps: true, node: <StrongDisagree matches={matches} /> },
+              { key: "agreemost", title: "Where You Agree Most", node: <AgreeMost matches={matches} /> },
+            ]} />
+            <PlayerPercentiles />
+          </PremiumLater>
+        )}
       </>
     ),
     manager: (
@@ -2870,9 +3023,9 @@ export function JournalTab({ tab }: { tab: JournalTabId }) {
         <ManagerVsTeamYou matches={matches} />
         <ResultEffect matches={matches} />
         {/* TechAhead's other two manager cards, as one set at the end (14 Nov). */}
-        <SwipeSet id="manager-more" title="More on the manager" sub="You vs the fans, and how the result moves him" cards={[
+        <SwipeSet id="manager-more" title="More on the manager" sub="You vs the fans, and how you rate him by result" more="More on the manager appears as you rate more matches." cards={[
           { key: "mgrfans", title: "The Manager: You vs the Fans", taps: true, node: <ManagerVsFans matches={matches} /> },
-          { key: "mgrresult", title: "The Manager by Result", node: <ManagerByResult matches={matches} /> },
+          { key: "mgrresult", title: "The Manager by Result", ready: mgrResultReady, node: <ManagerByResult matches={matches} /> },
         ]} />
       </>
     ),

@@ -15,7 +15,7 @@ import { StandoutScene } from "./StandoutScene";
 import { RopeScene } from "./RopeScene";
 import { PremiumBadge, label, useJournalMatches } from "./Journal";
 import { usePrototype } from "./Provider";
-import { Delta, Img, Kit, ManagerShirt, RecordMedal, TeamLogo, useStoryAnnounce } from "./ui";
+import { Delta, Img, Kit, ManagerShirt, RecordMedal, TeamLogo, useStoryAnnounce, fmt1, gapOf, round1 } from "./ui";
 
 /*
  * Post-match insights as full-screen story moments (team decision, 3 Nov): hierarchy, one key
@@ -24,8 +24,8 @@ import { Delta, Img, Kit, ManagerShirt, RecordMedal, TeamLogo, useStoryAnnounce 
  * matches next to the real fixtures, and your season average visibly moves.
  */
 
-const f1 = (x: number) => x.toFixed(1);
-const r1 = (x: number) => Math.round(x * 10) / 10;
+const f1 = fmt1;
+const r1 = round1;
 const GROUPS: Record<string, string> = { DEF: "Defence", MID: "Midfield", FWD: "Attack" };
 
 /** `card`: moments that share one card (the rare records) share one progress segment and one count. */
@@ -171,7 +171,7 @@ function extraMoments(m: JournalMatch, matches: JournalMatch[], soFar: string, f
           <div className="sm-player"><Kit no={p.no} size={72} keeper={p.pos === "GK"} /><h2 className="sm-title">{p.short}</h2></div>
           <div className="sm-duo">
             <div><small>Last time</small><strong className="num">{f1(before)}</strong></div>
-            <Delta value={r1(p.you - before)} className="big" />
+            <Delta value={gapOf(p.you, before)} className="big" />
             <div className="you"><small>Today</small><strong className="num">{f1(p.you)}</strong></div>
           </div>
           <p className="sm-line">{label(lv.prev)} on {lv.prev.date}, {lv.prev.score} {lv.prev.result}: you rated him <b className="num">{f1(before)}</b>.</p>
@@ -305,7 +305,7 @@ function extraMoments(m: JournalMatch, matches: JournalMatch[], soFar: string, f
           <div className="sm-player"><Kit no={w.no} size={72} keeper={w.pos === "GK"} /><h2 className="sm-title">{w.short}</h2></div>
           <div className="sm-duo">
             <div className="you"><small>You</small><strong className="num">{f1(w.you)}</strong></div>
-            <Delta value={r1(w.you - w.fans)} className="big" />
+            <Delta value={gapOf(w.you, w.fans)} className="big" />
             <div className="fan"><small>Fans{soFar}</small><strong className="num">{f1(w.fans)}</strong></div>
           </div>
           <p className="sm-line">Your lowest-rated player, and the fans&apos;{soFar} too.</p>
@@ -399,7 +399,7 @@ function RareCard({ r, i, n }: { r: RareRecord; i: number; n: number }) {
           {r.kind === "split" && fan ? (
             <div className="sm-duo">
               <div className="you"><small>You</small><strong className="num">{f1(fan.you)}</strong></div>
-              <Delta value={r1(fan.you - fan.fans)} className="big" />
+              <Delta value={gapOf(fan.you, fan.fans)} className="big" />
               <div className="fan"><small>Fans</small><strong className="num">{f1(fan.fans)}</strong></div>
             </div>
           ) : (
@@ -533,7 +533,7 @@ function buildMoments(m: JournalMatch, lineup: LineupRating[], matches: JournalM
           <h2 className="sm-title">A steady rating day</h2>
           <p className="sm-sub">Every player within <b className="num">{f1(Math.abs(usualGap))}</b> of your usual rating for him</p>
           <ul className="sm-chips steady" aria-label="Player by player, today against your usual">
-            {lineup.map((p) => <li key={p.short}>{p.short}<Delta value={r1(p.you - p.usual)} /></li>)}
+            {lineup.map((p) => <li key={p.short}>{p.short}<Delta value={gapOf(p.you, p.usual)} /></li>)}
           </ul>
           <p className="sm-line">No big shift this match. Your season profile keeps building.</p>
           <p className="sm-line muted">Your usual = your median rating for each player.</p>
@@ -624,7 +624,7 @@ function buildMoments(m: JournalMatch, lineup: LineupRating[], matches: JournalM
           <ul className="sm-chips" aria-label="Player by player">
             {lineup.map((p) => {
               const ok = Math.abs(p.you - p.fans) <= ALIGNED_WITHIN + 1e-9;
-              return <li key={p.short} className={ok ? "ok" : ""}>{ok ? "✓ " : ""}{p.short}{!ok && <Delta value={p.you - p.fans} />}</li>;
+              return <li key={p.short} className={ok ? "ok" : ""}>{ok ? "✓ " : ""}{p.short}{!ok && <Delta value={gapOf(p.you, p.fans)} />}</li>;
             })}
           </ul>
           {statusLine}

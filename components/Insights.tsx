@@ -8,7 +8,7 @@ import {
   POSITION_RATINGS, RANGES, RATED_FIXTURES, SEASON, SHIFT_RULE, TABS, TEAM_SEASON, UPDATED, byMove, nextUpdate, shiftOf, shiftsFor, type RaceEntry, type Shift, type ShiftState, type TabId,
 } from "@/lib/data";
 import { usePrototype } from "./Provider";
-import { Delta, FanNum, Img, Kit, Moment, Photo, PlayerFilter, TeamLogo, useFitName, useSwap } from "./ui";
+import { Delta, FanNum, Img, Kit, Moment, MoreLine, Photo, PlayerFilter, TeamLogo, useFitName, useSwap, gapOf } from "./ui";
 import { BallIcon, TieIcon } from "./MgrIcons";
 import { SwipeSet } from "./SwipeSet";
 import { HUB_TAB_ICON } from "./TabIcons";
@@ -145,13 +145,8 @@ function moodWord(diff: number) {
 
 function FanbaseMood() {
   const { edges } = usePrototype();
-  if (edges.mood === "none") {
-    return (
-      <Moment id="mood" accent="sky" question="How do fans feel about the team right now?" title="Fanbase Mood">
-        <div className="empty-state"><strong>No mood yet</strong><span>Fanbase Mood appears once the first match&apos;s rating window closes.</span></div>
-      </Moment>
-    );
-  }
+  // 3 Dec (app-wide rule): no placeholder cards. Before the first rated fixture the card isn't shown, just one quiet line.
+  if (edges.mood === "none") return <MoreLine>Fanbase Mood appears once the first match&apos;s rating window closes.</MoreLine>;
   const latest = FAN_MOOD[FAN_MOOD.length - 1];
   const diff = latest.value - FAN_MEDIAN;
   const y = (v: number) => 100 - ((v - 5) / 4) * 100;
@@ -571,7 +566,7 @@ function TeamByResult() {
     { label: "Losses", n: edges.draws ? 2 : 4, v: 6.2, tone: "L" },
   ];
   return (
-    <Moment id="result" accent="sky" question="Does the result change how fans rate the team?" title="Team Rating by Result" context={`Fan squad rating · ${SEASON} · ${RATED_FIXTURES} rated fixtures`}>
+    <Moment id="result" accent="sky" question="How do fans rate the team in wins, draws and losses?" title="Team Rating by Result" context={`Fan squad rating · ${SEASON} · ${RATED_FIXTURES} rated fixtures`}>
       <div className="result-tiles">
         {rows.map((r) => (
           <div key={r.label} className={`rtile ${r.tone}`}>
@@ -581,7 +576,8 @@ function TeamByResult() {
           </div>
         ))}
       </div>
-      <p className="answer-line">After wins, fans rate the squad <b className="num">{(8.1 - 6.2).toFixed(1)}</b> points higher than after losses.</p>
+      {/* 3 Dec (app-wide rule): describe the pattern, not a cause. */}
+      <p className="answer-line">In wins, fans rate the squad <b className="num">{(8.1 - 6.2).toFixed(1)}</b> points higher than in losses.</p>
     </Moment>
   );
 }
@@ -654,7 +650,7 @@ function HomeAway() {
         <span className="vs">vs</span>
         <div><small><Img src="plane.svg" w={18} h={16} />Away</small><strong className="num">{away.toFixed(1)}</strong></div>
       </div>
-      <p className="answer-line center">{equal ? "No difference between home and away" : <>Home is <Delta value={home - away} /> higher than away</>}</p>
+      <p className="answer-line center">{equal ? "No difference between home and away" : <>Home is <Delta value={gapOf(home, away)} /> higher than away</>}</p>
     </Moment>
   );
 }
@@ -665,11 +661,11 @@ function ManagerTrend() {
   const y = (v: number) => ((hi - v) / (hi - lo)) * 100;
   const first = MANAGER_TREND[0];
   const last = MANAGER_TREND[MANAGER_TREND.length - 1];
+  // 3 Dec (app-wide rule): no placeholder cards. A trend needs two rated fixtures; until then, one quiet line instead.
+  if (edges.managerTrend !== "many") return <MoreLine>Manager Rating Trend appears once fans have rated the manager in two fixtures.</MoreLine>;
   return (
     <Moment id="mtrend" accent="violet" question="How has the manager's fan rating moved?" title="Manager Rating Trend" context={`Last ${MANAGER_TREND.length} fixtures · ${SEASON} average ${MANAGER_SEASON.toFixed(1)}`}>
-      {edges.managerTrend === "none" && <div className="empty-state"><strong>No trend yet</strong><span>The trend appears once fans have rated the manager in a fixture.</span></div>}
-      {edges.managerTrend === "one" && <div className="empty-state"><strong className="num">7.7</strong><span>Only one rated fixture so far (vs Inter, 1 Mar). A trend needs at least two.</span></div>}
-      {edges.managerTrend === "many" && (
+      {(
         <>
           <div className="answer">
             <strong className="answer-big">{last.value < first.value ? "Down" : "Up"} <span className="num">{Math.abs(last.value - first.value).toFixed(1)}</span> points</strong>

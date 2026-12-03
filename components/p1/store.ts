@@ -40,6 +40,15 @@ export function useOpenRated() {
   return link || Boolean(fixtures.find((f) => f.id === "open")?.youRated);
 }
 
+/**
+ * 3 Dec (product): ratings stay editable for the whole 48-hour window, and the fans' numbers stay hidden until it closes
+ * so nobody edits toward the crowd. The open match's window is open in the prototype; ?window=closed shows the state
+ * after it closes (ratings final, fans' numbers in).
+ */
+export function useWindowClosed() {
+  return useReviewParam("window", "closed");
+}
+
 /** True once the page is on the client (portals need the phone's #sheet-root). */
 export function useMounted() {
   return useSyncExternalStore(noSubscribe, () => true, () => false);

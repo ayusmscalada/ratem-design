@@ -792,9 +792,9 @@ export const ABOVE_BELOW = { above: 22, level: 79, below: 35 };
  * Your MOTM Rating Range (Michel, 24 Nov): the rating you gave your Man of the Match in each match, as a range.
  * Usual = the middle half. Also: whether your lowest MOTM ratings all came in defeats, and your MOTM's average in wins.
  */
-export function motmRange(matches: JournalMatch[]) {
+export function motmRange(matches: JournalMatch[], min = MIN_MATCHES) {
   const rows = matches.flatMap((m) => { const v = motmRatingOf(m); return v === undefined ? [] : [{ m, v }]; });
-  if (rows.length < MIN_MATCHES) return null;
+  if (rows.length < min) return null;
   const s = [...rows].sort((a, b) => a.v - b.v);
   const at = (p: number) => s[Math.round((s.length - 1) * p)].v;
   const losses = rows.filter((r) => r.m.result === "L").length;

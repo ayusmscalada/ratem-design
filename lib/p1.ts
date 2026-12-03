@@ -136,8 +136,8 @@ export const DEVICES = [
 
 export const FAQS = [
   { q: "When can I rate a match?", a: "From full time for 48 hours. Then the window closes for everyone, so every fan rates the same match on the same terms." },
-  { q: "Why can’t I see the fans’ ratings yet?", a: "You rate before you see the crowd. A match’s fan numbers show the moment you submit, or once its window closes." },
-  { q: "Can I change my ratings?", a: "No. Ratings are final once you submit. You can still edit or delete the words of your take." },
+  { q: "Why can’t I see the fans’ ratings yet?", a: "You rate before you see the crowd. A match’s fan numbers show once its 48-hour window closes, so nobody changes their ratings to match the crowd." },
+  { q: "Can I change my ratings?", a: "Yes, until the window closes. Open the match and tap Edit ratings: your ratings and MOTM are filled in, so you only change what you need. Once the window closes they’re final." },
   { q: "Why can’t I change my club?", a: "Your ratings, streaks and history all belong to one side, so the club you pick when you sign up is for good." },
   { q: "How do badges and streaks work?", a: "Every match you rate inside its window counts. Your streak grows when you rate your club’s matches in a row." },
 ];

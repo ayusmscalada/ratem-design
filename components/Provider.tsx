@@ -76,6 +76,9 @@ export function Provider({ children }: { children: ReactNode }) {
     pick("comp", ["match", "ucl", "cup"]);
     pick("managerGap", ["gap", "equal"]);
     pick("sample", ["full", "low"]);
+    // 3 Dec: review links for the "not ready yet" lines (?mood=none, ?managerTrend=one).
+    pick("mood", ["normal", "none"]);
+    pick("managerTrend", ["many", "one", "none"]);
     if (q.get("partial") === "1") next.partial = true;
     if (q.get("racetie") === "1") next.raceTie = true;
     if (q.get("racegap") === "1") next.raceGap = true;

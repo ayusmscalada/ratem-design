@@ -51,6 +51,14 @@ export function TeamLogo({ name, size = 16 }: { name: string; size?: number }) {
   );
 }
 
+/**
+ * 3 Dec (client, app-wide rule): no placeholder cards. When an insight isn't ready, its card doesn't show; this one quiet
+ * line takes its place, saying more comes as people rate.
+ */
+export function MoreLine({ children }: { children: ReactNode }) {
+  return <p className="j-set-more more-line"><i aria-hidden />{children}</p>;
+}
+
 export function Card({ title, children, gap = 9 }: { title: string; children: ReactNode; gap?: number }) {
   return (
     <section className="card" style={{ gap }}>
@@ -111,13 +119,22 @@ export function useFitName(ref: RefObject<HTMLElement | null>, roomOf: (el: HTML
   }, deps);
 }
 
+/**
+ * 3 Dec (client: rating differences must match the ratings on screen). Every rating rounds the same way (half up, one
+ * decimal), and a gap is always worked out from the two numbers shown, never from the raw averages, so 7.3 vs 7.1 always
+ * reads +0.2.
+ */
+export const round1 = (x: number) => Math.round(x * 10 + 1e-9) / 10;
+export const fmt1 = (x: number) => round1(x).toFixed(1);
+export const gapOf = (a: number, b: number) => Math.round((round1(a) - round1(b)) * 10) / 10;
+
 export function FanNum({ value }: { value: number }) {
-  return <b className="fan-num num" aria-label={`Fans' rating ${value.toFixed(1)}`}>{value.toFixed(1)}</b>;
+  return <b className="fan-num num" aria-label={`Fans' rating ${fmt1(value)}`}>{fmt1(value)}</b>;
 }
 
 /** The same for your own rating (27 Nov, across the app): just the number, bold and in your green. */
 export function YouNum({ value, label = "Your rating" }: { value: number | null; label?: string }) {
-  return <b className="you-num num" aria-label={`${label} ${value === null ? "none" : value.toFixed(1)}`}>{value === null ? "—" : value.toFixed(1)}</b>;
+  return <b className="you-num num" aria-label={`${label} ${value === null ? "none" : fmt1(value)}`}>{value === null ? "—" : fmt1(value)}</b>;
 }
 
 /**
@@ -127,9 +144,9 @@ export function YouNum({ value, label = "Your rating" }: { value: number | null;
  */
 export function RatingPill({ value }: { value: number }) {
   return (
-    <span className="rating-pill fan" aria-label={`Fans' rating ${value.toFixed(1)}`}>
+    <span className="rating-pill fan" aria-label={`Fans' rating ${fmt1(value)}`}>
       <small aria-hidden>Fans</small>
-      <b aria-hidden>{value.toFixed(1)}</b>
+      <b aria-hidden>{fmt1(value)}</b>
     </span>
   );
 }

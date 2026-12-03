@@ -467,3 +467,43 @@
 @media (prefers-reduced-motion: reduce) {
   .p1-hchip.flame .p1-ico, .p1-live::after, .p1-spark, .p1-saved-ring { animation: none; }
 }
+
+/* 3 Dec (product): edit ratings until the window closes; the fans' numbers wait for the close. */
+.p1-editable { display: grid; gap: 12px; padding: 16px; border-radius: 18px; background: linear-gradient(180deg, rgba(23,62,180,.55), rgba(10,26,92,.8)); box-shadow: inset 0 0 0 1px rgba(79,141,255,.35); }
+.p1-editable-top { display: flex; align-items: center; gap: 12px; }
+.p1-editable-top > span:last-child { display: grid; gap: 2px; }
+.p1-editable-top b { font-size: 16px; font-weight: 700; }
+.p1-editable-top small { font-size: 13px; line-height: 18px; color: var(--text-secondary); }
+.p1-editable-ico, .p1-edit-ico { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: rgba(34,197,94,.16); box-shadow: inset 0 0 0 1px rgba(110,231,160,.45); color: var(--you-text); }
+.p1-editable-time { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); }
+.p1-editable-time b { font-family: var(--display); font-size: 17px; color: var(--gold); }
+.p1-edit-banner { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: rgba(7,74,255,.16); box-shadow: inset 0 0 0 1px rgba(79,141,255,.45); }
+.p1-edit-banner > span:last-child { display: grid; gap: 2px; }
+.p1-edit-banner b { font-size: 14px; font-weight: 700; }
+.p1-edit-banner small { font-size: 12px; line-height: 17px; color: var(--text-secondary); }
+.p1-edit-banner small b { font-size: 12px; color: var(--gold); }
+.p1-edit-ico { background: rgba(7,74,255,.3); box-shadow: inset 0 0 0 1px rgba(79,141,255,.6); color: #fff; }
+.p1-prow-val { display: grid; justify-items: end; gap: 1px; }
+.p1-was { font-size: 11px; font-style: normal; font-weight: 600; color: var(--text-meta); text-decoration: line-through; }
+.p1-prow.changed { box-shadow: inset 0 0 0 1px rgba(110,231,160,.45); }
+.p1-pc-chip.changed { box-shadow: inset 0 0 0 1.5px rgba(110,231,160,.8); }
+.p1-changes { display: grid; gap: 8px; }
+.p1-change { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; background: var(--surface); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+.p1-change .p1-prow-who { flex: 1; min-width: 0; }
+.p1-change-nums { display: inline-flex; align-items: center; gap: 6px; color: var(--text-meta); }
+.p1-change-nums s { font-family: var(--display); font-size: 18px; font-weight: 700; color: var(--text-meta); }
+.p1-motm-card em { font-style: normal; text-decoration: line-through; }
+.p1-final-panel strong { display: inline-flex; align-items: center; gap: 6px; }
+.p1-fans-wait { align-items: center; }
+.p1-fans-wait b { color: var(--gold); }
+.p1-hold { display: grid; justify-items: center; gap: 10px; padding: 18px 16px; border-radius: 18px; background: var(--surface); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); text-align: center; }
+.p1-hold h3 { margin: 0; font-family: var(--display); font-size: 20px; line-height: 1.1; text-transform: uppercase; }
+.p1-hold p { margin: 0; font-size: 13px; line-height: 19px; color: var(--text-secondary); }
+.p1-hold p b { color: var(--gold); }
+.p1-picks.one { grid-template-columns: 1fr; }
+.p1-table.you-only .p1-tr { grid-template-columns: 1fr 48px; }
+.p1-mc-nums.two.even { grid-template-columns: 1fr 1fr; }
+
+/* 3 Dec (app-wide rule): no placeholder tiles. Before Highest rated is earned, two stats share the row and a quiet line spans it. */
+.p1-season-row.two { grid-template-columns: repeat(2, 1fr); }
+.p1-season-row > .more-line { grid-column: 1 / -1; }

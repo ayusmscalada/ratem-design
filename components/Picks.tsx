@@ -33,9 +33,10 @@ export function Stat({ kind, label, icon, onClick, bare }: { kind: "fan" | "you"
  * your picks (green) above the fans' (yellow), same columns. Used on the Club Hub match card
  * and at the top of the Journal's player-by-player view.
  */
-export function PicksCompare({ you, fans, onFanLow, onFanHigh, className = "" }: { you: Picks; fans: Picks; onFanLow?: () => void; onFanHigh?: () => void; className?: string }) {
+export function PicksCompare({ you, fans, onFanLow, onFanHigh, className = "" }: { you: Picks; fans?: Picks; onFanLow?: () => void; onFanHigh?: () => void; className?: string }) {
+  // 3 Dec: without the fans (the Journal's "Your ratings" view) it's your row only.
   return (
-    <div className={`summary-table both ${className}`.trim()} role="table" aria-label="Your picks and the fans' picks for this match">
+    <div className={`summary-table ${fans ? "both" : "you-only"} ${className}`.trim()} role="table" aria-label={fans ? "Your picks and the fans' picks for this match" : "Your picks for this match"}>
       <div className="st-row" role="row">
         <span aria-hidden />
         <span className="stat plain-head" role="columnheader"><Img src="cup-white.svg" size={12} />MOTM</span>
@@ -48,12 +49,14 @@ export function PicksCompare({ you, fans, onFanLow, onFanHigh, className = "" }:
         <Stat kind="you" icon="down" label={you.low} bare />
         <Stat kind="you" icon="up" label={you.high} bare />
       </div>
-      <div className="st-row" role="row">
-        <span className="row-label fan" role="rowheader">Fans</span>
-        <Stat kind="fan" icon="cup" label={fans.motm} bare />
-        <Stat kind="fan" icon="down" label={fans.low} onClick={onFanLow} bare />
-        <Stat kind="fan" icon="up" label={fans.high} onClick={onFanHigh} bare />
-      </div>
+      {fans && (
+        <div className="st-row" role="row">
+          <span className="row-label fan" role="rowheader">Fans</span>
+          <Stat kind="fan" icon="cup" label={fans.motm} bare />
+          <Stat kind="fan" icon="down" label={fans.low} onClick={onFanLow} bare />
+          <Stat kind="fan" icon="up" label={fans.high} onClick={onFanHigh} bare />
+        </div>
+      )}
     </div>
   );
 }
