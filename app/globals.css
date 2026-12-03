@@ -3149,3 +3149,29 @@ a.fm-note::after { inset: -14px -4px; }
 /* 3 Dec (narrow widths, no ellipsis on names): on a 360 phone with the fans column showing, a long name wraps to a
    second line instead of being cut. */
 .j-row-rating .rating-who strong { white-space: normal; overflow: visible; text-overflow: clip; }
+
+/* 3 Dec (MOTM marks + rating gaps) ----------------------------------------------------------------------------
+   One MOTM mark: green pill = your pick, yellow pill = the fans'. Yours always first, right after the name. Season
+   rows carry a count; a match row is the trophy alone. Dashed = the fans' result isn't final yet ("so far").
+   The pair never splits: on a narrow phone both pills move to the next line together. */
+.motm-marks { display: inline-flex; align-items: center; gap: 4px; flex: none; white-space: nowrap; }
+.motm-mark b { font-weight: inherit; }
+.motm-mark.solo { padding: 0 4px; line-height: 16px; }
+.motm-mark.solo img { width: 11px; height: 11px; }
+.motm-mark.live { border-style: dashed; background: rgba(69,77,75,.35); }
+/* Line-up rows: the name wraps to a second line instead of an ellipsis; the marks stay with the last word. */
+.jl-who { white-space: normal; overflow: visible; text-overflow: clip; }
+.jl-who > :first-child { flex: none; }
+.jl-name { min-width: 0; line-height: 1.25; overflow-wrap: break-word; }
+.jl-name .motm-marks { margin-left: 6px; vertical-align: -3px; }
+.jl-tr { padding-block: 4px; }
+/* One rating gap (You − Fans): arrow + one decimal, or "=". Same in rankings, line-ups and Where You Differ. */
+.jl-tr .vs-gap b, .j-pos .vs-gap b, .j-tr .vs-gap b { font-size: 13px; }
+.jl-sum .vs-gap { font-size: inherit; vertical-align: baseline; }
+.movers .vs-gap.j-differ-gap { min-width: 46px; justify-content: flex-end; font-size: 13px; }
+.movers .vs-gap.j-differ-gap b { font-size: 14px; }
+.jl-key .motm-mark { margin-right: 1px; }
+.j-rank-key { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.j-rank-key .motm-mark { margin-right: 1px; }
+.j-strong-row .vs-gap{justify-content:flex-end;font-size:12.5px}
+.j-strong-row .vs-gap b{font-size:14px}

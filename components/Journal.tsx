@@ -22,7 +22,7 @@ import { usePrototype } from "./Provider";
 import { CrestHint, StoryCrest } from "./StoryCrest";
 import { SwipeSet, noSubscribe, useReviewParam, useReviewValue } from "./SwipeSet";
 import { DnaArt, ManagerTeamArt, OverlapArt, TrophyArt } from "./JournalArt";
-import { Delta, FanNum, Img, Kit, ManagerShirt, Moment, MoreLine, NavGlyph, Photo, PlayerFilter, RecordMedal, Sheet, TeamLogo, YouNum, useSwap, fmt1, gapOf, round1 } from "./ui";
+import { Delta, FanNum, Img, Kit, ManagerShirt, Moment, MoreLine, MotmMark, NavGlyph, Photo, PlayerFilter, RatingGap, RecordMedal, Sheet, TeamLogo, YouNum, useSwap, fmt1, gapLabel, gapOf, gapSign, round1 } from "./ui";
 
 /**
  * One header photo per page, chosen for what the page is about (credits: public/photos/CREDITS.md).
@@ -250,6 +250,9 @@ function JournalRail({ matches, enough }: { matches: JournalMatch[]; enough: boo
  * 27 Nov (client, across the app): just the number, no pill and no star. On that side's MOTM a small trophy sits in
  * front of the number (Michel, 16 Nov).
  */
+/** 3 Dec (MOTM marks): the fans' MOTM for a match, as a list so a joint pick (if the data ever has one) marks both players. */
+const fanMotmsOf = (m: JournalMatch) => (m.fanMotmUndecided ? [] : [m.fanMotm, m.fanMotmJoint].filter((x): x is string => Boolean(x)));
+
 function Xs({ who, value, provisional, motm }: { who: "you" | "fan"; value: number; provisional?: boolean; motm?: boolean }) {
   const side = who === "you" ? "You" : provisional ? "Fans (live)" : "Fans";
   return (
@@ -290,28 +293,38 @@ function LineupCompare({ m, focus, cmp = true }: { m: JournalMatch; focus?: Dril
   // Opened from a player drill-down: that player's row carries the same numbers as the card you came from.
   const lineup = lineupFor(m).map((p) => (focus && p.short === focus.short ? { ...p, you: focus.you ?? p.you, fans: focus.fans ?? p.fans } : p));
   const subs = subsFor(m);
-  const isGap = (you: number, fans: number) => Math.abs(you - fans) > ALIGNED_WITHIN + 1e-9;
+  // 3 Dec (rating gaps): "apart", the biggest gap and the agreed count all use the gap from the two numbers on screen,
+  // so a row never says 0.3 while its red mark says it's more than 0.3 apart.
+  const absGap = (you: number, fans: number) => Math.abs(gapOf(you, fans));
+  const isGap = (you: number, fans: number) => absGap(you, fans) > ALIGNED_WITHIN + 1e-9;
   const aligned = lineup.filter((p) => !isGap(p.you, p.fans)).length;
-  const big = [...lineup].sort((a, b) => Math.abs(b.you - b.fans) - Math.abs(a.you - a.fans))[0];
+  const big = [...lineup].sort((a, b) => absGap(b.you, b.fans) - absGap(a.you, a.fans))[0];
   const fansLabel = "Fans";
+  const fanMotms = fanMotmsOf(m);
   // Headline picks first (Michel, 16 Nov): MOTM, lowest and highest, you vs the fans, before the full line-up.
   const yourPicks = picksFrom(lineup, m.myMotm, "you");
-  const fanPicks = picksFrom(lineup, m.fanMotm, "fans");
+  const fanPicks = fanMotms.length === 1 ? picksFrom(lineup, fanMotms[0], "fans") : { ...picksFrom(lineup, m.myMotm, "fans"), motm: fanMotms.length ? "Joint MOTM" : "Not decided" };
   // 3 Dec (client): on Your ratings the line-up is yours only: no fans' column, gaps or highlights.
   const gapOn = (you: number, fans: number) => cmp && isGap(you, fans);
-  const row = (key: string, name: ReactNode, you: number, fans: number) => (
+  // 3 Dec (MOTM marks): the trophies sit right after the name, yours first, so the numbers stay clean and line up.
+  const marks = (key: string) => {
+    const mine = key === m.myMotm, theirs = cmp && fanMotms.includes(key);
+    if (!mine && !theirs) return null;
+    return <span className="motm-marks">{mine && <MotmMark who="you" />}{theirs && <MotmMark who="fan" live={prov} joint={fanMotms.length > 1} />}</span>;
+  };
+  const row = (key: string, icon: ReactNode, name: string, you: number, fans: number) => (
     <div className={`jl-tr${cmp ? "" : " you-only"}${gapOn(you, fans) ? " gap" : ""}${focus?.short === key ? " focus" : ""}`} role="row" key={key}>
-      <span role="rowheader" className="jl-who">{name}</span>
-      <span role="cell"><Xs who="you" value={you} motm={key === m.myMotm} /></span>
-      {cmp && <span role="cell"><Xs who="fan" value={fans} provisional={prov} motm={key === m.fanMotm} /></span>}
-      {cmp && <span role="cell"><Delta value={gapOf(you, fans)} /></span>}
+      <span role="rowheader" className="jl-who">{icon}<span className="jl-name">{name}{marks(key)}</span></span>
+      <span role="cell"><Xs who="you" value={you} /></span>
+      {cmp && <span role="cell"><Xs who="fan" value={fans} provisional={prov} /></span>}
+      {cmp && <span role="cell"><RatingGap you={you} fans={fans} /></span>}
     </div>
   );
   return (
     <div className="jl">
       <PicksCompare you={yourPicks} fans={cmp ? fanPicks : undefined} className="jl-picks" />
       <div className={`jl-top${cmp ? "" : " solo"}`}>
-        {cmp && <p className="jl-sum">You agreed with the fans{prov ? " so far" : ""} on <b className="num">{aligned}</b> of 11 · biggest gap <b>{big.short}</b> <Delta value={gapOf(big.you, big.fans)} /></p>}
+        {cmp && <p className="jl-sum">You agreed with the fans{prov ? " so far" : ""} on <b className="num">{aligned}</b> of 11 · biggest gap <b>{big.short}</b> <RatingGap you={big.you} fans={big.fans} /></p>}
         <div className="jl-view" role="tablist" aria-label="Comparison view">
           <button role="tab" aria-selected={view === "list"} className={view === "list" ? "on" : ""} onClick={() => setView("list")}>List</button>
           <button role="tab" aria-selected={view === "pitch"} className={view === "pitch" ? "on" : ""} onClick={() => setView("pitch")}>Pitch</button>
@@ -320,16 +333,16 @@ function LineupCompare({ m, focus, cmp = true }: { m: JournalMatch; focus?: Dril
       {view === "list" ? (
         <div className="jl-list" role="table" aria-label={`Player by player: your rating and the fans'${prov ? " so far" : ""}`}>
           <div className={`jl-tr head${cmp ? "" : " you-only"}`} role="row"><span role="columnheader">Player</span><span role="columnheader">You</span>{cmp && <><span role="columnheader">{fansLabel}</span><span role="columnheader">Gap</span></>}</div>
-          {row("coach", <><ManagerShirt size={22} />{MANAGER.name}</>, m.manager, fansManagerFor(m))}
+          {row("coach", <ManagerShirt size={22} />, MANAGER.name, m.manager, fansManagerFor(m))}
           {POS_GROUPS.map((g) => (
             <div role="rowgroup" key={g.pos}>
               <div className="jl-group" role="row"><span role="columnheader">{g.label}</span></div>
-              {lineup.filter((p) => p.pos === g.pos).map((p) => row(p.short, <><Kit no={p.no} size={22} keeper={p.pos === "GK"} />{p.short}</>, p.you, p.fans))}
+              {lineup.filter((p) => p.pos === g.pos).map((p) => row(p.short, <Kit no={p.no} size={22} keeper={p.pos === "GK"} />, p.short, p.you, p.fans))}
             </div>
           ))}
           <div role="rowgroup">
             <div className="jl-group" role="row"><span role="columnheader">Subs</span></div>
-            {subs.map((s) => row(s.short, <><Kit no={s.no} size={22} />{s.short}</>, s.you, s.fans))}
+            {subs.map((s) => row(s.short, <Kit no={s.no} size={22} />, s.short, s.you, s.fans))}
           </div>
         </div>
       ) : (
@@ -349,7 +362,7 @@ function LineupCompare({ m, focus, cmp = true }: { m: JournalMatch; focus?: Dril
                     <div role="listitem" className={`player-card jl-card${gapOn(p.you, p.fans) ? " gap" : ""}${focus?.short === p.short ? " focus" : ""}`} key={p.short}>
                       <span className="jl-kit"><Kit no={p.no} size={40} keeper={p.pos === "GK"} clearNo /></span>
                       <span className="player-name">{p.short}</span>
-                      <span className="jl-pills"><Xs who="you" value={p.you} motm={p.short === m.myMotm} />{cmp && <Xs who="fan" value={p.fans} provisional={prov} motm={p.short === m.fanMotm} />}</span>
+                      <span className="jl-pills"><Xs who="you" value={p.you} motm={p.short === m.myMotm} />{cmp && <Xs who="fan" value={p.fans} provisional={prov} motm={fanMotms.includes(p.short)} />}</span>
                     </div>
                   );
                 })}
@@ -362,7 +375,7 @@ function LineupCompare({ m, focus, cmp = true }: { m: JournalMatch; focus?: Dril
               {subs.map((s) => (
                 <div className={`bench-player${gapOn(s.you, s.fans) ? " gap" : ""}`} key={s.short}>
                   <span className="bench-name">{s.short}</span>
-                  <span className="bench-ratings"><Xs who="you" value={s.you} motm={s.short === m.myMotm} />{cmp && <Xs who="fan" value={s.fans} provisional={prov} motm={s.short === m.fanMotm} />}</span>
+                  <span className="bench-ratings"><Xs who="you" value={s.you} motm={s.short === m.myMotm} />{cmp && <Xs who="fan" value={s.fans} provisional={prov} motm={fanMotms.includes(s.short)} />}</span>
                 </div>
               ))}
             </div>
@@ -370,9 +383,9 @@ function LineupCompare({ m, focus, cmp = true }: { m: JournalMatch; focus?: Dril
         </>
       )}
       {cmp ? (
-        <p className="jl-key"><span><i className="you" />You</span><span><i className="fan" />{fansLabel}</span>{prov ? <span className="pill-live">Live</span> : <span className="pill-final">Final</span>}<span className="jl-key-motm"><Img src="cup-you.svg" size={9} /><Img src="cup-fan.svg" size={9} />MOTM</span><span className="jl-key-gap"><i className={`gap gap-${view}`} aria-hidden />You and fans more than {ALIGNED_WITHIN} apart</span></p>
+        <p className="jl-key"><span><i className="you" />You</span><span><i className="fan" />{fansLabel}</span>{prov ? <span className="pill-live">Live</span> : <span className="pill-final">Final</span>}<span className="jl-key-motm"><MotmMark who="you" />Your MOTM</span><span className="jl-key-motm"><MotmMark who="fan" live={prov} />{prov ? "Fans' MOTM so far" : fanMotms.length > 1 ? "Joint fans' MOTM" : "Fans' MOTM"}</span><span className="jl-key-gap"><i className={`gap gap-${view}`} aria-hidden />You and fans more than {ALIGNED_WITHIN} apart</span><span className="jl-key-gap">Gap = You − Fans</span></p>
       ) : (
-        <p className="jl-key"><span><i className="you" />Your ratings</span><span className="jl-key-motm"><Img src="cup-you.svg" size={9} />Your MOTM</span>{hasSwitch && <span className="jl-key-hint">v Fans adds the fans&apos; numbers</span>}</p>
+        <p className="jl-key"><span><i className="you" />Your ratings</span><span className="jl-key-motm"><MotmMark who="you" />Your MOTM</span>{hasSwitch && <span className="jl-key-hint">v Fans adds the fans&apos; numbers</span>}</p>
       )}
     </div>
   );
@@ -484,16 +497,6 @@ const rankBy = (sort: RankSort) => (a: MyPlayer, b: MyPlayer) =>
  * when they match. It sits right under the yellow fans' number, so "vs fans" was saying it twice. Screen readers still
  * hear the full comparison.
  */
-function VsFansGap({ value }: { value: number }) {
-  const r = Math.round(value * 10) / 10;
-  if (r === 0) return <span className="vs-gap level" role="img" aria-label="Same as the fans"><b aria-hidden>=</b></span>;
-  return (
-    <span className={`vs-gap ${r > 0 ? "up" : "down"}`} role="img" aria-label={`${f1(Math.abs(r))} ${r > 0 ? "higher" : "lower"} than the fans`}>
-      <i aria-hidden>{r > 0 ? "↑" : "↓"}</i>
-      <b className="num" aria-hidden>{f1(Math.abs(r))}</b>
-    </span>
-  );
-}
 
 /**
  * 1 Dec (client): the gap to the fans sits at the far right, right under the two ratings, on the same line as before,
@@ -508,15 +511,20 @@ function MyRatingRow({ p, rank, cmp, fanMotm = 0 }: { p: MyPlayer; rank: number;
         <strong>{p.name}</strong>
         <span className="motm-counts">
           <small className="pos">{p.pos}</small>
-          <span className="count you" aria-label={`Your MOTM picks: ${p.myMotm}`}><Img src="cup-you.svg" size={12} />{p.myMotm}</span>
-          {/* 3 Dec (client): on v Fans the fans' MOTM picks sit next to yours, with the yellow trophy. */}
-          {cmp && <span className="count fan" aria-label={`The fans' MOTM: ${fanMotm}`}><Img src="cup-fan.svg" size={12} />{fanMotm}</span>}
+          {/* 3 Dec (client): on v Fans the fans' MOTM picks sit next to yours, with the yellow trophy. Nobody picked him: no
+              pill at all (never a 0). The two pills wrap together on a narrow phone. */}
+          {(p.myMotm > 0 || (cmp && fanMotm > 0)) && (
+            <span className="motm-marks">
+              {p.myMotm > 0 && <MotmMark who="you" count={p.myMotm} />}
+              {cmp && fanMotm > 0 && <MotmMark who="fan" count={fanMotm} />}
+            </span>
+          )}
         </span>
       </div>
       {/* 27 Nov: no circles. The You / Fans header names the columns, so each row is just the two numbers. */}
       <span role="cell" className="j-cell-you"><YouNum value={p.you} /></span>
       {cmp && <span role="cell" className="j-cell-fan"><FanNum value={p.fans} /></span>}
-      {cmp && <span className="j-cell-gap"><VsFansGap value={gapOf(p.you, p.fans)} /></span>}
+      {cmp && <span className="j-cell-gap"><RatingGap you={p.you} fans={p.fans} /></span>}
     </div>
   );
 }
@@ -554,8 +562,8 @@ function MyPlayerRatings({ matches }: { matches: JournalMatch[] }) {
     <div className={`rating-head j-head${cmp ? "" : " you-only"}`} role="row">
       {/* Mirrors the row (Michel, 17 Nov): "Player" over the names, and the line under each name explained on one line. */}
       <span role="columnheader" className="j-head-who"><span>Player</span>{cmp
-        ? <small><Img src="cup-you.svg" size={11} />yours <Img src="cup-fan.svg" size={11} />fans&apos; MOTM · gap</small>
-        : <small><Img src="cup-you.svg" size={11} />your MOTM picks</small>}</span>
+        ? <small className="j-rank-key"><MotmMark who="you" />yours <MotmMark who="fan" />fans&apos; MOTM · gap</small>
+        : <small className="j-rank-key"><MotmMark who="you" />your MOTM picks</small>}</span>
       <span role="columnheader">You</span>
       {cmp && <span role="columnheader">Fans</span>}
     </div>
@@ -577,7 +585,7 @@ function MyPlayerRatings({ matches }: { matches: JournalMatch[] }) {
       <div className="rating-who" role="rowheader"><strong>{MANAGER.name}</strong><small>Head coach</small></div>
       <span role="cell" className="j-cell-you"><YouNum value={mgrYou} /></span>
       {cmp && <span role="cell" className="j-cell-fan"><FanNum value={mgrFans} /></span>}
-      {cmp && <span className="j-cell-gap"><VsFansGap value={gapOf(mgrYou, mgrFans)} /></span>}
+      {cmp && <span className="j-cell-gap"><RatingGap you={mgrYou} fans={mgrFans} /></span>}
     </div>
   );
   const tile = (kind: "up" | "down", p: MyPlayer, title: string) => (
@@ -735,7 +743,6 @@ function FanDnaSheet({ open, onClose, matches }: { open: boolean; onClose: () =>
   const cta = usePremiumCta();
   const d = fanDna(matches);
   const a = d.primary ? archetype(d.primary.id) : null;
-  const gapOf = (m: JournalMatch) => Math.round((m.you - m.fans) * 10) / 10;
   return (
     <Sheet open={open} onClose={onClose} label="Your Fan DNA">
       <div className="sheet-header">
@@ -785,8 +792,8 @@ function FanDnaSheet({ open, onClose, matches }: { open: boolean; onClose: () =>
           <h3>Your patterns</h3>
           <div className="prem-hidden" aria-hidden>
             <ul className="dna-list">
-              <li>Most aligned match: {label(d.patterns.aligned)}, {d.patterns.aligned.date} ({gapOf(d.patterns.aligned) >= 0 ? "+" : "−"}{f1(Math.abs(gapOf(d.patterns.aligned)))})</li>
-              <li>Biggest disagreement: {label(d.patterns.apart)}, {d.patterns.apart.date} ({gapOf(d.patterns.apart) >= 0 ? "+" : "−"}{f1(Math.abs(gapOf(d.patterns.apart)))})</li>
+              <li>Most aligned match: {label(d.patterns.aligned)}, {d.patterns.aligned.date} ({gapSign(d.patterns.aligned.you, d.patterns.aligned.fans)})</li>
+              <li>Biggest disagreement: {label(d.patterns.apart)}, {d.patterns.apart.date} ({gapSign(d.patterns.apart.you, d.patterns.apart.fans)})</li>
               <li>Most debated player: {d.patterns.player.short} (you {f1(d.patterns.player.you)}, fans {f1(d.patterns.player.fans)})</li>
             </ul>
           </div>
@@ -1150,7 +1157,15 @@ export function RatedMatchPage({ id, from }: { id: string; from: string | null }
   const router = useRouter();
   const matches = useJournalMatches();
   const [open, setOpen] = useState(true);
-  const m = matches.find((x) => x.id === id);
+  // 3 Dec (MOTM marks) review links for the states: ?mstate=same (you and the fans picked the same player),
+  // ?mstate=joint (a joint fans' MOTM, if the data ever has one), ?mstate=none (fans' MOTM not decided).
+  const mstate = useReviewValue("mstate");
+  const found = matches.find((x) => x.id === id);
+  const m = !found ? found
+    : mstate === "same" ? { ...found, fanMotm: found.myMotm }
+    : mstate === "joint" ? { ...found, fanMotmJoint: lineupFor(found).find((p) => p.short !== found.fanMotm && p.short !== found.myMotm && p.pos === "FWD")?.short }
+    : mstate === "none" ? { ...found, fanMotmUndecided: true }
+    : found;
   const back = drillBack(from);
   const goBack = (e: React.MouseEvent) => {
     if (!drillOpened) return;
@@ -1657,8 +1672,8 @@ function Baseline({ matches }: { matches: JournalMatch[] }) {
         <div className="swap-in j-stack">
           {p && <div className="div-hero"><Kit no={p.no} size={52} keeper={p.pos === "GK"} /><div><strong className="answer-big">{p.short}</strong></div></div>}
           <YouVsFans you={you} fans={fans} youLabel="Your usual" fansLabel="Fans' usual" />
-          <Takeaway title={leanLine(you - fans, p?.short)}>
-            You rate {p ? p.short : "players"} <b className="num">{gapWords(you - fans)}</b>, across the same {n} ratings.
+          <Takeaway title={leanLine(gapOf(you, fans), p?.short)}>
+            You rate {p ? p.short : "players"} <b className="num">{gapWords(gapOf(you, fans))}</b>, across the same {n} ratings.
           </Takeaway>
         </div>
       )}
@@ -1924,13 +1939,13 @@ function PlayerDiffSheet({ p, onClose }: { p: MyPlayer | null; onClose: () => vo
               <div className="j-tr head" role="row"><span role="columnheader">Match</span><span role="columnheader">You</span><span role="columnheader">Fans</span><span role="columnheader">Gap</span><span aria-hidden /></div>
               {rows.map((r) => {
                 const m = matchOn(r.date);
-                const cls = `j-tr${Math.abs(r.you - r.fans) > ALIGNED_WITHIN ? " gap" : ""}`;
+                const cls = `j-tr${Math.abs(gapOf(r.you, r.fans)) > ALIGNED_WITHIN + 1e-9 ? " gap" : ""}`;
                 const cells = (
                   <>
                     <span role="cell" className="j-fx"><b>{r.label}</b><small>{r.date}</small></span>
                     <span role="cell"><Xs who="you" value={r.you} /></span>
                     <span role="cell"><Xs who="fan" value={r.fans} /></span>
-                    <span role="cell"><Delta value={gapOf(r.you, r.fans)} /></span>
+                    <span role="cell"><RatingGap you={r.you} fans={r.fans} /></span>
                     <span aria-hidden className="j-go"><Img src="chevron-right.svg" size={14} /></span>
                   </>
                 );
@@ -1970,15 +1985,14 @@ function WhereYouDiffer({ matches }: { matches: JournalMatch[] }) {
       {/* 3 Dec (app-wide rule, as on Above or Below): the three biggest gaps first, the rest one tap away. */}
       <ul className="movers j-differ" id="differ-list">
         {(dAll ? sorted : sorted.slice(0, 3)).map((p) => {
-          const g = gapOf(p.you, p.fans);
           return (
             <li key={p.name}>
-              <button className="j-row j-row-btn" onClick={() => setPicked(p.short)} aria-label={`${p.short}: you ${f1(p.you)}, fans ${f1(p.fans)}. ${g === 0 ? "Same as the fans" : g > 0 ? "You rate him higher" : "You rate him lower"}. Open match by match`}>
+              <button className="j-row j-row-btn" onClick={() => setPicked(p.short)} aria-label={`${p.short}: you ${f1(p.you)}, fans ${f1(p.fans)}. ${gapLabel(p.you, p.fans)}. Open match by match`}>
                 <Kit no={p.no} size={28} keeper={p.pos === "GK"} />
                 <span className="mv-name">{p.short}</span>
                 <span className="j-nums"><b className="you num">{f1(p.you)}</b><b className="fan num">{f1(p.fans)}</b></span>
-                <span className={`j-dir ${g > 0 ? "up" : g < 0 ? "down" : "level"}`} aria-hidden>{g > 0 ? "↑" : g < 0 ? "↓" : "="}</span>
-                <Delta value={gapOf(p.you, p.fans)} />
+                {/* 3 Dec (rating gaps): one gap, arrow + number, the same as the rankings and line-ups (was an arrow plus "−0.7"). */}
+                <RatingGap you={p.you} fans={p.fans} className="j-differ-gap" />
                 <Img src="chevron-right.svg" size={14} />
               </button>
             </li>
@@ -2092,7 +2106,7 @@ function AboveBelowFans({ matches }: { matches: JournalMatch[] }) {
  */
 function StrongDisagree({ matches }: { matches: JournalMatch[] }) {
   const { compared, live, remaining } = useSettled(matches);
-  const rows = STRONG_DISAGREE.map((r) => ({ ...r, m: JOURNAL_MATCHES.find((x) => x.id === r.id)!, gap: Math.round((r.you - r.fans) * 10) / 10, kit: kitOf(r.short) }));
+  const rows = STRONG_DISAGREE.map((r) => ({ ...r, m: JOURNAL_MATCHES.find((x) => x.id === r.id)!, gap: gapOf(r.you, r.fans), kit: kitOf(r.short) }));
   const above = rows.filter((r) => r.gap > 0), below = rows.filter((r) => r.gap < 0);
   const tally = (list: typeof rows) => [...list.reduce((acc, r) => acc.set(r.short, (acc.get(r.short) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1])[0];
   const leadUp = tally(above), leadDown = tally(below);
@@ -2116,7 +2130,7 @@ function StrongDisagree({ matches }: { matches: JournalMatch[] }) {
               <Kit no={r.kit?.no} size={28} keeper={r.kit?.keeper} />
               <span className="j-strong-who"><b>{r.short}</b><small>{label(r.m)} · {r.m.date}</small></span>
               <span className="j-strong-nums"><b className="num you">{f1(r.you)}</b><small>vs</small><b className="num j-fan">{f1(r.fans)}</b></span>
-              <Delta value={r.gap} />
+              <RatingGap you={r.you} fans={r.fans} />
             </DrillLink>
           </li>
         ))}
@@ -2901,7 +2915,7 @@ function MyPositions() {
             <span role="cell" className="pos-name"><PosIcon label={r.label} />{r.label}</span>
             <span role="cell"><YouNum value={r.you} /></span>
             <span role="cell"><FanNum value={r.fans} /></span>
-            <span role="cell"><Delta value={gapOf(r.you, r.fans)} /></span>
+            <span role="cell"><RatingGap you={r.you} fans={r.fans} /></span>
           </div>
         ))}
       </div>

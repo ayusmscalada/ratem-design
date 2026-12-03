@@ -42,6 +42,10 @@ export type JournalMatch = {
   manager: number;
   myMotm: string;
   fanMotm: string;
+  /** A joint fans' MOTM, if the data ever has one (two players tied on fans' votes). Unset almost always. */
+  fanMotmJoint?: string;
+  /** Review only: the fans' MOTM isn't decided for this match (e.g. too few fans), so no fans' trophy shows. */
+  fanMotmUndecided?: boolean;
   fanMotmShare: number;
   /** What your MOTM did in that match: from match events (API-Football /fixtures/events). An unrecorded assist counts as goal only. */
   myMotmGA: MotmGA;

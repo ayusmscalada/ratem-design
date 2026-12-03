@@ -127,6 +127,51 @@ export function useFitName(ref: RefObject<HTMLElement | null>, roomOf: (el: HTML
 export const round1 = (x: number) => Math.round(x * 10 + 1e-9) / 10;
 export const fmt1 = (x: number) => round1(x).toFixed(1);
 export const gapOf = (a: number, b: number) => Math.round((round1(a) - round1(b)) * 10) / 10;
+/** You − Fans as words for aria labels and prose: "0.3 higher than the fans", "Same as the fans". */
+export const gapLabel = (you: number, fans: number) => {
+  const g = gapOf(you, fans);
+  return g === 0 ? "Same as the fans" : `${Math.abs(g).toFixed(1)} ${g > 0 ? "higher" : "lower"} than the fans`;
+};
+/** You − Fans as a short sign for prose: "↑ 0.3", "↓ 0.5", "=". */
+export const gapSign = (you: number, fans: number) => {
+  const g = gapOf(you, fans);
+  return g === 0 ? "=" : `${g > 0 ? "↑" : "↓"} ${Math.abs(g).toFixed(1)}`;
+};
+
+/**
+ * 3 Dec · one rating gap everywhere (rankings, the All players sheet, line-ups, Where You Differ): You − Fans, worked
+ * out from the two numbers on screen. ↑ = you rated higher (your green), ↓ = lower (coral), "=" = the same numbers.
+ * One decimal, no plus or minus sign: the arrow is the sign, so the direction never relies on colour alone.
+ */
+export function RatingGap({ you, fans, className = "" }: { you: number; fans: number; className?: string }) {
+  const g = gapOf(you, fans);
+  const label = gapLabel(you, fans);
+  if (g === 0) return <span className={`vs-gap level ${className}`.trim()} role="img" aria-label={label}><b aria-hidden>=</b></span>;
+  return (
+    <span className={`vs-gap ${g > 0 ? "up" : "down"} ${className}`.trim()} role="img" aria-label={label}>
+      <i aria-hidden>{g > 0 ? "↑" : "↓"}</i>
+      <b className="num" aria-hidden>{Math.abs(g).toFixed(1)}</b>
+    </span>
+  );
+}
+
+/**
+ * 3 Dec · MOTM marks: green = your pick, yellow = the fans'. Yours always comes first, both sit right after the name,
+ * and each has its own accessible name, so the two never rely on colour alone. With `count` it's the season pill
+ * (rankings); without, a single match. `live` = the fans' result isn't final yet (dashed, "so far").
+ * The fans' mark only ever shows on v Fans; callers pass it only then.
+ */
+export function MotmMark({ who, count, live, joint }: { who: "you" | "fan"; count?: number; live?: boolean; joint?: boolean }) {
+  const label = who === "you"
+    ? count !== undefined ? `Your MOTM picks: ${count}` : "Your MOTM"
+    : count !== undefined ? `Fans' MOTM: ${count}` : live ? "Fans' MOTM so far" : joint ? "Joint fans' MOTM" : "Fans' MOTM";
+  return (
+    <span className={`count ${who} motm-mark${count === undefined ? " solo" : ""}${live ? " live" : ""}`} role="img" aria-label={label}>
+      <Img src={`cup-${who}.svg`} size={12} />
+      {count !== undefined && <b aria-hidden>{count}</b>}
+    </span>
+  );
+}
 
 export function FanNum({ value }: { value: number }) {
   return <b className="fan-num num" aria-label={`Fans' rating ${fmt1(value)}`}>{fmt1(value)}</b>;
