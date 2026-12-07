@@ -125,7 +125,7 @@ export type EdgeStates = {
   plan: "hidden" | "teaser" | "premium";
   /**
    * D-52 review: how many Big Calls cards qualify. real = from the sample ratings (all four); 0–4 force a count, in the
-   * fixed order (1 = Boldest Call, 2 = + Goals in Your Big Calls, 3 = + Where You Disagree Most, 4 = all).
+   * fixed order (1 = Boldest Call, 2 = + Goal Contributions in Your Big Calls, 3 = + Where You Disagree Most, 4 = all).
    */
   calls: "real" | "0" | "1" | "2" | "3" | "4";
   /**

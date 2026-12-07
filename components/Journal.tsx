@@ -1491,33 +1491,57 @@ function MotmByPosition({ matches }: { matches: JournalMatch[] }) {
 const GA_WORD = { goal: "Goal", assist: "Assist", both: "Goal + assist", none: "Neither" } as const;
 
 /**
- * Goals in Your Big Calls (1 Dec, client): in place of Home or Away, which moved to Premium. When your MOTM wasn't the
+ * Goal Contributions in Your Big Calls (1 Dec, client): in place of Home or Away, which moved to Premium. When your MOTM wasn't the
  * fans', did he score or assist? Set against the matches where you agreed, so it shows whether goal contributions
  * feature in your calls. It says what happened in those matches, never why you picked him.
  */
+/**
+ * D-56 (7 Dec, client): the headline is picked from the counts, so it never claims more than they show. "Most" only
+ * when one side is strictly more than half; exactly half says half; 0 and all say none and all. "Only" leads the
+ * support line only when fewer than half scored or assisted. Every number comes from the fan's own eligible matches.
+ */
+export function bigCallsGACopy(c: number, n: number) {
+  const head = c === 0 ? "None of your big calls had a goal or assist"
+    : c === n ? "All your big calls came with a goal or assist"
+    : c * 2 === n ? "Half of your big calls came with a goal or assist"
+    : c * 2 < n ? "Most of your big calls had no goal or assist"
+    : "Most of your big calls came with a goal or assist";
+  const tail = "MOTM picks scored or assisted when you disagreed with the fans.";
+  const support = c === n ? `All ${n} of your ${tail}` : `${c === 0 ? "None" : c * 2 < n ? `Only ${c}` : c} of your ${n} ${tail}`;
+  return { head, support };
+}
+
+/** Review link ?gacase= shows each copy case on sample counts (the rows below stay the real ones). */
+const GA_CASES: Record<string, { c: number; n: number; a: number; an: number }> = {
+  fewer: { c: 3, n: 9, a: 6, an: 8 }, more: { c: 6, n: 9, a: 5, an: 8 }, half: { c: 4, n: 8, a: 5, an: 9 },
+  none: { c: 0, n: 5, a: 4, an: 8 }, all: { c: 5, n: 5, a: 6, an: 8 }, noagree: { c: 2, n: 5, a: 0, an: 0 },
+};
+
 function BigCallsGA({ matches }: { matches: JournalMatch[] }) {
   const { compared } = useSettled(matches);
   const calls = compared.filter((m) => m.myMotm !== m.fanMotm);
   const agreed = compared.filter((m) => m.myMotm === m.fanMotm);
   const withGA = (list: JournalMatch[]) => list.filter((m) => m.myMotmGA !== "none").length;
-  const c = withGA(calls), a = withGA(agreed);
-  const share = calls.length ? c / calls.length : 0;
-  const head = share >= 0.6 ? "Your big calls usually came with a goal or assist" : share >= 0.4 ? "About half your big calls came with a goal or assist" : "Your big calls rarely came with a goal or assist";
+  const forced = GA_CASES[useReviewValue("gacase") ?? ""];
+  const c = forced?.c ?? withGA(calls), n = forced?.n ?? calls.length;
+  const a = forced?.a ?? withGA(agreed), an = forced?.an ?? agreed.length;
+  const { head, support } = bigCallsGACopy(c, n);
   const [all, setAll] = useState(false);
   if (calls.length < MOTM_MIN.bigCalls) return null;
   const rows = all ? calls : calls.slice(0, SHORT_LIST);
   return (
-    <Moment id="callsga" accent="gold" question="Did your big calls come with a goal or an assist?" title="Goals in Your Big Calls"
-      context={`When your MOTM wasn't the fans' · ${calls.length} matches · ${SEASON}`}
-      note={<>A big call = a match where your MOTM wasn&apos;t the fans&apos; most-voted MOTM. Final fan results only. Shown after {MOTM_MIN.bigCalls} big calls. Goals and assists come from the match data; an assist that wasn&apos;t recorded counts as a goal only. It shows what happened in those matches, not why you picked him.</>}>
+    // D-56: this card is Premium (only this one: Goal Contributions in Rating Identity and Goals & Assists stay free).
+    <Moment id="callsga" accent="gold" badge={<PremiumBadge />} question="Did your big calls come with a goal or an assist?" title="Goal Contributions in Your Big Calls"
+      context={`When your MOTM wasn't the fans' · ${n} matches · ${SEASON}`}
+      note={<>A big call = a match where your MOTM wasn&apos;t the fans&apos; most-voted MOTM. Final fan results only. Shown after {MOTM_MIN.bigCalls} big calls. Goals and assists come from the match data; an assist that wasn&apos;t recorded counts as a goal only. &ldquo;Most&rdquo; means more than half; exactly half says half. It shows what happened in those matches, not why you picked him.</>}>
         <>
           <div className="answer">
             <strong className="answer-big">{head}</strong>
-            <span className="answer-line">Your MOTM scored or assisted in <b className="num">{c}/{calls.length}</b> of your big calls</span>
+            <span className="answer-line">{support}</span>
           </div>
           <div className="j-ga-pair">
-            <div className="calls"><small>Your big calls</small><strong className="num">{c}<small>/{calls.length}</small></strong><span>with a goal or assist</span></div>
-            <div className="agreed"><small>When you agreed with the fans</small><strong className="num">{a}<small>/{agreed.length}</small></strong><span>with a goal or assist</span></div>
+            <div className="calls"><small>When You Disagreed</small><strong className="num">{c}<small>/{n}</small></strong><span>with a goal or assist</span></div>
+            <div className="agreed"><small>When You Agreed</small>{an ? <><strong className="num">{a}<small>/{an}</small></strong><span>with a goal or assist</span></> : <><strong className="num">–</strong><span>No matches yet</span></>}</div>
           </div>
           <div className="j-table" role="table" id="callsga-rows" aria-label="Your big calls">
             <div className="j-tr head mp-tr" role="row"><span role="columnheader">Match</span><span role="columnheader">Your MOTM</span><span role="columnheader">Did</span><span aria-hidden /></div>
@@ -1944,26 +1968,27 @@ function GoalEffect({ matches }: { matches: JournalMatch[] }) {
           </div>
           {/* Michel (24 Nov, later): the fans' actual averages sit under yours in each box, smaller, so both the ratings and
               the difference are visible. Same players, same matches on both sides. */}
+          {/* D-56 (7 Dec, client): You and Fans sit under their numbers, centred, everywhere this card's values show. */}
           <div className="vs-pair j-pair ga-pair">
             <div className="you">
               <small>With a goal or assist</small>
-              <span className="ga-val you"><i>You</i><strong className="num">{f1(w)}</strong></span>
-              {fans && <span className="ga-val fan"><i>Fans</i><b className="num">{f1(fans.with)}</b></span>}
+              <span className="ga-val you"><strong className="num">{f1(w)}</strong><i>You</i></span>
+              {fans && <span className="ga-val fan"><b className="num">{f1(fans.with)}</b><i>Fans</i></span>}
               <span className="j-pair-n num">{nW} ratings</span>
             </div>
             <span className="vs">vs</span>
             <div className="plain">
               <small>Without</small>
-              <span className="ga-val you"><i>You</i><strong className="num">{f1(wo)}</strong></span>
-              {fans && <span className="ga-val fan"><i>Fans</i><b className="num">{f1(fans.without)}</b></span>}
+              <span className="ga-val you"><strong className="num">{f1(wo)}</strong><i>You</i></span>
+              {fans && <span className="ga-val fan"><b className="num">{f1(fans.without)}</b><i>Fans</i></span>}
               <span className="j-pair-n num">{nWo} ratings</span>
             </div>
           </div>
           {/* Michel (24 Nov): no takeaway block; the fan comparison sits underneath, small. */}
           {fansLift !== null && (
             <p className="ga-fans" aria-label={`Difference with a goal or assist: you ${signed(lift)}, fans ${signed(fansLift)}, in the same matches`}>
-              <span>You <b className="num you">{signed(lift)}</b></span>
-              <span>Fans <b className="num j-fan">{signed(fansLift)}</b></span>
+              <span><b className="num you">{signed(lift)}</b><i>You</i></span>
+              <span><b className="num j-fan">{signed(fansLift)}</b><i>Fans</i></span>
               <small>{p ? `${p.short}, same ${nW + nWo} matches` : "Same players, same matches"}</small>
             </p>
           )}
@@ -2363,8 +2388,10 @@ function PremiumVsFansTeaser() {
  * the end of MOTM Profile with the card's name and question only: no player, number or match from the fan's data.
  */
 function PremiumMotmTeaser() {
-  return <PremiumTeaser id="prem-motm" title="One more MOTM card" items={[
+  return <PremiumTeaser id="prem-motm" title="Two more MOTM cards" items={[
     { name: "Your MOTM Picks", q: "Who do you name MOTM, and how highly do you rate them?", tone: "gold" },
+    // D-56: name and question only, so a free fan never sees the counts.
+    { name: "Goal Contributions in Your Big Calls", q: "Did your big calls come with a goal or an assist?", tone: "gold" },
   ]} />;
 }
 
@@ -3139,7 +3166,7 @@ const CALLS_FORCED: Record<Exclude<EdgeStates["calls"], "real">, BigCallKey[]> =
 
 /**
  * D-52 · Your big calls. Only the cards that qualify are rendered, in a fixed order (Boldest Call, MOTM Split, Where You
- * Disagree Most, Goals in Your Big Calls). None = the set head and one line; one = that card alone, no counter or steps;
+ * Disagree Most, Goal Contributions in Your Big Calls). None = the set head and one line; one = that card alone, no counter or steps;
  * more = the carousel, whose counter and segments count only what's shown. Loading, error and "checking" (a match just
  * closed) are states of the set, so they never read as "not enough ratings yet".
  */
@@ -3174,7 +3201,9 @@ function BigCalls({ matches }: { matches: JournalMatch[] }) {
         { key: "split", title: "Your MOTM Split", taps: true, ready: ok("split"), node: <MotmSplit matches={matches} /> },
         { key: "agreement", title: "Where You Disagree Most", ready: ok("agreement"), node: <MotmAgreement matches={matches} /> },
         // 1 Dec (client): Home or Away moved to Premium; this card asks if your big calls came with a goal or assist.
-        { key: "callsga", title: "Goals in Your Big Calls", taps: true, ready: ok("callsga"), node: <BigCallsGA matches={matches} /> },
+        // D-56 (7 Dec, client): renamed, and Premium. A free fan's set simply has the other three, so it never shows a
+        // locked card or says more big calls are coming because of it.
+        ...(edges.plan === "premium" ? [{ key: "callsga", title: "Goal Contributions in Your Big Calls", taps: true, ready: ok("callsga"), node: <BigCallsGA matches={matches} /> }] : []),
       ]} />
   );
 }

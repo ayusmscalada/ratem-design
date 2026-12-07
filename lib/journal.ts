@@ -282,7 +282,7 @@ export const BIG_CALLS = [
   { key: "boldest", title: "Your Boldest Call", rule: `One match where your MOTM wasn't the fans' top pick and ${MOTM_MIN.boldVotes}+ fans rated` },
   { key: "split", title: "Your MOTM Split", rule: `The same two players split you and the fans ${MOTM_MIN.pair}+ times` },
   { key: "agreement", title: "Where You Disagree Most", rule: `Two or more players were the fans' MOTM in ${MOTM_MIN.fanPick}+ of your matches each` },
-  { key: "callsga", title: "Goals in Your Big Calls", rule: `${MOTM_MIN.bigCalls}+ big calls (matches where your MOTM wasn't the fans')` },
+  { key: "callsga", title: "Goal Contributions in Your Big Calls", rule: `${MOTM_MIN.bigCalls}+ big calls (matches where your MOTM wasn't the fans')` },
 ] as const;
 export type BigCallKey = (typeof BIG_CALLS)[number]["key"];
 

@@ -410,8 +410,8 @@ type Candidate = {
 };
 const WHY_RANK: Record<Why, number> = { new: 0, changed: 1, distinctive: 2 };
 const CANDIDATES: Candidate[] = [
-  { id: "callsga", tag: "MOTM Profile", tone: "gold", why: "new", reason: "New after @ Rapid Wien", strength: 0.6, evidence: 4, tab: "motm", card: "Goals in Your Big Calls",
-    title: "Did your big calls come with a goal?", line: <>Goals in Your Big Calls is ready</>, href: "/my-journal/motm?card=callsga&from=home#calls-title" },
+  { id: "callsga", tag: "MOTM Profile", tone: "gold", why: "new", reason: "New after @ Rapid Wien", strength: 0.6, evidence: 4, tab: "motm", card: "Goal Contributions in Your Big Calls",
+    title: "Did your big calls come with a goal?", line: <>Goal Contributions in Your Big Calls is ready</>, href: "/my-journal/motm?card=callsga&from=home#calls-title" },
   { id: "baseline", tag: "Rating Identity", tone: "sky", why: "changed", reason: "Changed after @ Rapid Wien", strength: 0.4, evidence: 14, tab: "identity", card: "Your Rating Baseline",
     title: `Your usual rating is now ${BASELINE.you.toFixed(1)}`, line: <>Was <b className="num">{(BASELINE.you - 0.1).toFixed(1)}</b> · fans&apos; usual <b className="num fan">{BASELINE.fans.toFixed(1)}</b></>, href: "/my-journal/identity?from=home#baseline", filter: ["jbase", "all"] },
   { id: "differ", tag: "You vs Fans", tone: "violet", why: "distinctive", strength: 0.7, evidence: 11, tab: "vs-fans", card: "Where You Differ",
@@ -435,7 +435,7 @@ function useSeen(): [string[], (id: string) => void] {
 }
 
 function Noticed({ rated }: { rated: number }) {
-  const { setPlayerFilter, showToast } = usePrototype();
+  const { setPlayerFilter, showToast, edges } = usePrototype();
   const mode = useReviewValue("noticed") ?? "mixed";
   const [seen, markSeen] = useSeen();
   const [retried, setRetried] = useState(false);
@@ -452,7 +452,8 @@ function Noticed({ rated }: { rated: number }) {
   if (mode === "loading") return <div className="p1-skel p1-teasers" aria-busy="true" aria-label="Loading what RATEM noticed">{[74, 74, 74].map((h, i) => <span key={i} style={{ height: h, borderRadius: 16 }} />)}</div>;
   // Which candidates are eligible in each review state (sample). New / Changed you've already opened count as distinctive.
   // Stale: the refresh after your latest match failed, so only what was there before it shows (no New / Changed).
-  const pool = CANDIDATES.filter((c) =>
+  // D-56: Goal Contributions in Your Big Calls is Premium, so it only gets noticed for a Premium fan.
+  const pool = CANDIDATES.filter((c) => (c.id !== "callsga" || edges.plan === "premium")).filter((c) =>
     mode === "none" ? false
     : mode === "new" ? c.why !== "changed"
     : mode === "changed" ? c.why !== "new"
