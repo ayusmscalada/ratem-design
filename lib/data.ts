@@ -118,7 +118,8 @@ export type EdgeStates = {
   premium: boolean;
   /**
    * How a fan sees the Premium cards: the two You vs Fans cards (When You Strongly Disagreed, Where You Agree Most) and,
-   * since D-49, Your MOTM Picks in MOTM Profile (plus the MOTM Profile tile on the Journal home).
+   * since D-49, Your MOTM Picks in MOTM Profile (plus the MOTM Profile tile on the Journal home); since D-56 Goal Contributions in
+   * Your Big Calls; since D-57 the whole Your MOTM, deeper section.
    * hidden = the free launch (they are not there), teaser = the free-user proposal waiting for product approval,
    * premium = an entitled fan (the cards in place, as designed).
    */
@@ -133,6 +134,12 @@ export type EdgeStates = {
    * a new card qualifies while the screen is open ("new").
    */
   callsStatus: "ready" | "loading" | "error" | "checking" | "new";
+  /**
+   * D-57 review: how many Your MOTM, deeper cards qualify (Premium fan). real = from the sample ratings; 0–3 force a count in
+   * the fixed order (1 = Home or Away alone, 2 = + Wins and Losses, 3 = all). deeperStatus = the set loading or failing.
+   */
+  deeper: "real" | "0" | "1" | "2" | "3";
+  deeperStatus: "ready" | "loading" | "error";
   /** Rare moments (after launch): the gold record card at the end of the story and the "Your records" shelf. */
   rare: boolean;
   /** Story card 6 (Your MOTM vs the fans): the fans' vote has two players level at the top. */

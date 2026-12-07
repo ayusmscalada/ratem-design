@@ -7,7 +7,7 @@ import {
   AGREEMENT, ALIGNED_WITHIN, BASELINE, CLUB, JOURNAL_MATCHES, JOURNAL_TABS, MIN_MATCHES, MY_PLAYERS, MY_POSITIONS, OPEN_MATCH, RESULT_MIN, managerUsualBefore,
   PLAYER_VS_FANS, RANGE_ALL, SEASON, STREAK, STRONG_DISAGREE, STRONG_GAP, playerByResult, playerSeason, avg,
   ABOVE_BELOW, ALL_SCORES, GA_ALL, GA_MIN, HOW_MIN, PLAYER_GA_FANS, SALAH_FULL_DEMO, countScores, motmRange, playerGoalEffect, scoreHabits, fansManagerFor, FAN_MIN_RATINGS, kitOf, lineupFor, motmBoldest, bigCallsEligible, type BigCallKey, motmByPosition, motmOutput, motmPicks, motmProfile, motmStandout, MOTM_MIN, patternOf, playerMatches, season, subsFor, type JournalMatch, type Result, type JournalTabId, type LineupRating, type MyPlayer,
-  archetype, fanDna, type DnaTrait, managerByResult, managerVsFans, motmByResult, motmByVenue, MOTM_INDEPENDENCE, PERCENTILES,
+  archetype, fanDna, type DnaTrait, managerByResult, managerVsFans, motmByResult, motmByVenue, MOTM_INDEPENDENCE, PERCENTILES, deeperEligible, type DeeperKey,
   RARE_NAME, rareMoments, type RareRecord,
 } from "@/lib/journal";
 import { MANAGER, RATED_FIXTURES, type EdgeStates } from "@/lib/data";
@@ -2388,10 +2388,12 @@ function PremiumVsFansTeaser() {
  * the end of MOTM Profile with the card's name and question only: no player, number or match from the fan's data.
  */
 function PremiumMotmTeaser() {
-  return <PremiumTeaser id="prem-motm" title="Two more MOTM cards" items={[
+  return <PremiumTeaser id="prem-motm" title="More on your MOTM" items={[
     { name: "Your MOTM Picks", q: "Who do you name MOTM, and how highly do you rate them?", tone: "gold" },
     // D-56: name and question only, so a free fan never sees the counts.
     { name: "Goal Contributions in Your Big Calls", q: "Did your big calls come with a goal or an assist?", tone: "gold" },
+    // D-57: the whole section, named once. No counts, picks or matches.
+    { name: "Your MOTM, deeper", q: "Wins and losses, how independent you are, home or away.", tone: "gold" },
   ]} />;
 }
 
@@ -3208,6 +3210,41 @@ function BigCalls({ matches }: { matches: JournalMatch[] }) {
   );
 }
 
+/** D-57 review: which Your MOTM, deeper cards qualify at each forced count, always in the set's fixed order. */
+const DEEPER_FORCED: Record<Exclude<EdgeStates["deeper"], "real">, DeeperKey[]> = {
+  "0": [], "1": ["venue"], "2": ["motmwl", "venue"], "3": ["motmwl", "independent", "venue"],
+};
+
+/**
+ * D-57 · Your MOTM, deeper is Premium as a whole section: one Premium badge on the set head, the populated cards as
+ * designed. Only the cards that qualify take a slot (deeperEligible), in the fixed order Wins and Losses, Independence,
+ * Home or Away, so a card that isn't ready never sits in front of one that is. One = that card alone (no counter, no
+ * steps); none = the head and one quiet line. Loading and error are states of the set, never an insight.
+ * A free fan doesn't get the section (hidden, the default) or sees it named in the Premium teaser (proposal).
+ */
+function MotmDeeper({ matches }: { matches: JournalMatch[] }) {
+  const { edges, setEdges } = usePrototype();
+  const { compared } = useSettled(matches);
+  const real = deeperEligible(matches, compared);
+  const forced = edges.deeper === "real" ? null : DEEPER_FORCED[edges.deeper];
+  const ok = (k: DeeperKey) => (forced ? forced.includes(k) : real[k]);
+  const retry = () => {
+    setEdges({ deeperStatus: "loading" });
+    setTimeout(() => setEdges({ deeperStatus: "ready" }), 900);
+  };
+  return (
+    <SwipeSet id="motm-premium" badge={<PremiumBadge />} title="Your MOTM, deeper" sub="Wins and losses, how independent you are, home or away"
+      status={edges.deeperStatus} onRetry={retry}
+      more="More Premium MOTM insights appear as you rate more matches."
+      empty="Your deeper MOTM insights show once you've rated enough wins, losses, home and away matches."
+      cards={[
+        { key: "motmwl", title: "Your MOTM in Wins and Losses", ready: ok("motmwl"), node: <MotmWinsLosses matches={matches} /> },
+        { key: "independent", title: "Your MOTM Independence", ready: ok("independent"), node: <MotmIndependence matches={matches} /> },
+        { key: "venue", title: "Home or Away", ready: ok("venue"), node: <MotmHomeAway matches={matches} /> },
+      ]} />
+  );
+}
+
 export function JournalTab({ tab }: { tab: JournalTabId }) {
   const { edges, fixtures } = usePrototype();
   const router = useRouter();
@@ -3256,22 +3293,16 @@ export function JournalTab({ tab }: { tab: JournalTabId }) {
             3 Dec (client): only the big calls you've earned show; no placeholder cards. D-52: the review states remount
             the set (key), so "New" always starts from the three-card set. */}
         <BigCalls key={edges.callsStatus} matches={mm} />
-        <SwipeSet id="look" title="What you look for" sub="What your MOTM picks have in common" then={edges.premium ? { id: "motm-premium", title: "Your MOTM, deeper" } : undefined}
+        <SwipeSet id="look" title="What you look for" sub="What your MOTM picks have in common" then={edges.plan === "premium" ? { id: "motm-premium", title: "Your MOTM, deeper" } : undefined}
           more="More about your MOTM picks appears as you rate more matches." cards={[
           { key: "bypos", title: "MOTM Picks by Position", node: <MotmByPosition matches={matches} /> },
           { key: "output", title: "Goals & Assists", node: <MotmOutput matches={matches} /> },
           { key: "standout", title: "Your Standout Factor", ready: standoutReady, node: <MotmStandout matches={matches} /> },
         ]} />
+        {/* D-57: the whole Your MOTM, deeper section is Premium. Entitled: in place, eligible cards only. Free: hidden (launch)
+            or named in the teaser (proposal); every other MOTM Profile card keeps its access. */}
+        {edges.plan === "premium" && <MotmDeeper key={edges.deeperStatus} matches={matches} />}
         {edges.plan === "teaser" && <PremiumMotmTeaser />}
-        {edges.premium && (
-          <PremiumLater note="Premium · later. Deeper MOTM cards come after the free Journal.">
-            <SwipeSet id="motm-premium" title="Your MOTM, deeper" sub="Wins and losses, how independent you are, home or away" cards={[
-              { key: "motmwl", title: "Your MOTM in Wins and Losses", node: <MotmWinsLosses matches={matches} /> },
-              { key: "independent", title: "Your MOTM Independence", node: <MotmIndependence matches={matches} /> },
-              { key: "venue", title: "Home or Away", node: <MotmHomeAway matches={matches} /> },
-            ]} />
-          </PremiumLater>
-        )}
       </>
     ),
     // 24 Nov (Michel + Warren): Baseline = your normal level vs the fans, Range = how wide you go, How You Rate = the

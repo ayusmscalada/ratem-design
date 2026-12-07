@@ -28,6 +28,8 @@ export type SwipeCard = { key: string; node: ReactNode; title: string; taps?: bo
 export type SetStatus = "ready" | "loading" | "error" | "checking";
 
 const GAP = 10;
+/** "Your MOTM, deeper" → "your MOTM, deeper": only the first letter, so MOTM keeps its capitals. */
+const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /**
  * Related cards you swipe through, so the MOTM Profile doesn't become a long scroll (Michel, 10 Nov).
@@ -133,7 +135,7 @@ export function SwipeSet({ id, title, sub, cards: all, then, more, empty, badge,
     return (
       <section className="j-set solo" aria-labelledby={`${id}-title`} aria-busy="true">
         {head(false)}
-        <div className="moment j-set-skel" aria-label={`Loading ${title.toLowerCase()}`}>
+        <div className="moment j-set-skel" aria-label={`Loading ${lower(title)}`}>
           <div className="skeleton"><span style={{ width: "62%" }} /><span style={{ width: "88%" }} /><span style={{ width: "74%" }} /><span style={{ width: "52%" }} /></div>
         </div>
       </section>
@@ -145,7 +147,7 @@ export function SwipeSet({ id, title, sub, cards: all, then, more, empty, badge,
         {head(false)}
         <div className="j-set-more j-set-error" role="alert">
           <i aria-hidden />
-          <span><b>Couldn&apos;t load {title.toLowerCase()}</b> The rest of your Journal is up to date.</span>
+          <span><b>Couldn&apos;t load {lower(title)}</b> The rest of your Journal is up to date.</span>
           {onRetry && <button type="button" className="j-set-retry" onClick={onRetry}>Try again</button>}
         </div>
       </section>

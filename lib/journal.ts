@@ -300,6 +300,29 @@ export function bigCallsEligible(all: JournalMatch[], compared: JournalMatch[]):
   };
 }
 
+/**
+ * D-57 · Your MOTM, deeper (Premium, the whole section). Fixed order; only the cards that qualify are shown.
+ * - Wins and Losses: your own picks, so every rated match counts; needs RESULT_MIN+ wins and losses.
+ * - Independence: final fan results only; needs MIN_MATCHES+ compared matches (and the all-fans comparison from the backend).
+ * - Home or Away: final fan results only; needs MOTM_MIN.fanPick+ home and away matches.
+ */
+export const DEEPER = [
+  { key: "motmwl", title: "Your MOTM in Wins and Losses" },
+  { key: "independent", title: "Your MOTM Independence" },
+  { key: "venue", title: "Home or Away" },
+] as const;
+export type DeeperKey = (typeof DEEPER)[number]["key"];
+
+export function deeperEligible(all: JournalMatch[], compared: JournalMatch[]): Record<DeeperKey, boolean> {
+  const [w, l] = motmByResult(all);
+  const { home, away } = motmByVenue(compared);
+  return {
+    motmwl: w.n >= RESULT_MIN && l.n >= RESULT_MIN && w.picks.length > 0,
+    independent: compared.length >= MIN_MATCHES,
+    venue: home.n >= MOTM_MIN.fanPick && away.n >= MOTM_MIN.fanPick,
+  };
+}
+
 export type StandoutSide = { motm: string; rating: number; next: string; nextRating: number; gap: number };
 
 /**
