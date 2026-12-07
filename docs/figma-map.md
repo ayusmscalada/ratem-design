@@ -1296,3 +1296,21 @@ D-33 / RAT-73, 27 Nov (prototype and Figma): compact Insights header plus a coll
 - **Spec board** `71:42554` "Goal Contributions in Your Big Calls · spec" in section 08 at x 4980, y 1951 (now 2112 tall): six case cards "Copy cases · cards" `79:42577` (answer + pairs only, detached crops), copy cases (none / fewer / half / more / all / no agreed), free vs Premium, changed parts only.
 - **Prototype:** `bigCallsGACopy()` + `?gacase=` in `components/Journal.tsx`; card only in the set when `?plan=premium`; CSS in the D-56 block of `app/globals.css`.
 - Report `Dec 7-3.pdf`.
+
+### 7 Dec · Your MOTM, deeper is Premium, eligible cards only (RATEM TEAM file)
+
+- **Flow** (section 08, MOTM Profile): `67:60871` (10 Wins and Losses · 1 of 3 · Premium), `67:60887` (11 Independence · 2 of 3 · Premium), `67:60807` (12 Home or Away · 3 of 3 · Premium).
+  - Each set head has a Premium badge instance (main `1:66895`).
+  - Footers swapped to Set footer `Steps=3` (12 had 4, 10/11 had 2), with the right step lit and the Next labels restored.
+  - "(later)" dropped from the inner card frame names.
+- **Spec board** `81:42562` "Your MOTM, deeper · spec" in section 08 at x 4980, y 4143 (under the Goal Contributions board).
+  - Card counts row `81:42788`: 0 cards, 1 card (Home or Away alone, no counter or footer, with a quiet line), 2 cards (1 of 2, Steps=2, Next Home or Away).
+  - States row `81:42984`: Loading, Error, Free fan (teaser).
+  - Rules: scope, order, the three eligibility tests, no slot, return, backend.
+- **Teasers** `80:42615` (Goal Contributions board) and `80:42634` (MOTM detail board): detached, now "More on your MOTM" with a third item, Your MOTM, deeper.
+- **Scope row** `67:65951` now reads "Premium · whole section".
+- **Prototype:**
+  - `MotmDeeper` in `components/Journal.tsx`, plus `deeperEligible` / `DEEPER` in `lib/journal.ts`.
+  - It only shows with `?plan=premium`.
+  - Review links: `?deeper=0..3` and `?deeperStatus=loading|error`.
+- Report `Dec 7-4.pdf`.
