@@ -15,6 +15,7 @@ import { StandoutScene } from "./StandoutScene";
 import { RopeScene } from "./RopeScene";
 import { PremiumBadge, label, useJournalMatches } from "./Journal";
 import { usePrototype } from "./Provider";
+import { useReviewValue } from "./SwipeSet";
 import { Delta, Img, Kit, ManagerShirt, RecordMedal, TeamLogo, useStoryAnnounce, fmt1, gapOf, round1 } from "./ui";
 
 /*
@@ -219,7 +220,8 @@ function extraMoments(m: JournalMatch, matches: JournalMatch[], soFar: string, f
         <>
           <h2 className="sm-title">One up, one down</h2>
           <RunPair up={up} down={down} />
-          <p className="sm-line">You&apos;re consistently rewarding <b>{up.p.short}</b> while rating <b>{down.p.short}</b> more harshly.</p>
+          {/* D-52: what the two runs are, in your ratings; no motive ("rewarding", "more harshly"). */}
+          <p className="sm-line">Two runs at once: <b>{up.p.short}</b> above your usual for him, <b>{down.p.short}</b> below.</p>
           <p className="sm-swipe">Swipe to see each run<Img src="chevron-right.svg" size={14} /></p>
         </>
       )),
@@ -737,6 +739,8 @@ function buildMoments(m: JournalMatch, lineup: LineupRating[], matches: JournalM
 
 export function MatchStory({ id, reveal, start = 0, startKey }: { id: string; reveal: boolean; start?: number; startKey?: string }) {
   const router = useRouter();
+  // D-53: opened from Home's rated card (?from=home), Close returns to Home on the same card.
+  const closeHref = useReviewValue("from") === "home" ? "/home" : "/my-journal";
   const { fixtures, rateFixture, edges, markStorySeen } = usePrototype();
   const matches = useJournalMatches();
   const m = matches.find((x) => x.id === id);
@@ -810,17 +814,17 @@ export function MatchStory({ id, reveal, start = 0, startKey }: { id: string; re
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "ArrowRight") go(1);
       if (e.key === "ArrowLeft") go(-1);
-      if (e.key === "Escape") router.push("/my-journal", { scroll: false });
+      if (e.key === "Escape") router.push(closeHref, { scroll: false });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, router]);
+  }, [go, router, closeHref]);
 
   if (!m) {
     const notRated = id === "open" && openFixture && !openFixture.youRated;
     return (
       <div className="story tone-end">
-        <div className="story-top"><Link href="/my-journal" scroll={false} className="story-close" aria-label="Close"><Img src="close.svg" size={22} /></Link></div>
+        <div className="story-top"><Link href={closeHref} scroll={false} className="story-close" aria-label="Close"><Img src="close.svg" size={22} /></Link></div>
         <div className="story-stage"><div className="sm-body">
           {notRated ? (
             <>
@@ -856,7 +860,7 @@ export function MatchStory({ id, reveal, start = 0, startKey }: { id: string; re
         <div className="story-head">
           <TeamLogo name={m.opp} size={30} />
           <span className="story-fx"><b>{label(m)}</b><small>{m.date} · {m.score} {m.result}</small></span>
-          <Link href="/my-journal" scroll={false} className="story-close" aria-label="Close match insights"><Img src="close.svg" size={22} /></Link>
+          <Link href={closeHref} scroll={false} className="story-close" aria-label="Close match insights"><Img src="close.svg" size={22} /></Link>
         </div>
         <nav className="story-groups" aria-label="Insight groups">
           <button className={cur.group === "you" ? "on" : ""} aria-current={cur.group === "you" ? "step" : undefined} onClick={() => setI(0)}>Your Patterns</button>

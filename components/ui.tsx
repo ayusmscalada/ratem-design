@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { KIT, LOGOS, LOW_SAMPLE_MATCHES } from "@/lib/data";
 import { usePrototype } from "./Provider";
-import { useReviewParam } from "./SwipeSet";
+import { useReviewValue } from "./SwipeSet";
 
 export function Img({ src, size, w, h, alt = "", style }: { src: string; size?: number; w?: number; h?: number; alt?: string; style?: CSSProperties }) {
   // eslint-disable-next-line @next/next/no-img-element
@@ -411,27 +411,57 @@ export function Delta({ value, suffix = "", className = "" }: { value: number; s
   return <span className={`delta ${tone} ${className}`}>{text}{suffix}</span>;
 }
 
+/**
+ * D-49 · "How this works", the sheet behind every card's ⓘ (Journal and Club Hub). Same order on every card:
+ * 1. What's counted: the card's own context line (measure · sample · season), repeated, never moved off the card.
+ * 2. How it's worked out: the card's note (the method and the minimum).
+ * 3. What it doesn't say: one fixed line, a pattern in the ratings, not the reason behind it.
+ * The shared sheet (one sheet style app-wide): Close, a swipe down, a tap outside or Escape closes it, and focus goes
+ * back to the ⓘ. Long text scrolls inside the sheet while the handle and header stay put; the page behind doesn't move.
+ */
+export function InfoSheet({ open, onClose, title, context, note }: { open: boolean; onClose: () => void; title: string; context?: ReactNode; note: ReactNode }) {
+  return (
+    <Sheet open={open} onClose={onClose} label={`How this works: ${title}`}>
+      <div className="sheet-header info-sheet-head">
+        <div>
+          <small className="info-eyebrow">How this works</small>
+          <h2>{title}</h2>
+        </div>
+        <button aria-label="Close" onClick={onClose}><Img src="close.svg" size={24} /></button>
+      </div>
+      <div className="info-sheet">
+        {context && <section><h3>What&apos;s counted</h3><p>{context}</p></section>}
+        <section><h3>How it&apos;s worked out</h3><p>{note}</p></section>
+        <section><h3>What it doesn&apos;t say</h3><p>It shows a pattern in the ratings, not the reason behind it.</p></section>
+        <button type="button" className="btn secondary block" onClick={onClose}>Got it</button>
+      </div>
+    </Sheet>
+  );
+}
+
 /** One insight. Order follows the handbook: question, title, context, answer, evidence, action, disclosure. */
-export function Moment({ id, question, title, context, accent = "blue", filter, children, note, action, isNew, failed }: {
+export function Moment({ id, question, title, context, accent = "blue", filter, children, note, action, isNew, failed, badge }: {
   id?: string; question: string; title: string; context?: ReactNode; accent?: "blue" | "sky" | "gold" | "coral" | "violet" | "green";
   filter?: ReactNode; children: ReactNode; note?: ReactNode; action?: ReactNode; isNew?: boolean;
   /** Partial failure: this card couldn't load, the rest of the screen is fine. */
   failed?: { onRetry: () => void };
+  /** D-49: a label in front of the question, e.g. the Premium badge on an entitled fan's Premium card. */
+  badge?: ReactNode;
 }) {
   const { edges } = usePrototype();
   const lowSample = edges.sample === "low" && edges.season === "current" && !failed;
   // 1 Dec (client): how a card is worked out sits behind one small ⓘ, not in a paragraph that's always on screen.
-  // Review link ?info=open opens every explanation at once.
-  const infoLink = useReviewParam("info", "open");
+  // D-49: the ⓘ opens the shared "How this works" sheet. Review link ?info=<card id> opens that card's sheet.
+  const infoLink = useReviewValue("info");
   const [infoPicked, setInfo] = useState<boolean | null>(null);
-  const info = !!note && (infoPicked ?? infoLink);
-  const autoId = useId();
-  const infoId = `${id ?? autoId.replace(/:/g, "")}-info`;
+  const info = !!note && (infoPicked ?? (!!id && infoLink === id));
+  // Stable, so the sheet's focus handling doesn't re-run on every render of the card.
+  const closeInfo = useCallback(() => setInfo(false), []);
   return (
     <section id={id} className={`moment accent-${accent}`} aria-labelledby={id ? `${id}-title` : undefined}>
       <div className="moment-top">
         <div>
-          <p className="moment-q">{isNew && <span className="new-dot">New</span>}{question}</p>
+          <p className="moment-q">{badge}{isNew && <span className="new-dot">New</span>}{question}</p>
           <h2 id={id ? `${id}-title` : undefined}>{title}</h2>
           {context && <p className="moment-context">{context}</p>}
         </div>
@@ -439,19 +469,14 @@ export function Moment({ id, question, title, context, accent = "blue", filter, 
           <div className="moment-tools">
             {filter}
             {note && (
-              <button type="button" className={`moment-info-btn${info ? " on" : ""}`} aria-expanded={info} aria-controls={infoId} aria-label="How this is worked out" onClick={() => setInfo(!info)}>
+              <button type="button" className={`moment-info-btn${info ? " on" : ""}`} aria-haspopup="dialog" aria-label={`How this works: ${title}`} onClick={() => setInfo(true)}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="12" cy="12" r="9.5" /><path d="M12 11v5.5" /><circle cx="12" cy="7.6" r=".6" fill="currentColor" /></svg>
               </button>
             )}
           </div>
         )}
       </div>
-      {info && (
-        <div className="moment-info" id={infoId} role="note">
-          <b>How this works</b>
-          <p>{note}</p>
-        </div>
-      )}
+      {note && <InfoSheet open={info} onClose={closeInfo} title={title} context={context} note={note} />}
       {lowSample && <p className="low-sample">Early days: based on only {LOW_SAMPLE_MATCHES} rated matches, so this can still change a lot.</p>}
       {failed ? (
         <div className="state-panel error card-error" role="alert">

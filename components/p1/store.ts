@@ -53,3 +53,35 @@ export function useWindowClosed() {
 export function useMounted() {
   return useSyncExternalStore(noSubscribe, () => true, () => false);
 }
+
+/*
+ * D-53 · coming back to Home. Before Home sends you to Match insights, Compare line-ups, a RATEM noticed card or a
+ * Compare ratings page, it notes the tab you were on, the scroll position and the card you tapped. Back on Home the
+ * same tab opens at the same place, so you land on the card you left from. Read once, then cleared.
+ */
+const RETURN_KEY = "p1-home-return";
+const TAB_KEY = "p1-home-tab";
+export type HomeTab = "mine" | "following";
+export function rememberHome(tab: HomeTab, card?: string) {
+  try {
+    const y = document.querySelector(".screen")?.scrollTop ?? 0;
+    sessionStorage.setItem(RETURN_KEY, JSON.stringify({ tab, y, card }));
+    sessionStorage.setItem(TAB_KEY, tab);
+  } catch { /* private mode: Home opens at the top */ }
+}
+export function takeHomeReturn(): { tab: HomeTab; y: number; card?: string } | null {
+  try {
+    const raw = sessionStorage.getItem(RETURN_KEY);
+    if (!raw) return null;
+    sessionStorage.removeItem(RETURN_KEY);
+    return JSON.parse(raw);
+  } catch { return null; }
+}
+const tabSubs = new Set<() => void>();
+const readTab = () => { try { return (sessionStorage.getItem(TAB_KEY) as HomeTab | null) ?? "mine"; } catch { return "mine" as HomeTab; } };
+/** The Home tab for this visit: kept in the session so Back from a Following page reopens Following. */
+export function useSessionHomeTab(): [HomeTab, (t: HomeTab) => void] {
+  const v = useSyncExternalStore((cb) => { tabSubs.add(cb); return () => { tabSubs.delete(cb); }; }, readTab, () => "mine" as HomeTab);
+  const set = (t: HomeTab) => { try { sessionStorage.setItem(TAB_KEY, t); } catch { /* ignore */ } tabSubs.forEach((f) => f()); };
+  return [v, set];
+}

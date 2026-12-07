@@ -2992,6 +2992,18 @@ a.fm-note::after { inset: -14px -4px; }
 .rs-track em.j-usual-end.hi { transform: none; border-radius: 6px 6px 6px 0; }
 .rs-track em.j-usual-end.hi::after { left: 0; margin-left: 0; }
 .j-range-def { font-size: 11.5px; line-height: 16px; color: var(--text-meta); }
+/* D-50 · usual range end labels (UsualRangeBar): 40 px boxes outside each end, so they never overlap; a separate pin
+   marks the exact value; near 0 or 10 a box slides inside the track and rounds fully; equal ends = one centred box. */
+.j-usual-bar .rs-track em.j-usual-end { width: 40px; padding: 3px 0; text-align: center; transform: none; }
+.j-usual-bar .rs-track em.j-usual-end::after { display: none; }
+.j-usual-bar .rs-track em.j-usual-end.lo { left: clamp(0px, calc(var(--at) - 40px), calc(100% - 80px)); border-radius: 6px 6px 0 6px; }
+.j-usual-bar .rs-track em.j-usual-end.hi { left: clamp(40px, var(--at), calc(100% - 40px)); border-radius: 6px 6px 6px 0; }
+.j-usual-bar .rs-track em.j-usual-end.one { left: clamp(0px, calc(var(--at) - 20px), calc(100% - 40px)); border-radius: 6px; }
+.j-usual-bar .rs-track em.j-usual-end.edge { border-radius: 6px; }
+.j-usual-bar .rs-track em.j-usual-end.both { width: auto; padding: 3px 8px; }
+.j-usual-bar .rs-track em.j-usual-end.both.at-right { left: auto; right: 0; border-radius: 6px 6px 0 6px; }
+.j-usual-bar .rs-track em.j-usual-end.both.at-left { left: 0; border-radius: 6px 6px 6px 0; }
+.j-usual-bar .rs-track b.j-usual-pin { position: absolute; left: clamp(1px, var(--at), calc(100% - 1px)); bottom: 4px; width: 2px; height: 14px; margin-left: -1px; background: var(--you-text); }
 /* 6 · picks by position: counts as 7/13 */
 #bypos .pos-list li { grid-template-columns: 122px 46px 1fr; }
 /* 7 · your MOTM picks for one player */
@@ -3123,14 +3135,57 @@ a.fm-note::after { inset: -14px -4px; }
 /* 3 Dec (client) · MOTM range ends: the player and the rating he got, then where and when ("Salah 7.4 · @ Brighton · 18 Feb") */
 .range-ends.j-ext > .j-ext-row.named > .j-ext-text { flex: 1; display: grid; gap: 2px; min-width: 0; }
 .j-ext-v { font-style: normal; font-weight: 800; }
+/* D-49: the end row wraps only between its chunks: "name rating" · "@ opponent" · "date". Long opponents wrap at their own spaces. */
+.j-ext-line > .j-ext-who, .j-ext-line > .j-ext-when { white-space: nowrap; }
+.j-ext-line > .j-ext-where { overflow-wrap: anywhere; }
 .j-ext-v.low { color: var(--status-negative); }
 .j-ext-v.high { color: var(--status-positive); }
 /* 3 Dec (client) · Above or Below: three players, then See all */
 .j-see-all { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; border-radius: 14px; font-size: 13.5px; font-weight: 700; color: #fff; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+.j-see-all:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* D-51 · rows opened by See all fade in under the first three, a few ms apart; none with reduced motion */
+.ab-list li.ab-more, .j-differ li.ab-more { animation: ab-in .22s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(min(var(--i), 8) * 30ms); }
+@keyframes ab-in { from { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .ab-list li.ab-more, .j-differ li.ab-more { animation: none; } }
+/* names wrap at a hyphen or space, never cut with an ellipsis */
+.ab-name { flex-wrap: wrap; min-width: 0; overflow-wrap: break-word; }
+/* D-51 · Premium You vs Fans: the badge in an entitled set's head, and the free-user teaser (proposal) */
+.j-set-head h2 .prem-badge { display: flex; width: max-content; margin-bottom: 7px; font-family: var(--body, inherit); }
+.prem-teaser-wrap { display: grid; gap: 8px; }
+.j-review-tag { justify-self: start; padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; letter-spacing: .2px; color: var(--text-meta); box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); background: repeating-linear-gradient(135deg, rgba(255,255,255,.04) 0 6px, transparent 6px 12px); }
+.prem-teaser { display: grid; gap: 14px; padding: 18px 16px 16px; border-radius: 22px; background: radial-gradient(120% 90% at 100% 0%, rgba(255,211,77,.12), transparent 60%), linear-gradient(180deg, #0c1a52, #071038); box-shadow: inset 0 0 0 1px rgba(255,211,77,.35), 0 10px 30px rgba(0,0,0,.35); }
+.prem-teaser .pt-head { display: grid; justify-items: start; gap: 8px; }
+.prem-teaser .pt-head h2 { font-family: var(--display); font-size: 24px; line-height: 1; text-transform: uppercase; letter-spacing: .2px; }
+.prem-teaser .pt-list { list-style: none; display: grid; gap: 8px; }
+.prem-teaser .pt-list li { display: grid; gap: 3px; padding: 11px 14px 11px 16px; border-radius: 14px; background: rgba(0,0,0,.25); box-shadow: inset 3px 0 0 var(--c); }
+.prem-teaser .pt-list li.coral { --c: #ff7a6b; }
+.prem-teaser .pt-list li.gold { --c: var(--gold); }
+.prem-teaser .pt-list b { font-size: 14px; line-height: 18px; }
+.prem-teaser .pt-list span { font-size: 12.5px; line-height: 17px; color: var(--text-secondary); }
+.prem-teaser .btn.prem-cta { min-height: 44px; background: transparent; color: var(--gold); box-shadow: inset 0 0 0 1.5px var(--gold); }
 /* 3 Dec (client) · no placeholder cards: a set shows only the insights you've earned, plus one quiet line */
 .j-set-more { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 14px; font-size: 12px; line-height: 16px; color: var(--text-secondary); background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
 .j-set-more i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ratem-blue); box-shadow: 0 0 8px rgba(61,123,255,.8); }
 .j-set.solo .j-set-track { overflow: visible; }
+/* D-52 · set states. Checking = a match just closed (the dot pulses). New = a card qualified while you looked: a gold dot
+   on its segment and one line that takes you to it. Error = one compact line with Try again. Loading = one skeleton card. */
+.j-set-live:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.j-set-checking i { animation: pulse 1.2s ease-in-out infinite; }
+.j-set-new { width: 100%; border: 0; text-align: left; cursor: pointer; color: var(--text-secondary); font: inherit; font-size: 12px; box-shadow: inset 0 0 0 1px rgba(255,211,77,.35); background: rgba(255,211,77,.06); }
+.j-set-new span { flex: 1; min-width: 0; }
+.j-set-new b { color: var(--gold); font-weight: 700; }
+.j-set-new i { background: var(--gold); box-shadow: 0 0 8px rgba(255,211,77,.7); }
+.j-set-new svg { flex: none; color: var(--gold); }
+.j-set-error { box-shadow: inset 0 0 0 1px rgba(255,107,94,.45); }
+.j-set-error i { background: var(--live); box-shadow: 0 0 8px rgba(255,107,94,.6); }
+.j-set-error span { flex: 1; min-width: 0; }
+.j-set-error b { display: block; color: #fff; font-weight: 700; }
+.j-set-retry { flex: none; min-height: 32px; padding: 0 12px; border: 0; border-radius: 99px; background: rgba(255,255,255,.1); color: #fff; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.j-set-skel { min-height: 220px; }
+.j-set-steps button.fresh { position: relative; }
+.j-set-steps button.fresh::after { content: ""; position: absolute; top: 3px; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 6px rgba(255,211,77,.8); }
+.j-table .ab-more { animation: ab-in .22s ease-out both; animation-delay: calc(min(var(--i, 0), 8) * 30ms); }
+@media (prefers-reduced-motion: reduce) { .j-set-checking i, .j-table .ab-more { animation: none; } }
 .range-ends.j-ext > .j-ext-row.named > span.j-go { flex: none; display: inline-flex; }
 /* 3 Dec (view modes): the caption always keeps room for two lines, so switching modes never pushes the page down. */
 .j-view-note { display: block; min-height: 32px; line-height: 16px; }
@@ -3175,3 +3230,67 @@ a.fm-note::after { inset: -14px -4px; }
 .j-rank-key .motm-mark { margin-right: 1px; }
 .j-strong-row .vs-gap{justify-content:flex-end;font-size:12.5px}
 .j-strong-row .vs-gap b{font-size:14px}
+
+/* D-49 · "How this works" sheet behind every ⓘ: eyebrow, the card title, then What's counted / How it's worked out /
+   What it doesn't say, and Got it. Scrolls inside the sheet (handle and header stay); the page behind never scrolls. */
+.sheet { overscroll-behavior: contain; }
+.info-sheet-head { position: sticky; top: 17px; z-index: 1; background: #13308f; }
+.info-sheet-head .info-eyebrow { display: block; margin-bottom: 4px; font-size: 11px; line-height: 14px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: #4fc3ff; }
+.info-sheet { display: grid; gap: 10px; padding: 4px 16px calc(24px + env(safe-area-inset-bottom)); }
+.info-sheet section { padding: 12px 14px; border-radius: 14px; background: rgba(4,12,48,.45); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.info-sheet h3 { margin-bottom: 4px; font-size: 12px; line-height: 16px; font-weight: 700; color: var(--text-meta); }
+.info-sheet p { font-size: 15px; line-height: 22px; color: #fff; }
+.info-sheet section:last-of-type p { color: var(--text-secondary); }
+.info-sheet .btn.block { margin-top: 6px; min-height: 48px; }
+/* D-49: an entitled fan's Premium card carries the badge on its own line above the question. */
+.moment-q > .prem-badge { display: flex; width: max-content; margin: 0 0 8px; }
+
+/* D-53: a RATEM noticed card that isn't eligible any more opens its chapter with this line. */
+.j-missing { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.05); font-size: 12.5px; line-height: 17px; color: var(--text-secondary); }
+
+/* D-54 (4 Dec): status styles on every match card (Home's MatchHero and Club Hub's fixtures). Blue base for every
+   state; Rated gets a restrained "your ratings" green accent (never an agreement score); Missed is muted. The badge word
+   and icon always say the state too. "base" = today's look; A–D are candidates (?status=a|b|c|d, board at /match-states). */
+.badge svg { flex: none; }
+.badge.missed { background: rgba(255,255,255,.06); color: #c9d1ec; box-shadow: inset 0 0 0 1px rgba(255,255,255,.26); }
+.fixture { position: relative; isolation: isolate; }
+.match-hero:is(.st-a, .st-b, .st-c, .st-d).k-missed .comp-art { opacity: .45; }
+/* A · green edge */
+:is(.match-hero, .fixture).st-a:is(.k-rated, .k-final) { box-shadow: inset 4px 0 0 #03c86c, inset 0 0 0 1px rgba(3,200,108,.22); }
+:is(.match-hero, .fixture).st-a.k-missed { box-shadow: inset 4px 0 0 rgba(255,255,255,.3), inset 0 0 0 1px rgba(255,255,255,.1), inset 0 0 0 999px rgba(14,20,44,.34); }
+/* B · thin border (recommended) */
+:is(.match-hero, .fixture).st-b:is(.k-rated, .k-final) { box-shadow: inset 0 0 0 1.5px rgba(3,200,108,.85); }
+:is(.match-hero, .fixture).st-b.k-missed { box-shadow: inset 0 0 0 999px rgba(14,20,44,.34); }
+:is(.match-hero, .fixture).st-b.k-missed::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 1.5px dashed rgba(255,255,255,.32); pointer-events: none; }
+/* C · lower glow */
+:is(.match-hero, .fixture).st-c:is(.k-rated, .k-final) { box-shadow: inset 0 -2px 0 #03c86c, inset 0 -46px 36px -30px rgba(3,200,108,.42), inset 0 0 0 1px rgba(255,255,255,.08); }
+:is(.match-hero, .fixture).st-c.k-missed { box-shadow: inset 0 -2px 0 rgba(255,255,255,.28), inset 0 0 0 1px rgba(255,255,255,.08), inset 0 0 0 999px rgba(14,20,44,.34); }
+/* D · blue-green blend */
+:is(.match-hero, .fixture).st-d:is(.k-rated, .k-final) { box-shadow: inset 0 0 0 1px rgba(3,200,108,.22); }
+:is(.match-hero, .fixture).st-d.k-missed { box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+:is(.match-hero, .fixture).st-d:is(.k-rated, .k-final, .k-missed)::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, rgba(4,150,120,0) 38%, rgba(4,150,120,.3)); }
+:is(.match-hero, .fixture).st-d.k-missed::after { background: linear-gradient(180deg, rgba(36,44,76,.28), rgba(36,44,76,.6)); }
+/* Right after a confirmed submit: Open → Rated once, about 0.7 s, no movement beyond the badge settling. */
+@keyframes st-arrive { from { box-shadow: inset 0 0 0 1px rgba(255,194,61,.35); } }
+@keyframes st-fade-in { from { opacity: 0; } }
+@keyframes st-settle { from { opacity: 0; transform: translateY(3px); } }
+.match-hero.k-arrive { animation: st-arrive .7s ease-out .25s both; }
+.match-hero.st-d.k-arrive::after { animation: st-fade-in .7s ease-out .25s both; }
+.match-hero.k-arrive .badge.rated { animation: st-settle .45s ease-out .35s both; }
+.match-hero.k-arrive .p1-mc-note.saved { animation: st-settle .45s ease-out .55s both; }
+@media (prefers-reduced-motion: reduce) {
+  .match-hero.k-arrive, .match-hero.k-arrive::after, .match-hero.k-arrive .badge, .match-hero.k-arrive .p1-mc-note.saved { animation: none !important; }
+}
+/* D-54 check: long club names wrap on Club Hub fixture cards instead of ending in "…" (no ellipsis on names, 27 Nov). */
+.fixture .team-name { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+
+/* D-55 (7 Dec, client): the DNA art on the Rating Identity tile is about 1.5x bigger (68 wide, was 46) and its glow a
+   touch stronger. Negative margins keep the tile the same height as its neighbours, so the rail doesn't grow; the
+   helix's empty ends sit under the label and the number, never over them. Fan identity stays without DNA art. */
+.tile-art.j-art-dna { margin: -15px 0; pointer-events: none; }
+.tile-art.j-art-dna .j-dna-art { filter: drop-shadow(0 0 14px rgba(79,141,255,.5)) drop-shadow(0 8px 12px rgba(0,0,0,.4)); }
+.tile-art.j-art-dna + .tile-big { position: relative; }
+/* D-55: the switch between Your season insights and Your player ratings. Slightly tighter than the page rhythm (24) so
+   it reads as the control for the list under it, without a dead zone; the note keeps its two-line height so switching
+   modes never makes the list jump. */
+.hub-content > .j-view-wrap { margin: -4px 0 -10px; }

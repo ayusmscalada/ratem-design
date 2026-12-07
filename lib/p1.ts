@@ -168,3 +168,35 @@ export const PRIVACY_CARDS = [
   { id: "agreement", title: "Agreement score", on: true },
   { id: "range", title: "Rating range per player", on: false },
 ];
+
+/*
+ * D-53 (4 Dec): Following · person-to-person comparison. Same club, same match only (broader social visibility is a
+ * separate product decision). A followed fan's card shows "You & <name>" agreement and Compare ratings only when you
+ * both rated that match and enough players were rated by both of you.
+ *
+ * PEER_RULE is a PLACEHOLDER so the prototype can render: the agreement formula, the "close" distance, the minimum
+ * number of shared players and the precision are backend/product decisions. It is deliberately not the fans'
+ * ALIGNED_WITHIN, and no one else's line-up shows until visibility and consent rules are confirmed.
+ */
+export const PEER_RULE = { closeWithin: 0.5, minShared: 5 };
+
+export type PeerState = "both" | "they-only" | "few-shared" | "private" | "hidden" | "error";
+export type Peer = {
+  id: string; name: string; first: string; initials: string; rated: number; state: PeerState;
+  /** Journal match id the feed card belongs to. */
+  match: string; rating?: number; motm?: string; text?: string;
+  /** Their player ratings relative to yours, by line-up order (11) and by sub; undefined = they didn't rate him. */
+  deltas?: (number | undefined)[]; subs?: Record<string, number | undefined>;
+};
+
+/** Followed fans' activity on your last closed matches (sample). vs Inter = "rated", vs Hartberg = missed by you. */
+export const PEERS: Peer[] = [
+  { id: "sam", name: "Sam K.", first: "Sam", initials: "SK", rated: 48, state: "both", match: "rated", rating: 7.6, motm: "Salah", text: "Six goals and nobody defended. Salah dragged us back twice; the back line had a night to forget.",
+    deltas: [0.2, 0.9, -0.1, 0.3, 0, 0.4, -0.6, 0.2, 0.1, 1.1, -0.3], subs: { Jota: 0.2, Gakpo: undefined, Elliott: 0.5 } },
+  { id: "lena", name: "Lena M.", first: "Lena", initials: "LM", rated: 112, state: "both", match: "rated", rating: 6.9, motm: "Mac Allister", text: "Fun to watch, painful to defend. Mac Allister kept it ticking when it got chaotic.",
+    deltas: [-0.8, 0.4, -0.7, -0.9, 0.1, 1.0, 0.3, -0.6, -1.2, 0.2, -0.5], subs: { Jota: -0.4, Gakpo: 0.1, Elliott: undefined } },
+  { id: "tom", name: "Tom B.", first: "Tom", initials: "TB", rated: 27, state: "few-shared", match: "rated", rating: 7.3, motm: "Mac Allister", text: "Midfield won it back for us. Mac Allister was everywhere in the second half.",
+    deltas: [undefined, undefined, 0.3, undefined, undefined, undefined, undefined, 0.6, undefined, undefined, undefined], subs: {} },
+  { id: "marco", name: "Marco P.", first: "Marco", initials: "MP", rated: 63, state: "private", match: "rated", rating: 8.1, motm: "Núñez" },
+  { id: "sam-h", name: "Sam K.", first: "Sam", initials: "SK", rated: 48, state: "they-only", match: "hartberg", rating: 6.8, motm: "Van Dijk", text: "Scrappy one. Van Dijk won everything in the air." },
+];

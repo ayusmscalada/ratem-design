@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { CompetitionArt, CompetitionIcon, competitionKind } from "./CompetitionSkin";
 import { MatchBadge, type MatchState } from "./MatchState";
+import { useStatusStyle } from "./StatusStyle";
 import { TeamLogo } from "./ui";
 
 /**
@@ -11,17 +12,20 @@ import { TeamLogo } from "./ui";
  * with its icon, both crests with the team names under them, the score with a status pill under it, then one meta
  * line. Home (every state) and the Rate page use it too; only the state and what sits under it change.
  * `compact`: smaller crests and score, for the top of the rating screen where the player list needs the room.
+ * D-54: `st-*` is the status style candidate (StatusStyle); `arrive` plays the short Open → Rated change once, right
+ * after a confirmed submit (Home only).
  */
-export function MatchHero({ state, minute, badge, clock, competition, home, away, hs, as, kickoff, meta, urgent, compact, label, children }: {
+export function MatchHero({ state, minute, badge, clock, competition, home, away, hs, as, kickoff, meta, urgent, compact, label, arrive, children }: {
   state: MatchState; minute?: string; badge?: string; clock?: ReactNode; competition: string; home: string; away: string;
-  hs?: number; as?: number; kickoff?: string; meta?: ReactNode; urgent?: boolean; compact?: boolean; label?: string; children?: ReactNode;
+  hs?: number; as?: number; kickoff?: string; meta?: ReactNode; urgent?: boolean; compact?: boolean; label?: string; arrive?: boolean; children?: ReactNode;
 }) {
+  const st = useStatusStyle();
   const kind = competitionKind(competition);
   // The badge already says Live and the minute, so the pill under a live score just says it is in play.
   const pill = state === "live" ? "In play" : state === "upcoming" ? "Kick-off" : state === "pending" ? "Result pending" : "Full time";
   const crest = compact ? 52 : 72;
   return (
-    <article className={`task match-hero comp-${kind} k-${state}${urgent ? " k-urgent" : ""}${compact ? " compact" : ""}`} aria-label={label ?? `${home} v ${away}`}>
+    <article className={`task match-hero comp-${kind} k-${state} st-${st}${urgent ? " k-urgent" : ""}${arrive ? " k-arrive" : ""}${compact ? " compact" : ""}`} aria-label={label ?? `${home} v ${away}`}>
       <CompetitionArt kind={kind} />
       <div className="task-head">
         <MatchBadge state={state} minute={minute} label={badge} />

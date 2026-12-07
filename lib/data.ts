@@ -80,6 +80,8 @@ export const FIXTURES: Fixture[] = [
   { id: "live", date: "2026-03-07", dateLabel: "Sat 7 Mar", kickoff: "18:00", competition: "Bundesliga", venue: "Red Bull Arena", home: "Red Bull Salzburg", away: "Sturm Graz", homeScore: 1, awayScore: 1, status: "live", minute: "63′" },
   { id: "open", date: "2026-03-04", dateLabel: "Wed 4 Mar", kickoff: "20:30", competition: "Bundesliga", venue: "Allianz Stadion", home: "Rapid Wien", away: "Sturm Graz", homeScore: 0, awayScore: 2, status: "open", fanRating: 7.4, remaining: "23h 15m", fans: 666, youRated: false },
   { id: "rated", date: "2026-03-01", dateLabel: "Sun 1 Mar", kickoff: "21:00", competition: "Champions League", venue: "Merkur Arena", home: "Sturm Graz", away: "Inter", homeScore: 3, awayScore: 3, status: "closed", fanRating: 7.2, fans: 666 },
+  // D-54: a match whose window closed without your rating, so Club Hub can show Missed (same match as Home's missed card).
+  { id: "hartberg", date: "2026-02-28", dateLabel: "Sat 28 Feb", kickoff: "17:00", competition: "Bundesliga", venue: "Merkur Arena", home: "Sturm Graz", away: "Hartberg", homeScore: 1, awayScore: 0, status: "closed", fanRating: 6.9, fans: 540 },
   { id: "awaiting", date: "2026-02-24", dateLabel: "Tue 24 Feb", kickoff: "21:00", competition: "Champions League", venue: "Merkur Arena", home: "Sturm Graz", away: "Everton", homeScore: null, awayScore: null, status: "awaiting" },
   { id: "closed", date: "2026-02-18", dateLabel: "Wed 18 Feb", kickoff: "21:00", competition: "Champions League", venue: "Amex Stadium", home: "Brighton", away: "Sturm Graz", homeScore: 1, awayScore: 2, status: "closed", fanRating: 6.7, fans: 512 },
   { id: "mci-home", date: "2026-01-12", dateLabel: "Mon 12 Jan", kickoff: "21:00", competition: "Champions League", venue: "Merkur Arena", home: "Sturm Graz", away: "Manchester City", homeScore: 4, awayScore: 1, status: "closed", fanRating: 8.4, fans: 842 },
@@ -114,6 +116,23 @@ export type EdgeStates = {
   journal: "full" | "new";
   /** Premium previews: hidden for the free launch, shown to review how Premium will be teased. */
   premium: boolean;
+  /**
+   * How a fan sees the Premium cards: the two You vs Fans cards (When You Strongly Disagreed, Where You Agree Most) and,
+   * since D-49, Your MOTM Picks in MOTM Profile (plus the MOTM Profile tile on the Journal home).
+   * hidden = the free launch (they are not there), teaser = the free-user proposal waiting for product approval,
+   * premium = an entitled fan (the cards in place, as designed).
+   */
+  plan: "hidden" | "teaser" | "premium";
+  /**
+   * D-52 review: how many Big Calls cards qualify. real = from the sample ratings (all four); 0–4 force a count, in the
+   * fixed order (1 = Boldest Call, 2 = + Goals in Your Big Calls, 3 = + Where You Disagree Most, 4 = all).
+   */
+  calls: "real" | "0" | "1" | "2" | "3" | "4";
+  /**
+   * D-52 review: the Big Calls set while its data is loading, failed, still being worked out after a match closed, or when
+   * a new card qualifies while the screen is open ("new").
+   */
+  callsStatus: "ready" | "loading" | "error" | "checking" | "new";
   /** Rare moments (after launch): the gold record card at the end of the story and the "Your records" shelf. */
   rare: boolean;
   /** Story card 6 (Your MOTM vs the fans): the fans' vote has two players level at the top. */

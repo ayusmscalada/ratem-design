@@ -7,9 +7,10 @@ import { lineupFor } from "@/lib/journal";
 import { PicksCompare, Stat, picksFrom, type Picks } from "./Picks";
 import { useJournalMatches } from "./Journal";
 import { usePrototype } from "./Provider";
-import { AgreeMarker, MatchBadge, agreementOf, type MatchState } from "./MatchState";
+import { AgreeMarker, MATCH_BADGE, MatchBadge, agreementOf, type MatchState } from "./MatchState";
 import { PitchField } from "./PitchField";
 import { CrestHint, StoryCrest } from "./StoryCrest";
+import { useStatusStyle } from "./StatusStyle";
 import { useReviewValue } from "./SwipeSet";
 import { Img, Kit, PendingPill, RatingPill, TeamLogo } from "./ui";
 
@@ -168,11 +169,11 @@ function ActionArea({ fixture }: { fixture: Fixture }) {
   );
 }
 
-function footnote(f: Fixture) {
+function footnote(f: Fixture, state: MatchState) {
   switch (f.status) {
     case "live": return "Rating opens at full time.";
     case "open": return f.youRated ? null : `${f.fans} fans have rated so far.`;
-    case "closed": return "Final fan rating.";
+    case "closed": return state === "missed" ? "Final fan rating. You didn't rate this one." : "Final fan rating.";
     case "awaiting": return "Score not confirmed yet. Rating opens once the result is confirmed.";
   }
 }
@@ -183,7 +184,6 @@ export function MatchCard({ fixture, focused, openRatings }: { fixture: Fixture;
   const pending = fixture.status === "open" && !unlocked;
   const fixtureName = `${fixture.home} vs ${fixture.away}`;
   const r = result(fixture);
-  const note = footnote(fixture);
   // Shown once the user has rated (or the window closed); keeps updating until the 48h are up.
   const live = fixture.status === "open" && unlocked;
   const fans = useLiveFans(fixture.fans, live);
@@ -201,12 +201,15 @@ export function MatchCard({ fixture, focused, openRatings }: { fixture: Fixture;
     : mine && lineup ? picksFrom(lineup, mine.fanMotm, "fans") : { motm: short(SQUAD[1]), low: short(SQUAD[5]), high: short(SQUAD[1]) };
   const yourPicks = mine && lineup ? picksFrom(lineup, mine.myMotm, "you") : null;
   // D-46: the same status words as Home. Rated while the fans are still rating, Rated · final once their numbers are.
-  const state: MatchState = fixture.status === "live" ? "live" : fixture.status === "awaiting" ? "pending" : fixture.status === "open" ? (fixture.youRated ? "rated" : "open") : mine ? "final" : "missed";
+  // D-54: Missed only when your window closed without a rating. Signed out, a finished match is just Full time.
+  const state: MatchState = fixture.status === "live" ? "live" : fixture.status === "awaiting" ? "pending" : fixture.status === "open" ? (fixture.youRated ? "rated" : "open") : mine ? "final" : edges.account === "out" ? "played" : "missed";
+  const note = footnote(fixture, state);
+  const st = useStatusStyle();
   const lowSheet = () => openRatings({ mode: "lowest", scope: "match", title: fixtureName });
   const highSheet = () => openRatings({ mode: "top", scope: "match", title: fixtureName });
 
   return (
-    <article id={`fixture-${fixture.id}`} className={`fixture is-${fixture.status}${focused ? " focused" : ""}`} aria-label={`${fixtureName}, ${fixture.dateLabel}, ${fixtureBadge(fixture).label}`}>
+    <article id={`fixture-${fixture.id}`} className={`fixture is-${fixture.status} k-${state} st-${st}${focused ? " focused" : ""}`} aria-label={`${fixtureName}, ${fixture.dateLabel}, ${state === "live" ? fixtureBadge(fixture).label : MATCH_BADGE[state].label}`}>
       <header className="fx-meta">
         <span className="fx-when"><b>{fixture.competition}</b><span>{fixture.dateLabel}, {fixture.kickoff}</span></span>
         {r && fixture.status !== "awaiting" && <em className={`res ${r}`} title={{ W: "Win", D: "Draw", L: "Loss" }[r]}>{r}<span className="sr-only">{{ W: " win", D: " draw", L: " loss" }[r]}</span></em>}

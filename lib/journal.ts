@@ -96,7 +96,13 @@ export function season(matches: JournalMatch[]) {
 
 /** Matches in a row you've rated (current run). */
 export const STREAK = 6;
-/** Your usual (median) player rating vs the fans' median for the same matches. */
+/**
+ * Your usual (median) player rating vs the fans' median for the same matches.
+ * D-50: the one source for every place that shows it: the Rating Identity tile (preview), the Baseline card, Home's
+ * "RATEM noticed" teaser and Fan identity. Same metric, same label ("usual"), same rounding; nothing recomputes it.
+ * In the build, the preview and the expanded card once showed different pairs. The cause isn't assumed here; it's
+ * flagged for the data audit (see the D-50 spec board in Figma, section 08).
+ */
 export const BASELINE = { you: 6.8, fans: 7.0, ratings: 143 };
 /** Your usual (median) manager rating. Shown once, inside Manager vs Team (handbook P2-BASE-01). */
 export const MANAGER_BASELINE = 6.4;
@@ -164,7 +170,7 @@ export const PLAYER_VS_FANS: Record<string, { above: number; level: number; belo
 /* ---------- MOTM Profile (Michel, 10 Nov): new insights instead of "your MOTM picks" ---------- */
 
 /** Minimum samples before an MOTM insight speaks, so it never rests on one or two matches (Warren). */
-export const MOTM_MIN = { pair: 3, fanPick: 3, impact: 3, filter: 2, boldVotes: 100 };
+export const MOTM_MIN = { pair: 3, fanPick: 3, impact: 3, filter: 2, boldVotes: 100, bigCalls: 3 };
 
 /** Kit number for a player name (players you've rated, then the line-up). */
 export function kitOf(name: string) {
@@ -265,6 +271,33 @@ export function motmBoldest(matches: JournalMatch[]) {
   // 25 Nov: only picks that differed from the fans' top MOTM count, so the card can never call the fans' own favourite bold.
   const b = matches.filter((m) => m.fansRated >= MOTM_MIN.boldVotes && m.myMotm !== m.fanMotm).sort((x, y) => x.fanMotmShare - y.fanMotmShare)[0];
   return b ?? null;
+}
+
+/**
+ * D-52: the four Big Calls cards, in their fixed order, and the test each one must pass before it is shown. These are
+ * the cards' own thresholds (unchanged), kept in one place so the carousel only ever renders cards that qualify and the
+ * backend can return the same flags. `rule` is the plain-language version used in the spec and the ⓘ notes.
+ */
+export const BIG_CALLS = [
+  { key: "boldest", title: "Your Boldest Call", rule: `One match where your MOTM wasn't the fans' top pick and ${MOTM_MIN.boldVotes}+ fans rated` },
+  { key: "split", title: "Your MOTM Split", rule: `The same two players split you and the fans ${MOTM_MIN.pair}+ times` },
+  { key: "agreement", title: "Where You Disagree Most", rule: `Two or more players were the fans' MOTM in ${MOTM_MIN.fanPick}+ of your matches each` },
+  { key: "callsga", title: "Goals in Your Big Calls", rule: `${MOTM_MIN.bigCalls}+ big calls (matches where your MOTM wasn't the fans')` },
+] as const;
+export type BigCallKey = (typeof BIG_CALLS)[number]["key"];
+
+/**
+ * Which Big Calls a fan qualifies for. `all` includes a match whose fans are still rating (Boldest Call can show it with
+ * its Live line); `compared` is final fan results only, which the other three use.
+ */
+export function bigCallsEligible(all: JournalMatch[], compared: JournalMatch[]): Record<BigCallKey, boolean> {
+  const p = motmProfile(compared);
+  return {
+    boldest: motmBoldest(all) !== null,
+    split: Boolean(p.topPair),
+    agreement: Boolean(p.lowest),
+    callsga: p.splits.length >= MOTM_MIN.bigCalls,
+  };
 }
 
 export type StandoutSide = { motm: string; rating: number; next: string; nextRating: number; gap: number };
@@ -796,17 +829,25 @@ export const ABOVE_BELOW = { above: 22, level: 79, below: 35 };
  * Your MOTM Rating Range (Michel, 24 Nov): the rating you gave your Man of the Match in each match, as a range.
  * Usual = the middle half. Also: whether your lowest MOTM ratings all came in defeats, and your MOTM's average in wins.
  */
+/**
+ * D-49: the lowest and highest MOTM are single, real MOTM performances: the rating you gave your MOTM in that match
+ * (never his season average or his lowest rating in any match). A match only counts when it has everything the row
+ * shows: your rating for your MOTM, the opponent and the date. Ties are judged on the number shown (one decimal) and
+ * go to the most recent match, at both ends. `matches` is newest first.
+ */
 export function motmRange(matches: JournalMatch[], min = MIN_MATCHES) {
-  const rows = matches.flatMap((m) => { const v = motmRatingOf(m); return v === undefined ? [] : [{ m, v }]; });
+  const rows = matches.flatMap((m) => { const v = motmRatingOf(m); return v === undefined || !m.opp || !m.date ? [] : [{ m, v }]; });
   if (rows.length < min) return null;
   const s = [...rows].sort((a, b) => a.v - b.v);
+  const low = rows.reduce((a, b) => (round1(b.v) < round1(a.v) ? b : a));
+  const high = rows.reduce((a, b) => (round1(b.v) > round1(a.v) ? b : a));
   const at = (p: number) => s[Math.round((s.length - 1) * p)].v;
   const losses = rows.filter((r) => r.m.result === "L").length;
   const k = Math.min(3, losses);
   const wins = rows.filter((r) => r.m.result === "W");
   return {
     n: rows.length,
-    low: s[0], high: s[s.length - 1], usualLow: at(0.25), usualHigh: at(0.75),
+    low, high, usualLow: at(0.25), usualHigh: at(0.75),
     lowest: s.slice(0, k),
     lowestAllLosses: k >= 2 && s.slice(0, k).every((r) => r.m.result === "L"),
     winsAvg: wins.length ? round1(avg(wins.map((r) => r.v))) : null,

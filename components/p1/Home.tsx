@@ -16,18 +16,19 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { CLUB, SEASON } from "@/lib/data";
 import { BASELINE, JOURNAL_MATCHES, MIN_MATCHES, MY_PLAYERS, OPEN_MATCH, lineupFor, type JournalMatch } from "@/lib/journal";
-import { FOLLOWING_TAKES, ME, badgeFor } from "@/lib/p1";
+import { ME, PEERS, badgeFor } from "@/lib/p1";
 import { MatchHero } from "../MatchHero";
 import { AgreeMarker, MATCH_BADGE, agreementOf } from "../MatchState";
 import { useJournalMatches } from "../Journal";
 import { usePrototype } from "../Provider";
 import { useReviewParam, useReviewValue } from "../SwipeSet";
 import { Kit, MoreLine, Photo, TeamLogo } from "../ui";
-import { Avatar, Btn, FanTake, Icon, Medal, SectionTitle, StatTile, type IconName } from "./kit";
-import { useOpenRated } from "./store";
+import { Avatar, Btn, Icon, Medal, SectionTitle, StatTile, type IconName } from "./kit";
+import { PeerFeedCard, PeerFeedSkeleton } from "./Peer";
+import { rememberHome, takeHomeReturn, useOpenRated, useSessionHomeTab } from "./store";
 
 type Tab = "mine" | "following";
 
@@ -119,25 +120,49 @@ function Tabs({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
 }
 
 /*
- * D-46: Home shows at most two match cards, ranked open for rating (earliest closing first) > live > upcoming (only
- * within 24 hours of kick-off) > recent (newest first). One card design; only its state changes:
- * - open: Rate this match and the time left (amber in the last 6 hours);
+ * D-46: Home shows at most two match cards. One card design; only its state changes:
+ * - open: Rate this match and the time left (amber in the last 6 hours); a started draft shows how far you got;
  * - live / upcoming / pending: no Rate button, just when rating opens;
  * - rated: Rated, your average and MOTM, and Edit ratings with the time left. 3 Dec (product): ratings stay editable
  *   until the window closes and the fans' numbers stay hidden until then, so nobody edits toward the crowd;
+ * - closed (D-53): the window has closed but the fans' final numbers aren't in yet: ratings final, fans still pending;
  * - final: your average next to the fans' final one, with an agreement marker: a colour dot plus words, about
  *   similarity, never good or bad. The bands aren't agreed yet, so each sample match carries its marker as data;
  * - missed: the window closed without your rating; the fans' final number.
- * Review links: ?cards=two-open | open-upcoming | live-upcoming | recent | rated | none.
+ *
+ * D-53 (4 Dec) · the rated card stays useful after rating.
+ * - Every rated card (rated, closed, final) has two actions: Match insights (that match's insights, straight from Home)
+ *   and Compare line-ups (You vs Fans for that match, Pitch or List). Compare opens only on final fan results: before
+ *   that it says when it will open, and never suggests the fans' numbers are ready just because you submitted.
+ * - Retention, inside D-46's two-card cap: open to rate > your latest rated match ("retained") > live > upcoming (24h)
+ *   > other recent. So the rated card stays above a live or upcoming match, but never above a match you can rate.
+ * - It is replaced when (1) you rate a newer match (that one becomes the retained card), or (2) a newer match's window
+ *   closes without your rating (the missed card takes over). (3) If two matches are open to rate at once, both slots go
+ *   to rating; the rated card steps aside into Your latest ratings and comes back when a slot frees up.
+ * - Back from Match insights or Compare line-ups returns to Home on the same tab and scroll position.
+ * Review links: ?life=open | draft | just | rated | closed | final | next | two-open | no-lineup | missed, and the D-46
+ * ones ?cards=two-open | open-upcoming | live-upcoming | recent | rated | none.
  */
-type CardKind = "open" | "live" | "upcoming" | "pending" | "rated" | "final" | "missed";
+type CardKind = "open" | "live" | "upcoming" | "pending" | "rated" | "closed" | "final" | "missed";
 type Agree = { n: number; of: number };
 /** Agreement for a rated match, from the same line-up as My Journal, so a match never shows two different answers. */
-const agreeFor = (id: string): Agree | undefined => { const jm = JOURNAL_MATCHES.find((x) => x.id === id); return jm ? agreementOf(lineupFor(jm)) : undefined; };
-type HomeMatch = {
+const agreeFor = (id: string): Agree | undefined => { const jm = id === "open" ? OPEN_MATCH : JOURNAL_MATCHES.find((x) => x.id === id); return jm ? agreementOf(lineupFor(jm)) : undefined; };
+export type HomeMatch = {
   id: string; kind: CardKind; home: string; away: string; hs?: number; as?: number; competition: string; when: string;
   closes?: string; closesMin?: number; minute?: string; kickoff?: string; kickoffIn?: string; kickoffMin?: number;
   recency?: number; fans?: number; you?: number; fansAvg?: number; motm?: string; agree?: Agree; journalId?: string;
+  /** D-53: your latest rated match, kept on Home until it's replaced. */
+  retained?: boolean;
+  /** D-53: a started draft, players rated so far (of MIN 11). */
+  draft?: number;
+  /** D-53: just submitted (the first moments after Submit). */
+  just?: boolean;
+  /** D-53: no line-up data for this match (unsupported league or missing feed). */
+  noLineup?: boolean;
+  /** D-53: review link extras so the destination opens in the same state (the prototype's open match). */
+  q?: string;
+  /** D-54: play the short Open → Rated change once (Home, right after a confirmed submit: ?arrive=1). */
+  arrive?: boolean;
 };
 const M: Record<string, HomeMatch> = {
   rapid: { id: "rapid", kind: "open", home: "Rapid Wien", away: "Sturm Graz", hs: 0, as: 2, competition: "Bundesliga", when: "Wed 4 Mar", closes: "23h 15m", closesMin: 1395, fans: 666, journalId: "open" },
@@ -145,10 +170,19 @@ const M: Record<string, HomeMatch> = {
   salzburg: { id: "salzburg", kind: "live", home: "Red Bull Salzburg", away: "Sturm Graz", hs: 1, as: 1, competition: "Bundesliga", when: "Sat 7 Mar", minute: "63′" },
   austria: { id: "austria", kind: "upcoming", home: "Sturm Graz", away: "Austria Wien", competition: "Bundesliga", when: "Today", kickoff: "18:30", kickoffIn: "5h", kickoffMin: 300 },
   everton: { id: "everton", kind: "pending", home: "Sturm Graz", away: "Everton", competition: "Champions League", when: "Tue 24 Feb", recency: 3 },
-  rapidRated: { id: "rapid", kind: "rated", home: "Rapid Wien", away: "Sturm Graz", hs: 0, as: 2, competition: "Bundesliga", when: "Wed 4 Mar", closes: "23h 15m", fans: 666, you: OPEN_MATCH.you, fansAvg: 7.4, motm: "Salah", recency: 0, journalId: "open" },
+  rapidRated: { id: "rapid", kind: "rated", home: "Rapid Wien", away: "Sturm Graz", hs: 0, as: 2, competition: "Bundesliga", when: "Wed 4 Mar", closes: "23h 15m", fans: 666, you: OPEN_MATCH.you, fansAvg: 7.4, motm: "Salah", recency: 0, journalId: "open", retained: true },
   inter: { id: "inter", kind: "final", home: "Sturm Graz", away: "Inter", hs: 3, as: 3, competition: "Champions League", when: "Sun 1 Mar", you: 7.0, fansAvg: 7.2, motm: "Salah", agree: agreeFor("rated"), recency: 1, journalId: "rated" },
   hartberg: { id: "hartberg", kind: "missed", home: "Sturm Graz", away: "Hartberg", hs: 1, as: 0, competition: "Bundesliga", when: "Sat 28 Feb", fansAvg: 6.9, recency: 2 },
   brighton: { id: "brighton", kind: "final", home: "Brighton", away: "Sturm Graz", hs: 1, as: 2, competition: "Champions League", when: "Wed 18 Feb", you: 6.4, fansAvg: 6.7, motm: "Van Dijk", agree: agreeFor("closed"), recency: 4, journalId: "closed" },
+};
+// D-53 lifecycle of one match (@ Rapid Wien): open → just rated → rated (window open) → closed (fans pending) → final.
+const L = {
+  draft: { ...M.rapid, draft: 7 },
+  just: { ...M.rapidRated, closes: "47h 52m", just: true },
+  rated: { ...M.rapidRated, closes: "20h 40m" },
+  closed: { ...M.rapidRated, kind: "closed" as const, closes: undefined, q: "rated=1&window=closed" },
+  final: { ...M.rapidRated, kind: "final" as const, closes: undefined, agree: agreeFor("open"), q: "rated=1&window=closed" },
+  interKept: { ...M.inter, retained: true },
 };
 const SCENARIOS: Record<string, HomeMatch[]> = {
   "two-open": [M.lask, M.rapid, M.salzburg],
@@ -157,41 +191,98 @@ const SCENARIOS: Record<string, HomeMatch[]> = {
   recent: [M.inter, M.hartberg, M.brighton],
   rated: [M.rapidRated, M.inter],
   none: [],
+  // D-53 lifecycle and replacement
+  "life-open": [M.rapid, L.interKept, M.salzburg],
+  "life-draft": [L.draft, L.interKept, M.salzburg],
+  "life-just": [L.just, M.salzburg, M.inter],
+  "life-rated": [L.rated, M.salzburg, M.inter],
+  "life-closed": [L.closed, M.austria, M.inter],
+  "life-final": [L.final, M.austria, M.inter],
+  "life-next": [{ ...M.lask, home: "Sturm Graz", away: "LASK", when: "Sat 7 Mar", closes: "47h 10m", closesMin: 2830 }, L.final, M.austria],
+  "life-two-open": [M.lask, { ...M.rapid, closes: "30h 05m", closesMin: 1805 }, L.interKept],
+  "life-no-lineup": [{ ...L.final, noLineup: true }, M.austria],
+  "life-missed": [{ ...M.hartberg, retained: true }, M.austria],
 };
-const RANK: Record<CardKind, number> = { open: 0, live: 1, upcoming: 2, pending: 3, rated: 3, final: 3, missed: 3 };
-/** The ranked pick: two cards at most, upcoming only inside 24 hours, same-rank ties by time then id. */
+/** D-54: identical sample cards for the status board (/match-states). */
+export const STATUS_SAMPLES = { open: M.rapid, just: L.just, rated: L.rated, closed: L.closed, final: L.final, missed: M.hartberg };
+const RANK: Record<CardKind, number> = { open: 0, live: 2, upcoming: 3, pending: 4, rated: 4, closed: 4, final: 4, missed: 4 };
+/** The ranked pick: two cards at most, upcoming only inside 24 hours, your latest rated match right after anything open. */
 function pickCards(ms: HomeMatch[]) {
   const ok = ms.filter((m) => m.kind !== "upcoming" || (m.kickoffMin ?? Infinity) <= 24 * 60);
+  const rank = (m: HomeMatch) => (m.retained && m.kind !== "open" ? 1 : RANK[m.kind]);
   const key = (m: HomeMatch) => (m.kind === "open" ? m.closesMin ?? 0 : m.kind === "upcoming" ? m.kickoffMin ?? 0 : m.recency ?? 0);
-  return [...ok].sort((a, b) => RANK[a.kind] - RANK[b.kind] || key(a) - key(b) || a.id.localeCompare(b.id)).slice(0, 2);
+  return [...ok].sort((a, b) => rank(a) - rank(b) || key(a) - key(b) || a.id.localeCompare(b.id)).slice(0, 2);
 }
 
-/** One Home match card for every state (D-46). */
-function HomeMatchCard({ m, onRate, first }: { m: HomeMatch; onRate: () => void; first?: boolean }) {
+/**
+ * D-53: Match insights and Compare line-ups, straight from the rated card. Insights open that match's own insights;
+ * Compare opens You vs Fans for that match with its Pitch / List toggle, only once the fans' results are final.
+ */
+function MatchActions({ m }: { m: HomeMatch }) {
+  const { showToast } = usePrototype();
+  const id = m.journalId ?? "rated";
+  const q = `from=home${m.q ? `&${m.q}` : ""}`;
+  const ready = m.kind === "final" && !m.noLineup;
+  const note = m.noLineup ? "This match has no line-up data, so there's nothing to compare player by player."
+    : m.kind === "closed" ? "The window has closed. Compare line-ups opens as soon as the fans' final numbers are in."
+    : `Compare line-ups opens when the rating window closes, in ${m.closes}. Until then the fans' numbers stay hidden.`;
+  const sub = m.noLineup ? "No line-up for this match" : m.kind === "final" ? "You vs fans · Pitch or List" : m.kind === "closed" ? "Fans' final numbers on the way" : `When the window closes · ${m.closes}`;
+  return (
+    <div className="p1-mc-acts">
+      <Link href={`/my-journal/match/${id}?${q}`} scroll={false} className="p1-mc-act" onClick={() => rememberHome("mine", m.id)}>
+        <span className="p1-mc-act-ico ins" aria-hidden><Icon name="sparkle" size={18} /></span>
+        <span className="p1-mc-act-txt"><b>Match insights</b><small>{m.kind === "final" ? "Your story of this match" : "Your picks, ready now"}</small></span>
+        <Icon name="chevron-right" size={16} className="p1-chev" />
+      </Link>
+      {ready ? (
+        <Link href={`/my-journal/rated/${id}?${q}`} scroll={false} className="p1-mc-act" onClick={() => rememberHome("mine", m.id)}>
+          <span className="p1-mc-act-ico cmp" aria-hidden><Icon name="users" size={18} /></span>
+          <span className="p1-mc-act-txt"><b>Compare line-ups</b><small>{sub}</small></span>
+          <Icon name="chevron-right" size={16} className="p1-chev" />
+        </Link>
+      ) : (
+        <button type="button" className={`p1-mc-act wait${m.kind === "closed" ? " counting" : ""}`} aria-disabled="true" onClick={() => showToast(note)}>
+          <span className="p1-mc-act-ico cmp" aria-hidden>{m.kind === "closed" ? <i className="p1-mc-spin" /> : <Icon name="clock" size={18} />}</span>
+          <span className="p1-mc-act-txt"><b>Compare line-ups</b><small>{sub}</small></span>
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** One Home match card for every state (D-46, D-53). */
+export function HomeMatchCard({ m, onRate, first }: { m: HomeMatch; onRate: () => void; first?: boolean }) {
   const urgent = m.kind === "open" && (m.closesMin ?? Infinity) < 6 * 60;
+  const state = m.kind === "closed" ? "rated" : m.kind;
+  const badge = first && m.kind === "rated" ? "Your first rating" : m.just ? "Just rated" : m.kind === "closed" ? "Rated · window closed" : undefined;
   return (
     // 2 Dec (client): the same card pattern as Club Hub's Rating open card, for every state (MatchHero).
-    <MatchHero state={m.kind} minute={m.minute} badge={first && m.kind === "rated" ? "Your first rating" : undefined} urgent={urgent}
-      label={`${m.home} v ${m.away}, ${MATCH_BADGE[m.kind].label}`} competition={m.competition} home={m.home} away={m.away} hs={m.hs} as={m.as} kickoff={m.kickoff}
-      clock={m.kind === "open" ? <>Closes in <b className="num">{m.closes}</b></> : m.kind === "rated" ? <>Editable for <b className="num">{m.closes}</b></> : m.kind === "upcoming" ? <>Kick-off in <b className="num">{m.kickoffIn}</b></> : undefined}
+    <MatchHero state={state} minute={m.minute} badge={badge} urgent={urgent} arrive={m.arrive}
+      label={`${m.home} v ${m.away}, ${badge ?? MATCH_BADGE[state].label}`} competition={m.competition} home={m.home} away={m.away} hs={m.hs} as={m.as} kickoff={m.kickoff}
+      clock={m.kind === "open" ? <>Closes in <b className="num">{m.closes}</b></> : m.kind === "rated" ? <>Editable for <b className="num">{m.closes}</b></> : m.kind === "closed" ? <>Ratings final</> : m.kind === "upcoming" ? <>Kick-off in <b className="num">{m.kickoffIn}</b></> : undefined}
       meta={<>{m.when}{m.fans && (m.kind === "open" || m.kind === "rated") ? ` · ${m.fans} fans have rated so far` : ""}</>}>
       {m.kind === "open" && (
         <>
           {urgent && <p className="p1-mc-note warm"><Icon name="clock" size={15} /><span><b>Last few hours.</b> Then the fans&apos; numbers are final.</span></p>}
-          <button type="button" className="btn primary block rate-cta" onClick={onRate}><Icon name="star" size={16} />Rate this match</button>
+          {m.draft !== undefined && (
+            <p className="p1-mc-draft"><span className="p1-mc-draft-bar" aria-hidden><i style={{ width: `${(Math.min(m.draft, 11) / 11) * 100}%` }} /></span><span><b className="num">{m.draft}</b> of 11 players rated · not submitted yet</span></p>
+          )}
+          <button type="button" className="btn primary block rate-cta" onClick={onRate}><Icon name="star" size={16} />{m.draft !== undefined ? "Continue rating" : "Rate this match"}</button>
         </>
       )}
       {m.kind === "live" && <p className="p1-mc-note"><Icon name="clock" size={15} />Rating opens at full time, and you&apos;ll have 48 hours.</p>}
       {m.kind === "upcoming" && <p className="p1-mc-note"><Icon name="clock" size={15} />Kick-off today at {m.kickoff}. Rating opens at full time.</p>}
       {m.kind === "pending" && <p className="p1-mc-note"><Icon name="clock" size={15} />Score not confirmed yet. Rating opens once it is.</p>}
-      {m.kind === "rated" && (
+      {(m.kind === "rated" || m.kind === "closed") && (
         <>
           <div className="p1-mc-nums two even">
             <span><small>You</small><b className="num you">{m.you?.toFixed(1)}</b></span>
             <span><small>Your MOTM</small><b>{m.motm}</b></span>
           </div>
-          <p className="p1-mc-note"><Icon name="users" size={15} />The fans&apos; numbers show when the window closes.</p>
-          <Link href="/rate?edit=1" scroll={false} className="btn secondary block rate-cta"><Icon name="pencil" size={16} />Edit ratings</Link>
+          {m.just && <p className="p1-mc-note saved"><Icon name="check" size={15} />Saved to your season journal. It stays here until your next match.</p>}
+          <p className="p1-mc-note"><Icon name="users" size={15} />{m.kind === "closed" ? "Window closed. The fans' final numbers are being counted." : "The fans' numbers show when the window closes."}</p>
+          <MatchActions m={m} />
+          {m.kind === "rated" && <Link href="/rate?edit=1" scroll={false} className="btn secondary block rate-cta"><Icon name="pencil" size={16} />Edit ratings</Link>}
         </>
       )}
       {m.kind === "final" && (
@@ -204,10 +295,11 @@ function HomeMatchCard({ m, onRate, first }: { m: HomeMatch; onRate: () => void;
       {m.kind === "final" && m.agree && (
         <AgreeMarker n={m.agree.n} of={m.agree.of} />
       )}
+      {m.kind === "final" && <MatchActions m={m} />}
       {m.kind === "missed" && <div className="p1-mc-nums two"><span><small>Fans · final</small><b className="num fan">{m.fansAvg?.toFixed(1)}</b></span><span className="p1-mc-missed">You didn&apos;t rate this one.</span></div>}
-      {(m.kind === "final" || m.kind === "missed") && (
-        <Link href={m.kind === "missed" ? "/fans" : `/my-journal/match/${m.journalId ?? "rated"}`} scroll={false} className="p1-link p1-mc-link">
-          {m.kind === "final" ? "See how you compare" : "What the fans thought"}<Icon name="chevron-right" size={14} />
+      {m.kind === "missed" && (
+        <Link href="/fans" scroll={false} className="p1-link p1-mc-link" onClick={() => rememberHome("mine", m.id)}>
+          What the fans thought<Icon name="chevron-right" size={14} />
         </Link>
       )}
     </MatchHero>
@@ -291,37 +383,122 @@ function RecentRatings({ matches, total }: { matches: JournalMatch[]; total: num
 }
 
 /**
- * RATEM noticed (D-42): small, user-derived discoveries, each opening its My Journal insight. Only once the Journal's own
- * minimum is met (MIN_MATCHES rated matches); before that, how far you are from it.
+ * RATEM noticed (D-42, D-53): personal discoveries from your own ratings, each opening its exact My Journal card.
+ * Shown once the Journal's own minimum is met (MIN_MATCHES rated matches); before that, how far you are from it.
+ *
+ * D-53 · which ones show, in a fixed, explainable order (never random rotation, never a placeholder card):
+ * 1. Eligible only: the card would show in My Journal right now (the same eligibility as D-52), with its evidence.
+ * 2. New first: an insight that just became eligible after your latest match, until you've opened it.
+ * 3. Then Changed: an insight whose answer moved after a recent match (with what it was before), until you've opened it.
+ * 4. Then Distinctive: where you stand out most from the fans.
+ * 5. Inside a group: the bigger difference or change first, then more matches behind it, then the most recent.
+ * Three at most; the rest are in My Journal. What counts as "changed enough", the evidence minimums and how long New
+ * lasts are backend/product decisions: the sample below flags each candidate by hand.
+ * Each card opens its own card in My Journal (chapter + card + filter) with ?from=home, so Back returns here. If the
+ * insight isn't eligible any more when tapped, its chapter opens with one quiet line instead (deep-link fallback).
+ * Review links: ?noticed=mixed (default) | new | changed | distinctive | none | loading | stale | gone.
  */
-const DISCOVERIES = [
-  { id: "identity", tag: "Rating Identity", tone: "sky", title: "You're a bit tougher than most fans", line: <>Your usual <b className="num you">{BASELINE.you.toFixed(1)}</b> · fans <b className="num fan">{BASELINE.fans.toFixed(1)}</b></>, href: "/my-journal/identity#baseline" },
-  { id: "boldest", tag: "MOTM Profile", tone: "gold", title: "Your boldest call: Mac Allister", line: <>Only <b className="num fan">8%</b> of fans agreed · @ Betis</>, href: "/my-journal/motm?card=boldest" },
-  { id: "differ", tag: "You vs Fans", tone: "violet", title: "You rate Núñez lower than the fans", line: <>You <b className="num you">6.2</b> · fans <b className="num fan">6.9</b> · 11 matches</>, href: "/my-journal/vs-fans?card=differ" },
+type Why = "new" | "changed" | "distinctive";
+type Candidate = {
+  id: string; tag: string; tone: "sky" | "gold" | "violet" | "coral"; title: string; line: ReactNode; why: Why;
+  /** Why it's here, in a few words (New / Changed only). */
+  reason?: string;
+  /** How strongly it stands out or how much it moved (0–1, from the backend; sample). */
+  strength: number; evidence: number; href: string; filter?: [string, string];
+  /** The Journal card it opens: chapter and card name (for the fallback line). */
+  tab: string; card: string;
+};
+const WHY_RANK: Record<Why, number> = { new: 0, changed: 1, distinctive: 2 };
+const CANDIDATES: Candidate[] = [
+  { id: "callsga", tag: "MOTM Profile", tone: "gold", why: "new", reason: "New after @ Rapid Wien", strength: 0.6, evidence: 4, tab: "motm", card: "Goals in Your Big Calls",
+    title: "Did your big calls come with a goal?", line: <>Goals in Your Big Calls is ready</>, href: "/my-journal/motm?card=callsga&from=home#calls-title" },
+  { id: "baseline", tag: "Rating Identity", tone: "sky", why: "changed", reason: "Changed after @ Rapid Wien", strength: 0.4, evidence: 14, tab: "identity", card: "Your Rating Baseline",
+    title: `Your usual rating is now ${BASELINE.you.toFixed(1)}`, line: <>Was <b className="num">{(BASELINE.you - 0.1).toFixed(1)}</b> · fans&apos; usual <b className="num fan">{BASELINE.fans.toFixed(1)}</b></>, href: "/my-journal/identity?from=home#baseline", filter: ["jbase", "all"] },
+  { id: "differ", tag: "You vs Fans", tone: "violet", why: "distinctive", strength: 0.7, evidence: 11, tab: "vs-fans", card: "Where You Differ",
+    title: "You rate Núñez lower than the fans", line: <>You <b className="num you">6.2</b> · fans <b className="num fan">6.9</b> · 11 matches</>, href: `/my-journal/vs-fans?differ=${encodeURIComponent("Núñez")}&from=home#differ` },
+  { id: "differ-taa", tag: "You vs Fans", tone: "violet", why: "distinctive", strength: 0.5, evidence: 12, tab: "vs-fans", card: "Where You Differ",
+    title: "You rate Alexander-Arnold lower than the fans", line: <>You <b className="num you">5.9</b> · fans <b className="num fan">6.4</b> · 12 matches</>, href: `/my-journal/vs-fans?differ=${encodeURIComponent("Alexander-Arnold")}&from=home#differ` },
+  { id: "boldest", tag: "MOTM Profile", tone: "gold", why: "distinctive", strength: 0.45, evidence: 1, tab: "motm", card: "Your Boldest Call",
+    title: "Your boldest call: Mac Allister", line: <>Only <b className="num fan">8%</b> of fans agreed · @ Betis</>, href: "/my-journal/motm?card=boldest&from=home#calls-title" },
 ];
+/** The fixed order: kind, then strength, then evidence, then id (so equal candidates never swap between visits). */
+const rankNoticed = (cs: Candidate[]) => [...cs].sort((a, b) => WHY_RANK[a.why] - WHY_RANK[b.why] || b.strength - a.strength || b.evidence - a.evidence || a.id.localeCompare(b.id));
+
+const SEEN_KEY = "p1-noticed-seen";
+const seenSubs = new Set<() => void>();
+const readSeen = () => { try { return sessionStorage.getItem(SEEN_KEY) ?? ""; } catch { return ""; } };
+/** New / Changed last until you've opened that card once (this visit, in the prototype). */
+function useSeen(): [string[], (id: string) => void] {
+  const raw = useSyncExternalStore((cb) => { seenSubs.add(cb); return () => { seenSubs.delete(cb); }; }, readSeen, () => "");
+  const mark = (id: string) => { try { sessionStorage.setItem(SEEN_KEY, [...new Set([...readSeen().split(",").filter(Boolean), id])].join(",")); } catch { /* ignore */ } seenSubs.forEach((f) => f()); };
+  return [raw.split(",").filter(Boolean), mark];
+}
 
 function Noticed({ rated }: { rated: number }) {
+  const { setPlayerFilter, showToast } = usePrototype();
+  const mode = useReviewValue("noticed") ?? "mixed";
+  const [seen, markSeen] = useSeen();
+  const [retried, setRetried] = useState(false);
   if (rated < MIN_MATCHES) {
     const left = MIN_MATCHES - rated;
     return (
       <div className="p1-noticed-wait">
         <span className="p1-pips" aria-hidden>{Array.from({ length: MIN_MATCHES }, (_, i) => <i key={i} className={i < rated ? "on" : undefined} />)}</span>
         <b>{rated === 0 ? `Rate ${MIN_MATCHES} matches and RATEM starts spotting your patterns` : `${left} more rated ${left === 1 ? "match" : "matches"} and RATEM starts spotting your patterns`}</b>
-        <span>How you rate, who you back and where you differ from the fans, all from your own ratings.</span>
+        <span>How you rate, who you rate highest and where you differ from the fans, all from your own ratings.</span>
       </div>
     );
   }
+  if (mode === "loading") return <div className="p1-skel p1-teasers" aria-busy="true" aria-label="Loading what RATEM noticed">{[74, 74, 74].map((h, i) => <span key={i} style={{ height: h, borderRadius: 16 }} />)}</div>;
+  // Which candidates are eligible in each review state (sample). New / Changed you've already opened count as distinctive.
+  // Stale: the refresh after your latest match failed, so only what was there before it shows (no New / Changed).
+  const pool = CANDIDATES.filter((c) =>
+    mode === "none" ? false
+    : mode === "new" ? c.why !== "changed"
+    : mode === "changed" ? c.why !== "new"
+    : mode === "distinctive" || mode === "stale" ? c.why === "distinctive"
+    : true,
+  ).map((c) => (c.why !== "distinctive" && seen.includes(c.id) ? { ...c, why: "distinctive" as const, reason: undefined } : c));
+  if (!pool.length) {
+    return (
+      <div className="p1-noticed-quiet">
+        <p>Nothing new from your ratings right now. RATEM adds something here when your ratings say something new.</p>
+        <Link href="/my-journal" scroll={false} className="p1-link" onClick={() => rememberHome("mine")}>Open My Journal<Icon name="chevron-right" size={14} /></Link>
+      </div>
+    );
+  }
+  const top = rankNoticed(pool).slice(0, 3);
+  const more = pool.length - top.length;
+  const stale = mode === "stale" && !retried;
   return (
-    <ul className="p1-teasers">
-      {DISCOVERIES.map((d) => (
-        <li key={d.id}>
-          <Link href={d.href} scroll={false} className={`p1-teaser ${d.tone}`}>
-            <span><small>{d.tag}</small><b>{d.title}</b><span>{d.line}</span></span>
-            <Icon name="chevron-right" size={18} className="p1-chev" />
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <>
+      {stale && (
+        <p className="p1-noticed-stale" role="status"><Icon name="refresh" size={15} /><span>Couldn&apos;t refresh after your latest match. These are from before @ Rapid Wien.</span><button type="button" className="p1-link" onClick={() => setRetried(true)}>Try again</button></p>
+      )}
+      <ul className="p1-teasers">
+        {top.map((d) => {
+          // ?noticed=gone: the first card isn't eligible any more by the time you tap it, so its chapter opens instead.
+          const gone = mode === "gone" && d.id === top[0].id;
+          const href = gone ? `/my-journal/${d.tab}?from=home&missing=${encodeURIComponent(d.card)}` : d.href;
+          const flag = !stale && (d.why === "new" || d.why === "changed");
+          return (
+            <li key={d.id}>
+              <Link href={href} scroll={false} className={`p1-teaser ${d.tone}${flag ? " flagged" : ""}`}
+                onClick={() => { rememberHome("mine", d.id); markSeen(d.id); if (d.filter) setPlayerFilter(d.filter[0], d.filter[1]); if (gone) showToast("That insight changed after your latest rating."); }}>
+                <span>
+                  <small>{flag && <em className={`p1-flag ${d.why}`}>{d.why === "new" ? "New" : "Changed"}</em>}{d.tag}</small>
+                  <b>{d.title}</b>
+                  <span>{d.line}</span>
+                  {flag && d.reason && <span className="p1-teaser-why">{d.reason}</span>}
+                </span>
+                <Icon name="chevron-right" size={18} className="p1-chev" />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      {more > 0 && <Link href="/my-journal" scroll={false} className="p1-link p1-more" onClick={() => rememberHome("mine")}>{more} more in My Journal<Icon name="chevron-right" size={14} /></Link>}
+    </>
   );
 }
 
@@ -349,17 +526,26 @@ function FirstMatchCoach({ onLater, onRate }: { onLater: () => void; onRate: () 
   );
 }
 
+/**
+ * Following (D-53): fans you follow who support your club, match by match. Each card is one person on one match;
+ * "You & <name>" and Compare ratings show only when you both rated it and shared enough players (see Peer.tsx).
+ * A match shows here once its rating window has closed; while it's open, the card only says who has rated.
+ * Review links: ?tab=following&peers=error | hidden | loading.
+ */
 function Following() {
   const { fixtures } = usePrototype();
   const open = fixtures.find((f) => f.status === "open");
+  const peers = useReviewValue("peers");
+  const inter = PEERS.filter((p) => p.match === "rated");
+  const hartberg = PEERS.filter((p) => p.match === "hartberg");
   return (
     <div className="p1-content" style={{ gap: 16 }}>
-      <p className="p1-note sky"><Icon name="info" size={16} />Ratings from fans you follow. Each match shows once its rating window has closed.</p>
+      <p className="p1-note sky"><Icon name="info" size={16} />{CLUB} fans you follow. A match shows here once its rating window has closed.</p>
       {open && !open.youRated && (
         <section className="p1-wait" aria-label="Waiting on you">
           <small>2 fans you follow have rated</small>
           <h3>Rapid Wien 0–2 Sturm Graz</h3>
-          <p>Their takes show when the window closes, in {open.remaining}. Rate yours first.</p>
+          <p>Their ratings show when the window closes, in {open.remaining}. Rate yours first.</p>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <span className="p1-stack"><Avatar initials="SK" size="s" /><Avatar initials="LM" size="s" /></span>
             <span className="p1-flex" />
@@ -367,8 +553,14 @@ function Following() {
           </div>
         </section>
       )}
-      <h2 className="p1-grouphead"><span>vs Inter · 1 Mar · 3–3 · Champions League</span><span className="badge muted">Final</span></h2>
-      {FOLLOWING_TAKES.map((t) => <FanTake key={t.id} take={t} compare={false} />)}
+      {peers === "loading" ? <PeerFeedSkeleton /> : (
+        <>
+          <h2 className="p1-grouphead"><span>vs Inter · 1 Mar · 3–3 · Champions League</span><span className="badge muted">Final</span></h2>
+          {inter.map((p) => <PeerFeedCard key={p.id} peer={p} stateOverride={peers === "error" && p.id === "sam" ? "error" : peers === "hidden" && p.id === "lena" ? "hidden" : undefined} />)}
+          <h2 className="p1-grouphead"><span>vs Hartberg · 28 Feb · 1–0 · Bundesliga</span><span className="badge muted">Final</span></h2>
+          {hartberg.map((p) => <PeerFeedCard key={p.id} peer={p} />)}
+        </>
+      )}
       <Link href="/club-hub" className="p1-entry" scroll={false}>
         <span className="p1-tile" style={{ background: "rgba(155,140,255,.18)", color: "#9b8cff" }}><Icon name="user-plus" /></span>
         <span><b>Find fans to follow</b><small>Search by username or club</small></span>
@@ -394,6 +586,8 @@ function Skeleton() {
 /** The matches each Home state can choose from (sample data); the ranked pick decides what shows. */
 function useHomeMatches(state: HomeState, justRated: boolean): HomeMatch[] {
   const asked = useReviewValue("cards");
+  const life = useReviewValue("life");
+  if (life && SCENARIOS[`life-${life}`]) return SCENARIOS[`life-${life}`];
   if (asked && SCENARIOS[asked]) return SCENARIOS[asked];
   switch (state) {
     case "new": return [{ ...M.rapid, closes: "47h 59m", closesMin: 2879 }, M.salzburg];
@@ -401,7 +595,8 @@ function useHomeMatches(state: HomeState, justRated: boolean): HomeMatch[] {
     case "closing": return [{ ...M.rapid, closes: "2h 10m", closesMin: 130 }, M.salzburg];
     case "waiting": return [M.salzburg, M.everton];
     case "caught-up": return SCENARIOS.recent;
-    default: return [justRated ? M.rapidRated : M.rapid, M.salzburg, M.everton, M.inter];
+    // D-53: your latest rated match stays on Home (vs Inter until you rate @ Rapid Wien, then that one).
+    default: return [justRated ? M.rapidRated : M.rapid, M.salzburg, M.everton, justRated ? M.inter : L.interKept];
   }
 }
 
@@ -411,14 +606,26 @@ export function Home() {
   const tabLink = useReviewValue("tab");
   const loading = useReviewParam("loading", "1");
   const state = useHomeState();
-  const [picked, setTab] = useState<Tab | null>(null);
+  const [picked, setPicked] = useState<Tab | null>(null);
+  // D-53: the tab is kept for the visit, so Back from a Following page (Compare ratings) reopens Following.
+  const [sessionTab, setSessionTab] = useSessionHomeTab();
+  const setTab = (t: Tab) => { setPicked(t); setSessionTab(t); };
   const [coachDone, setCoachDone] = useState(false);
-  const tab: Tab = picked ?? (tabLink === "following" ? "following" : "mine");
+  const tab: Tab = picked ?? (tabLink === "following" || tabLink === "mine" ? tabLink : sessionTab);
+  // D-53: back from Match insights, Compare line-ups, a RATEM noticed card or Compare ratings: same place on the page.
+  useLayoutEffect(() => {
+    const r = takeHomeReturn();
+    const el = document.querySelector(".screen");
+    if (r && el) el.scrollTop = r.y;
+  }, []);
   const fresh = state === "new" || state === "new-none";
   const ratedOpen = useOpenRated();
   // "first" = you've just rated your first match; "established" with the open match rated = just rated as usual.
   const justRated = state === "first" || (ratedOpen && !fresh && state !== "waiting" && state !== "caught-up");
-  const cards = pickCards(useHomeMatches(state, justRated));
+  // D-54: right after a confirmed submit (the Ratings saved sheet's Done adds ?arrive=1) the rated card plays its short
+  // Open → Rated change once. A failed or cancelled submit never gets here, so the card stays as it was.
+  const arrive = useReviewParam("arrive", "1");
+  const cards = pickCards(useHomeMatches(state, justRated)).map((c, i) => (arrive && i === 0 && c.kind === "rated" ? { ...c, just: true, arrive: true } : c));
   const rec = RECORD[state === "first" ? "first" : state === "early" ? "early" : "established"];
   const ratedCount = fresh ? 0 : rec.rated + (justRated && state !== "first" ? 1 : 0);
   const streak = fresh ? 0 : rec.streak + (justRated && state !== "first" ? 1 : 0);
@@ -429,6 +636,7 @@ export function Home() {
   const coach = state === "new" && cards[0]?.kind === "open" && !coachDone && !noCoach && tab === "mine";
   const hasOpen = cards.some((c) => c.kind === "open");
   const hasNext = cards.some((c) => c.kind === "live" || c.kind === "upcoming");
+  const keptFirst = Boolean(cards[0]?.retained) && cards[0]?.kind !== "open";
   const rateNow = () => router.push(state === "new" ? "/rate?guide=1" : "/rate", { scroll: false });
   if (loading) return <Skeleton />;
 
@@ -443,9 +651,10 @@ export function Home() {
           {/* 1 · What you can do now, then what's next: two match cards at most (D-46). */}
           {(cards.length > 0 || state === "new-none") && (
             <section className="p1-job" aria-label="Your matches">
+              {/* D-53: when your rated match leads (nothing open), the section is about that match first. */}
               <SectionTitle
-                title={hasOpen ? "Rate next" : hasNext ? "Now and next" : cards.length ? "Your latest matches" : "Rate next"}
-                caption={hasOpen ? "What you can rate now, then what's next" : hasNext ? "Rating opens at full time" : cards.length ? "All caught up, nothing open to rate" : "Nothing open right now"} />
+                title={hasOpen ? "Rate next" : keptFirst ? "Your latest match" : hasNext ? "Now and next" : cards.length ? "Your latest matches" : "Rate next"}
+                caption={hasOpen ? "What you can rate now, then what's next" : keptFirst ? (cards[0].kind === "missed" ? "Closed without your rating" : hasNext ? "Rated, then what's next" : "Rated · nothing open to rate") : hasNext ? "Rating opens at full time" : cards.length ? "All caught up, nothing open to rate" : "Nothing open right now"} />
               {cards.map((c, i) => (
                 <div key={c.id + c.kind} className={coach && i === 0 ? "p1-raise" : undefined}>
                   {coach && i === 0 && <FirstMatchCoach onLater={() => setCoachDone(true)} onRate={rateNow} />}

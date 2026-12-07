@@ -51,7 +51,7 @@ export function Provider({ children }: { children: ReactNode }) {
   const [fixtures, setFixtures] = useState(FIXTURES);
   const [filter, setFilter] = useState<HistoryFilter>("all");
   const [range, setRange] = useState<DateRange>(null);
-  const [edges, setEdgeState] = useState<EdgeStates>({ raceTie: false, raceGap: false, mood: "normal", history: "ready", managerGap: "gap", mvt: "below", comp: "match", managerTrend: "many", draws: true, account: "in", followResult: "ok", season: "current", sample: "full", partial: false, journal: "full", premium: false, rare: false, motmTie: false, runPair: false, proposal: false, raceSolo: false, shiftCase: "mixed" });
+  const [edges, setEdgeState] = useState<EdgeStates>({ raceTie: false, raceGap: false, mood: "normal", history: "ready", managerGap: "gap", mvt: "below", comp: "match", managerTrend: "many", draws: true, account: "in", followResult: "ok", season: "current", sample: "full", partial: false, journal: "full", premium: false, plan: "hidden", calls: "real", callsStatus: "ready", rare: false, motmTie: false, runPair: false, proposal: false, raceSolo: false, shiftCase: "mixed" });
   const [follow, setFollow] = useState<FollowState>("not_following");
   const followTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Sample: earlier matches were watched in full, except vs Inter, watched while fans were still rating. Its final Vs
@@ -89,6 +89,10 @@ export function Provider({ children }: { children: ReactNode }) {
     if (q.get("window") === "closed") setFixtures((all) => all.map((f) => (f.id === "open" ? { ...f, youRated: true, status: "closed" } : f)));
     pick("journal", ["full", "new"]);
     if (q.get("premium") === "1") next.premium = true;
+    pick("plan", ["hidden", "teaser", "premium"]);
+    // D-52: ?calls=0..4 forces how many Big Calls qualify; ?callsStatus=loading|error|checking|new shows the set's states.
+    pick("calls", ["real", "0", "1", "2", "3", "4"]);
+    pick("callsStatus", ["ready", "loading", "error", "checking", "new"]);
     if (q.get("rare") === "1") next.rare = true;
     if (q.get("motmtie") === "1") next.motmTie = true;
     if (q.get("runs") === "2") next.runPair = true;

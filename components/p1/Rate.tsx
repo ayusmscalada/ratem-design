@@ -156,6 +156,9 @@ export function Rate() {
   const { rateFixture } = usePrototype();
   const fresh = useReviewParam("rate", "fresh");
   const full = useReviewParam("rate", "full");
+  // D-54: ?submit=fail makes the first Submit fail (no connection), so nothing is saved and Home stays as it was.
+  const failLink = useReviewParam("submit", "fail");
+  const [failed, setFailed] = useState(false);
   const pitchLink = useReviewParam("view", "pitch");
   const guideLink = useReviewParam("guide", "1");
   const editLink = useReviewParam("edit", "1");
@@ -217,6 +220,7 @@ export function Rate() {
   const stopEditing = () => { setSavedInfo(null); setRatings(null); setMotm(undefined); setComment(null); setActive(undefined); setSheet(null); setEditing(false); };
 
   const submit = () => {
+    if (failLink && !editing && !failed) { setFailed(true); return; }
     if (editing) setSavedInfo({ n: changes.length, motm: motmChanged ? motm : null });
     saveSubmitted({ ratings, motm: motm ?? "salah", comment });
     if (!editing) rateFixture("open");
@@ -406,7 +410,8 @@ export function Rate() {
           </div>
           {comment.trim() && <p className="p1-note plain">{comment}</p>}
           <p className="p1-rules-line">Your match average <b className="p1-you" style={{ fontSize: 19 }}>{average}</b> · {values.length} rated, MOTM picked</p>
-          <div className="p1-row2"><Btn kind="secondary" onClick={() => setSheet(null)}>Back</Btn><Btn onClick={submit}>Submit ratings</Btn></div>
+          {failed && <p className="p1-submit-err" role="alert"><Icon name="alert" size={16} /><span>Couldn&apos;t send your ratings. Nothing was saved, so Home hasn&apos;t changed. Check your connection, then try again.</span></p>}
+          <div className="p1-row2"><Btn kind="secondary" onClick={() => setSheet(null)}>Back</Btn><Btn onClick={submit}>{failed ? "Try again" : "Submit ratings"}</Btn></div>
         </P1Sheet>
       )}
 
@@ -416,7 +421,7 @@ export function Rate() {
         <Btn kind="ghost" onClick={() => setSheet(null)}>Keep editing</Btn>
       </P1Sheet>
 
-      <P1Sheet open={sheet === "saved"} onClose={() => (editing ? stopEditing() : router.push("/home", { scroll: false }))} title={editing ? "Changes saved" : "Ratings saved"} sub="Rapid Wien 0–2 Sturm Graz · Wed 4 Mar" close={false}>
+      <P1Sheet open={sheet === "saved"} onClose={() => (editing ? stopEditing() : router.push("/home?arrive=1", { scroll: false }))} title={editing ? "Changes saved" : "Ratings saved"} sub="Rapid Wien 0–2 Sturm Graz · Wed 4 Mar" close={false}>
         <div className="p1-saved-art" aria-hidden>
           <i className="p1-glow" style={{ "--c": "rgba(7,74,255,.7)", "--s": "240px", left: "50%", top: "50%" } as CSSProperties} />
           <span className="p1-saved-ring"><Icon name="check" size={44} /></span>
@@ -439,7 +444,7 @@ export function Rate() {
           </>
         )}
         <p className="p1-note plain p1-fans-wait"><Icon name="clock" size={16} /><span>You can still edit until the window closes in <b className="num">23h 15m</b>. The fans&apos; numbers show then.</span></p>
-        {editing ? <Btn onClick={stopEditing}>Done</Btn> : <Btn href="/home">Done</Btn>}
+        {editing ? <Btn onClick={stopEditing}>Done</Btn> : <Btn href="/home?arrive=1">Done</Btn>}
         {!editing && <Btn kind="ghost" onClick={() => { setSheet(null); startEditing(); }}>Edit ratings</Btn>}
       </P1Sheet>
 
