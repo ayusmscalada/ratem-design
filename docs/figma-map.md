@@ -117,6 +117,84 @@ Home match cards, D-46 (RAT-121, 1 Dec), applied across Phase 1 and Phase 2:
 - Phase 1: match page and fans sheet pills read "Rated" (green badge) and "Fans final in 23h 15m".
 - Agreement counts come from each match's line-up; the cut-offs (half / 30%) are placeholders. Prototype: `components/MatchState.tsx`, `/home?cards=two-open|open-upcoming|live-upcoming|recent|rated|none`. Report `Dec 1-9.pdf`.
 
+7 Dec · D-53 follow-up, in the RATEM TEAM file `PhKqWGFPeeAB8Smq7Bx6e2`, page Phase 1 `0:1`:
+- **Prototype flows** (the first on this page). There are 16 links and two starting points.
+  - "Rated match on Home · lifecycle" starts at `8:34598`. Tapping each frame's Home match card goes to the next state, up to Final `8:34638`.
+  - "Following · compare ratings" starts at `8:29502`:
+    - Sam's Compare ratings → list `8:34796`. Tom → too few `8:35209`. Marco → private `8:35224`.
+    - The List and Pitch tabs swap between `8:34796` and `8:35042`.
+    - Back on every Compare frame → Following.
+- **Section 09** `8:38860`:
+  - 3 handoff bullets (`61:16140`–`61:16142`) and 4 open questions (`61:16143`–`61:16146`).
+  - The section is now 1656 tall.
+- Report `Dec 7-2.pdf`: the status icons now on the rated card, the Figma flows and notes, and the done / needs-a-yes list.
+
+4 Dec · Home rated match, RATEM noticed, Following compare (D-53, RAT-143). Section 04 is now 22600 tall:
+- **Rated card stays on Home.** The order inside the two-card cap is: open > your latest rated match > live > upcoming > other.
+  - The rated card is replaced when you rate a newer match, or when a newer window closes unrated.
+  - If two matches are open, both slots go to rating.
+- **Home match card** `1921:22502` gained four variants: Rated · just rated `2290:25681`, Rated · window closed `2290:25764`, Open · draft `2290:25846` and Final · no line-up `2290:25900`.
+- **Match actions** `2289:25656` (y 15704) holds the two tiles, Match insights and Compare line-ups. Variants: Ready `2289:25579`, Waiting `2289:25601`, Counting `2289:25619`, No line-up `2289:25637`.
+- **Lifecycle row** (y 16444 / 17864): open `2292:25834`, draft `2292:26071`, just rated `2292:26312`, window open `2292:26632`, closed · fans pending `2292:26870`, final `2292:27183`, next match opens `2292:27508`, two open `2292:27838`, no line-up `2292:28133`, closed unrated `2292:28455`.
+- **RATEM noticed** `2294:27323`: Mixed `2294:27209`, Distinctive only `2294:27241`, Stale `2294:27264`, None `2294:27296`, Loading `2294:27319`.
+  - Cards are tagged New or Changed and have a coloured left edge.
+  - Every Home frame's old "Discoveries" is now an instance: Mixed on After rating and Rated + final, Distinctive only on the others.
+  - State row (y 19094): `2294:27605`, `2294:27649`, `2294:27693`, `2294:27737`, `2294:27781`.
+- **Peer take** `2298:27508` (section 02, under Fan take) is one followed fan on one match. Violet means that one person.
+  - States: Both rated `2298:27509` (agreement block + Compare ratings), Too few shared `2298:27649`, They only `2298:27688`, Private `2298:27727`, Hidden `2298:27767`, Error `2298:27807`.
+  - Its text properties are the same as Fan take's.
+- **Following** `1656:14869` now shows Sam (both), Lena (both), Tom (too few) and Marco (private) on Inter, plus a Hartberg group with Sam (they only). Fan takes are replaced with Peer take instances.
+- **Compare ratings row** (y 19873): list `2303:27570`, pitch `2304:27836`, too few shared `2304:28672`, private `2304:29177`, loading `2304:29682`, error `2304:30179`.
+  - The pitch is a copy of the Edit ratings pitch holder, with two pills per player and a bench.
+- **Prototype review links:**
+  - `/home?life=open|draft|just|rated|closed|final|next|two-open|no-lineup|missed`
+  - `/home?noticed=mixed|new|changed|distinctive|none|loading|stale|gone`
+  - `/home?tab=following&peers=error|hidden|loading`
+  - `/compare?with=sam|lena|tom|marco&m=rated&view=pitch&state=loading|error`
+- **Code:** `components/p1/Peer.tsx`, `app/compare/page.tsx`. Report `Dec 4-4.pdf`.
+
+4 Dec · Match card status styles: Open, Rated, Missed (D-54, RAT-144). Section 04 is now 26284 tall:
+- **The words are shared by Home and Club Hub.**
+  - Rating open has a star; Rated and Rated · final have a tick; Missed has a minus.
+  - Missed only shows once your window has closed without a rating and you could rate it.
+  - Full time · not rated is only for signed-out or joined-later views. Live, Today and Result pending are never Missed.
+  - My Journal stays rated-only.
+- **Status badge** `23:13590` (Phase 2, section 04) gained two tones, Rated `2317:39062` (green, check icon) and Missed `2317:39067` (grey, minus-circle), and Open now has a star icon. The row caption `23:13573` lists the full set of words.
+- **Club Hub Match card** `27:13802`:
+  - New variant Status=Missed `2317:39077`.
+  - Rated · final and Rated · live now use the Rated tone.
+  - The two P1 "Your matches" backdrop cards (`1660:15210`, `1660:14991`) were switched from Full time · not rated to Missed.
+- **Home match card:** the Missed variant `1921:22501` badge now reads Missed.
+- **Components keep today's look** with the new words until a style is picked.
+- **Candidate band in Phase 1, section 04:** `2319:30018` "Match card status · styles" at y 21660.
+  - Rows: Now, A edge, B border (recommended), C lower glow, D blend. Columns: Open, Rated · fans pending, Rated · final, Missed. The A–D looks are instance overrides (strokes, inner shadows, extra fills).
+  - A transition column holds four Just rated instances: 0 s, 0.4 s, 1 s, reduced motion.
+  - The tokens and rules board is `2319:29961`.
+  - Under the transition column: "P1 / Rate / Check & submit · send failed (sheet)" `2336:56781`, with label `2336:56778`. It shows the error line (`2336:57389`, alert icon) and the button reading Try again. Nothing is saved and Home doesn't change.
+- **Long team names wrap and are never cut with "…".** This matches the prototype's `.fixture .team-name`.
+  - Changed on all 14 name texts in Club Hub Match card `27:13802` (maxLines off), so every instance follows.
+  - Also changed on the copied cards `1605:17770`/`17775` (section 06) and `896:13645`/`13649` (section 10).
+  - At 390 today's names still fit on one line, so no layout moved.
+- **Club Hub band in Phase 2, section 06:** `2321:39128` "Match card status · styles", under the States grid. Section 06 is now 2398 × 5639.
+  - Columns: Rating open, Rated, Rated · final, Missed, Result pending.
+- **Tokens (B):**
+  - rated line #03C86C 85% at 1.5 px inside;
+  - missed line white 32% at 1.5 px, dashed 6/4, plus a veil of #0E142C at 34% (competition art at 40%);
+  - open ring #FFC23D 35%, unchanged;
+  - arrive animation 0.7 s from the amber ring, with none under reduced motion.
+- **Prototype:**
+  - `components/StatusStyle.tsx`: the `?status=base|a|b|c|d` setting; the default stays base.
+  - `components/StatusBoard.tsx` (the `/match-states` board);
+  - CSS in `app/globals.css`, in the D-54 block;
+  - `MatchState.tsx` now has the missed and played states.
+- **Review links:**
+  - `/match-states?status=b`
+  - `/club-hub?status=b` (Hartberg is the missed fixture)
+  - `/home?life=missed&status=b`
+  - `/home?rated=1&arrive=1&status=b`
+  - `/rate?rate=full&sheet=review&submit=fail`
+- Report `Dec 4-5.pdf`.
+
 Rating:
 - Every rate frame (screen, guide, sheet backdrops) has a "Matchday card (warmth)" instead of the plain match strip, and a "View row · List / Pitch" toggle.
 - New: "Rate the match · pitch view" `1704:20742` and "Rate on the pitch · player sheet" `1704:21766`.
@@ -147,6 +225,15 @@ Prototype (30 Nov, main screens; the secondary screens are Figma only for now):
 | 10 · Post-match insights (mobile 390) | `398:14334` | Everything after a match in one flow with lines: ways in, your match story, the fans' view, the fans' story (23 Nov; was Fan Match Insights). Rows read left to right, like a page, since 30 Nov |
 
 ### 05 · Screens (Club Hub)
+
+**4 Dec · No method notes under cards (Season MOTM Race, Who's Up).** Report: `Dec 4-3.pdf`.
+- Season MOTM Race was already right in Figma: the ⓘ is in the header and there is no note under the standings, only the ▲▼ key. That covers 05 `29:13809` and the 05b header frames `1519:16614` / `16779` / `16949` / `17145` / `17310`. The staging build is behind the design.
+- New open-sheet example next to the race screen `29:13784`: sheet `2273:39055` at (660, 188), label `2273:39077`, note `2273:39078`.
+- Who's Up, Who's Down: the inline "ⓘ Each player's average…" text is removed, and a Card info · ⓘ instance (`1938:25735`) now sits in each header row next to the All pill (counterAxisAlign MIN). That's 15 frames:
+  - 05: `1552:17234`, `1552:17320`, `1552:17368`, `1552:17416`, `1552:17537`, `1552:17658`, `1552:17778`, `1552:17893`, `1552:18008`, `1748:17910`, `1748:18091`, `1748:18387`, `1748:18574`.
+  - 06: `1605:17829`, `1605:18249`.
+- Open-sheet example: sheet `2273:39031` at (3780, 6405), label `2273:39053`, note `2273:39054`. Both examples are instances of "Sheet · How this works" `2229:27192`.
+- Rule: if a card has a method, it goes behind the header ⓘ. Nothing under the card except a key for marks shown on it. A card with no method has no ⓘ.
 
 **2 Dec · Club Hub bottom sheets, Insights tab endings, pill and ⓘ height.** Report: `Dec 2-1.pdf`.
 - New band at the bottom of 05 (the section is now 14300 tall). Label `1975:26900` at (180, 12990), captions `1975:26903` to `1975:26906`. Frames are at y 13160, 470 apart:
@@ -225,6 +312,102 @@ Prototype (30 Nov, main screens; the secondary screens are Figma only for now):
 
 ### 08 · My Journal
 
+**4 Dec · Card library: every Journal card built once.** No report yet.
+- Band **"Card library"** `2242:27287` in 08 at section-relative (120, 36990), 4671 wide, hugs its height. Labels are `2242:27285` and `2242:27286`. Section 08 is now 44130 tall.
+- Six chapter rows: Patterns `2262:38574`, MOTM Profile `2262:38578`, Rating Identity `2262:38582`, You vs Fans `2262:38586`, Manager & Team `2262:38590`, Player Patterns `2262:38594`. Each card sits in a "Slot · <card>" frame: a label, then the component.
+- The library holds 36 main components (61 variants). They feed 174 instances across 08 and 09, which replace about 175 hand-copied frames.
+  - Every card in screens, Live and early-season screens, mockups, flows, "Card /" frames, spec boards and section 09 is now an instance. Live, early-season and player text are instance overrides.
+  - Variants exist only where the layout really differs: Live, Player, Own card, Premium, and the How You Rate player states.
+  - **Card frame IDs in older entries below are gone.** Their places now hold instances. Find a card through its main component.
+- Main components (`Journal card / <title>`):
+  - MOTM Profile:
+    - Your MOTM Picks `2258:37688` (badged, Premium)
+    - Your MOTM Rating Range `2248:32379` (Default, Player = Salah picked)
+    - Your Boldest Call `2245:28710`
+    - Your MOTM Split `2251:35702`
+    - Where You Disagree Most `2248:29973`
+    - Goals in Your Big Calls `2249:32385`
+    - MOTM Picks by Position `2249:32966`
+    - Goals & Assists `2251:36107`
+    - Your Standout Factor `2251:36408`
+    - Your MOTM in Wins and Losses `2258:37737`
+    - Your MOTM Independence `2258:38125`
+    - Home or Away `2257:37209`
+  - Rating Identity:
+    - Your Rating Baseline `2257:35675`
+    - Your Rating Range `2257:35733`
+    - How You Rate `2258:36958` (Default, Player, Player · no go-to score, Player · not enough yet)
+    - Goal Contributions `2251:36829`
+  - You vs Fans:
+    - Agreement with Fans `2249:33302`
+    - Above or Below the Fans `2251:34536` (Default, Live, Own card, Player)
+    - Where You Differ `2248:31657`
+    - When You Strongly Disagreed `2257:37142` (Default, Premium)
+    - Where You Agree Most `2251:36928`
+    - Your Player Percentiles `2258:38279`
+  - Manager & Team:
+    - Manager vs Team `2255:34131`
+    - Your Rating by Result `2255:34622`
+    - The Manager: You vs the Fans `2255:35142`
+    - The Manager by Result `2255:35494`
+  - Player Patterns:
+    - Player Pattern `2255:36391`
+    - Results and Your Players `2258:36629` (Default, Player = Salah)
+    - Your Ratings by Position `2255:37212`
+    - Unsung Hero `2259:37785`
+    - Mr Consistent `2259:37990`
+    - Highs & Lows `2259:38176`
+    - Scapegoat `2259:38334`
+    - Moments Player `2259:38511`
+    - More types to come `2259:38703`
+  - Live variants: Boldest Call, MOTM Split, Disagree Most, Picks by Position, Goals & Assists, Standout Factor, Rating Baseline, Agreement, Above or Below, Where You Differ, Rating by Result, and both manager cards. Every other Live copy is the Default variant with Live text overrides.
+- **"Journal pattern / Set footer"** `2261:39713` covers the dots and "Next <card>" under every swipe set. It has variants Steps=2–6 and 35 instances; the title and lit dot are overrides.
+- Other cleanup:
+  - Copies that differed only by capture drift (old kit drawing, a few px of column width, 390 vs 358 reflow) were folded into Default. The main card is the reference.
+  - The old 390 "Card / The Manager - You vs the Fans" frame now shows the current card, with the chevron on Biggest gap.
+  - The flow's Your MOTM Picks card now carries the Premium badge, like the others.
+  - 13 hidden layers that no instance ever showed were removed from the masters.
+  - "More types unlock as you rate" is now "More types appear as you rate", in Figma and in components/Journal.tsx. The 09 label "what Premium unlocks" is now "what Premium adds".
+  - Both line-up screens (`377:781`, `2121:26637`) use numbered "RATEM kit" instances on the pitch, the same as Club Hub. The other 217 kits in 08 (Home lists, sheets, drill-downs, spec boards) are still captured drawings.
+- How to edit: change the main component in the Card library, and every screen, flow and board updates. Keep the frame name "Moment" out of new cards: place an instance instead.
+
+**4 Dec · MOTM detail, ⓘ sheet and Premium Your MOTM Picks.** Report: `Dec 4-2.pdf` (6 pages).
+- Spec board **"MOTM detail, ⓘ and Premium · spec"** `2227:27192` in 08 at section-relative (2510, 31260), 2190 × 4792; labels `2227:27190` / `2227:27191`.
+  - End rows: states `2227:27196` (All players `2227:27197`, One player picked `2227:27223`, Long names · 360 `2227:27249`, Numbers `2227:27275`), rules `2227:27302`.
+  - ⓘ: row `2230:27191` (The ⓘ `2230:27192` with the 44 tap area, Sheet · short `2230:27235` / phone `2230:27239`, Long text · large type `2230:27325` / phone `2230:27329`), rules `2230:27417`.
+  - Premium: scope table `2232:27255`, states `2232:27289` (entitled `2232:27290`, player picked `2232:27437`, free hidden `2232:27603`, free teaser `2232:27617` with teaser instance `2232:27622`, home tile `2232:27638`), handoff `2232:27686`, open questions `2232:27703` (gold).
+- New component **"Sheet · How this works"** `2229:27192` in the Components board, row `2229:27190` at (64, 5491). Text properties `Title#2229:0`, `What's counted#2229:1`, `How it's worked out#2229:2`. "Card info · ⓘ" `1938:25745` got a description (32 circle, 44 tap, Open = sheet up).
+- Existing frames:
+  - Premium badge above the question on Your MOTM Picks `459:836` (badge `2233:27279`, frame `2122:26663` hugs it) and on the player view `457:798` (badge `2233:27284`), which moved from 08 to section 09 at (2470, 3990), labels `344:14340` / `344:14341` with it; label `2122:26740` updated.
+  - Journal home tiles, Your ratings view, free launch default: `378:897`/`378:900` and `380:905`/`380:908` now "7.7–8.7 / Your usual MOTM rating" (pending; Premium keeps the most-picked MOTM).
+  - The old inline ⓘ example `1945:26326` is now "ⓘ pressed": inline panel `1945:26388` removed, labels `1945:26391` / `1945:26392` updated.
+  - Big Calls board ⓘ rule `2218:27223` now says the ⓘ opens the How this works sheet.
+- Prototype:
+  - `InfoSheet` in components/ui.tsx; `Moment` ⓘ opens it, `badge` prop; review link `?info=<card id>`.
+  - `motmRange`: ties to the more recent match at both ends, incomplete matches left out; end rows wrap in three chunks (`.j-ext-who` / `.j-ext-where` / `.j-ext-when`), review link `?stress=names`.
+  - Premium: `MyMotmPicks premium` first in MOTM Profile on `?plan=premium`; `PremiumMotmTeaser` on `?plan=teaser`; home tile switches on plan.
+- Open for product: confirm "Your MOTM card" = Your MOTM Picks; free state hidden or teaser; home tile for free fans; MOTM picks sort in Your player ratings.
+
+**4 Dec · Big Calls eligibility, progressive disclosure, evidence-based wording.** Report: `Dec 4-1.pdf` (8 pages).
+- Spec board **"Big Calls eligibility · spec"** `2215:27162` in 08 at section-relative (120, 31260), 2190 × 5443; labels `2215:27160` / `2215:27161`. Section 08 is now 37103 tall.
+  - Title `2215:27163`, intro `2215:27164`; eligibility rules `2215:27166` (the four cards, thresholds unchanged).
+  - Card counts row `2215:27183`: 0 `2215:27188`, 1 `2215:27204`, 2 `2215:27363`, 3 `2215:27535`, 4 `2215:27707`, each with its before/after above it; note `2215:27872`.
+  - States row `2217:27177`: Loading `2217:27178`, Error `2217:27196`, Checking · none yet `2217:27214`, Checking · cards stay `2217:27230`, New card arrives `2217:27380`.
+  - Rules: new card `2218:27191`, disclosure + ⓘ `2218:27211`, evidence-based wording guideline `2218:27228`, copy before/after `2218:27248`, copy pending approval `2218:27274` (gold), handoff `2218:27291`, open data questions `2218:27311`.
+- List toggle instances added to the Big Calls tables (See all N matches / players / big calls): `2212:27133`, `27137`, `27141`, `27145`, `27149`, `27153`, `27157`, `27161`, `27165`, `27169`, `27176`.
+- Copy changed across 08/09/10 (evidence-based):
+  - DNA line `239:825`, `241:803`, `221:14337`;
+  - manager by result `543:15686`, `543:15118`, `541:14622`, `1867:21544`;
+  - story two runs `960:15872`;
+  - Goal Contributions headline `1045:15882`, `1042:15596`, `1866:21343`, `2027:26487` and line `1045:15883`, `1042:15597`, `1866:21344`, `2027:26488`;
+  - Fan Identity headline `239:786`, `378:836`, `380:836`, `2116:28460`, chip "Attack first" `239:798`, `558:14603`, `378:848`, `380:848`, `2116:28469`;
+  - Highs & Lows question `563:14790`, `1867:22091`; quiet line `2123:27470`; Next → Goals in Your Big Calls `1864:21740`.
+- Prototype:
+  - `bigCallsEligible` + `BIG_CALLS` in lib/journal.ts; `BigCalls` in components/Journal.tsx;
+  - SwipeSet `status` (ready / loading / error / checking), `empty`, `more`, `newLabel`, keeps the card by key, fresh dot + "New big call" line;
+  - review links on /my-journal/motm: `?calls=0|1|2|3|4`, `?callsStatus=loading|error|checking|new`, `?sets=open`.
+- Open: copy on the pending board needs a yes; three data questions (fans' MOTM tie, missing assists, calculating time); Premium Fan DNA type lines still read as reasons.
+
 **3 Dec · client feedback on My Journal (7 points).** Report: `Dec 3-6.pdf`.
 - **Your ratings / v Fans switch.** "View switch · Your ratings / v Fans" sits above Your player ratings in Home Default `378:781` (Your ratings on), After rating `380:781` and the new **Home · v Fans** `2116:28008` at (4376, 605), labels at y 515.
   - Your ratings view: rank tabs show Your rating + MOTM picks only (the other two segments hidden), rows show your number only, "You" over it, no highlights' fans number, no Live/Final note. Match cards: You + Your MOTM band (`Your MOTM` cells), no agreement marker, "Player by player: your ratings", first card folded.
@@ -246,6 +429,23 @@ Prototype (30 Nov, main screens; the secondary screens are Figma only for now):
 - Prototype: switch on top of the overview; tiles follow the view; fans' side fades in 160 ms; label+number pairs never split (`.j-ev-pair`); ranking names wrap, no ellipsis; line-up "v Fans adds" hint hidden under 5 rated.
 
 - Redo, same day: report `Dec 3-9.pdf` (8 pages: real before/after from the last commit, visibility + states tables, 360/375/390 + stress test, checklist). Prototype only: the switch caption keeps room for two lines (`.j-view-note` min-height 32), so switching never moves the page. Figma done the same day: caption texts `2116:29264`, `2116:29432`, `2116:29344` have min height 32 (switch blocks 76 → 92, frames +16); the v Fans caption got the yellow fans' dot (`rating/fan-line`), like the prototype; Switch styling row `2141:26592` on the spec board updated.
+
+**3 Dec · short player lists + Premium You vs Fans cards.** Report: `Dec 3-12.pdf` (5 pages).
+- New local components in 04 Components board, row `2201:26903` ("Row · List toggle · Premium"):
+  - "List toggle" `2201:26915`: State=See all `2201:26907` (text property `Label#2201:0`, chevron down) / Show less `2201:26911` (fixed label, chevron up). 322 × 44.
+  - "Premium badge" `2201:26916` (the Fan DNA preview pill as a component).
+  - "Premium teaser · You vs Fans" `2201:26920`: free-user proposal, pending product approval. 358 wide: badge, title, the two card names + questions (coral / gold left edge), Get Premium outline button. No data.
+- Every See all button is now a List toggle instance: `2201:26936` (Above or Below, `361:781`), `2201:26940` (Where You Differ, 361), `2201:26944` (Above or Below, `359:781`), `2201:26948` (Differ, 359), `2201:26952` (`363:781`), `2201:26956` (`464:798`), `2201:26960` (flow 17), `2201:26964` (flow 18).
+- Spec board **"Short lists and Premium cards · spec"** `2203:26932` in 08 at (3436, 11650), labels `2203:26930`/`2203:26931`: player list rules `2203:26936`; player-count states `2203:26965` (0, 1, 3, 4, 10, 10 open; cells `2204:26930` … `2204:28223`); widths 360/375/390 `2203:26967`; Premium entitled `2203:26969` (card 1 `2206:26984`, card 2 `2206:27093`, no strong disagreement yet `2206:27212`, rules `2207:27105`); free users `2203:26971` (A hidden `2207:27125`, B teaser `2207:27246`, no-leak rules `2207:27267`); handoff `2203:26973` (entitlement notes, open for product).
+- Prototype: `ListToggle`, `PremiumVsFans`, `PremiumVsFansTeaser` in components/Journal.tsx; edge `plan` (hidden / teaser / premium) in the review panel; review links `?abn=0|1|3|4|10`, `?ab=all`, `?plan=premium|teaser`, `?strong=none` on /my-journal/vs-fans.
+
+**3 Dec · usual range end labels + Rating Identity preview vs Baseline.** Report: `Dec 3-11.pdf` (5 pages).
+- New local component set **"Usual range · bar"** `2191:26873` in 04 Components board, row `2191:26869`: State = Default `2191:26796` (6.2–7.6), Narrow `2191:26809`, Same number `2191:26822`, Near 0 `2191:26832`, Near 10 `2191:26845`, Both near 10 `2191:26858`. 322 wide (390 track). Labels 40 × 25 on rating/you-text, separate 2 × 14 pins, band min 4.
+- Your Rating Range bars swapped for Default instances: `2191:26874` (in `456:913`, Rating Identity `456:798`), `2191:26887` (Live `458:798`), `2191:26900` (flow 13).
+- ⓘ layer names rewritten with the shared "usual" method text: Baseline `1940:25933`, `1940:25953`, `1940:26206`; Range `1940:25938`, `1940:25958`, `1940:26211`.
+- "fans 7.0" → "fans' usual 7.0": Fan identity `378:844`, `380:844`, `2116:28466` (line break between pairs; grid row 1 → 88; bottom bars moved +14: `1566:17538`, `1566:17555`, `2116:29250`), section 09 `239:794` (list → 185), `558:14601`; season tile spec `1835:21043`; Phase 1 Home teasers (10 texts, `1907:21821` … `1922:25719`).
+- Spec board **"Usual range labels and baseline · spec"** `2193:26832` in 08 at (3436, 7560), labels `2193:27102`/`2193:27103`: end-label rules, states grid at 292/307/322 (`2193:26853`), preview vs full card side by side (`2193:27105`, tile clones `2193:27108`/`2193:27156`, card clone `2193:27212`), wording audit table `2193:27255`, data audit note `2194:26903` (build showed 6.5/7.2 vs 6.7/7.4; cause not assumed), decisions `2194:26919` (usual vs season average; story card "usual" = season average), handoff `2194:26925`.
+- Prototype: `UsualRangeBar` + `usualText` + `UsualNote` in components/Journal.tsx; review links `?usual=narrow|equal|low|high|crowded` on /my-journal/identity.
 
 **3 Dec · MOTM marks and rating gaps (one contract).** Report: `Dec 3-10.pdf` (9 pages).
 - New local components in 04 Components board, row `2163:26479` ("Row · MOTM mark · Rating gap", sets frame `2163:26482`):
@@ -458,13 +658,15 @@ MOTM Picks by Position art (Michel's Figma comment, 25 Nov): every row has the 2
 
 ### 09 · My Journal · Premium (later)
 
+4 Dec: every card in 09 is now an instance of its main component in the 08 Card library (see "4 Dec · Card library"). The card IDs below no longer exist. The row titles are unchanged.
+
 Fan DNA preview `239:781`, Fan DNA sheet `241:781`, (Story end note `420:781` moved to section 10, 23 Nov), Unsung Hero card `358:14341`, Premium backlog `358:14391`.
 
 Fan archetypes (Michel's "RATEM Fan Archetypes" doc, 14 Nov, y 4830): fan identity card from V1.5 `558:14591`, Fan DNA sheet with archetypes `559:14589`, archetype reference board `558:14624`. The older Fan DNA preview `239:781` and sheet `241:781` are labelled "V1, before archetypes".
 
 Premium cards · designed (later), 14 Nov: MOTM in Wins and Losses `550:14522`, MOTM Independence `550:14595`, Player Percentiles `550:14897`. The two story cards (Among all fans `550:14900`, Advanced Fan Split `729:14969`) moved to section 10 on 23 Nov.
 
-Player relationships on Michel's "Player Relationship Logic" (14 Nov, y 3990, sample full season of 30 matches): Unsung Hero `563:14686`, Mr Consistent `563:14784`, Highs & Lows `563:14969`, Scapegoat `563:15153`, Moments Player `563:15262` (replaces Rarely Dominant). Row "Player relationships · Michel's logic" (y 1970): "More types unlock as you rate" on the real 13 matches `564:14660`, rules board `564:14661`. The earlier versions (`552:*`, `358:14341`) were removed.
+Player relationships on Michel's "Player Relationship Logic" (14 Nov, y 3990, sample full season of 30 matches): Unsung Hero `563:14686`, Mr Consistent `563:14784`, Highs & Lows `563:14969`, Scapegoat `563:15153`, Moments Player `563:15262` (replaces Rarely Dominant). Row "Player relationships · Michel's logic" (y 1970): "More types appear as you rate" (renamed 4 Dec) on the real 13 matches `564:14660`, rules board `564:14661`. The earlier versions (`552:*`, `358:14341`) were removed.
 
 ### 10 · Post-match insights (23 Nov, was Fan Match Insights)
 
@@ -1059,3 +1261,28 @@ D-33 / RAT-73, 27 Nov (prototype and Figma): compact Insights header plus a coll
   - `/home?cards=rated`;
   - `/match?rated=1`, `/fans?rated=1` (`&window=closed` for the final state).
 - **Open:** whether My Journal and Club Hub should also hide the fans' numbers for a just-rated match. They show them as "Live" today.
+
+7 Dec · Journal toggle position and bigger DNA art (D-55, RAT-145). **New file from today:** RATEM TEAM `PhKqWGFPeeAB8Smq7Bx6e2`, Phase 2 page `1:2`. The IDs below are in that file.
+- **Switch position:** in Home Default `1:76520` the switch now sits under Your season insights.
+  - It moved into a new wrapper "View switch + Your player ratings" (`26:43598`), item spacing 22.
+- **Screens are deduplicated:** Default `1:76520` is the only full Journal home. After rating and v Fans now show only their changed parts, as 390 crops with a caption each:
+  - After rating `51:44591`: top of the page `51:44038` and the new first rated match `51:44589`.
+  - v Fans `51:45632`: insights, switch and player ratings `51:45048`, and the first rated matches `51:45630`.
+  - The old full frames `1:78149` and `1:89597` were removed. Nothing linked to them.
+- **Same rule across both pages (7 Dec):** a state that changes under about two thirds of its base screen keeps only its changed blocks. Frame IDs are kept; each label ends "Only the parts that differ from …".
+  - Phase 1 `0:1`, section 04: Early record `8:31723` (header, record, noticed), Window closing `8:31841`, Nothing open `8:31949`, All caught up `8:32057` (match cards and record), and Match cards Two open `8:32972`, Open + upcoming `8:33080`, Live + upcoming `8:33188` (match cards only). The base is Home · rating open `8:29225`.
+  - Phase 2: Who's Up Warming up open `1:70580` (just that group, caption `59:43598`); MOTM Profile early season `1:85224` (just Your big calls).
+  - Kept full on purpose:
+    - states that change most of the screen: Live insights, drill-downs, Rate edit, the Rated match set, Compare states, New fan home;
+    - single-viewport header and story cards and the section 10 flow;
+    - sheets.
+  - Order: insights → switch → player ratings.
+- **DNA art:** every "Art · fan DNA (Rating Identity)" is now 68 × 92 (was 46 × 62).
+  - It sits in the same 120 × 62 slot, centred, with clipping off, so the tiles keep their size.
+  - The old gauge art on three empty-state Rating Identity tiles was replaced with DNA art at 40%: `26:43601` (New fan home), `26:43637` and `26:43673` (the every-tile board `1:83881`).
+- **Spec board** `27:43598`, "Toggle position and DNA art · spec", is in section 08 at x 4980, y 619. Section 08 is now 6392 wide.
+  - It shows only the switch area `51:46246` (insights, switch and the top of player ratings) and the v Fans switch `51:46261`, plus the layout rules. There is no before copy in Figma; the before shots are in the PDF only.
+- **Prototype:**
+  - `components/Journal.tsx` (JournalHome order, `DnaArt size={68}`);
+  - CSS in `app/globals.css`, in the D-55 block.
+- Report `Dec 7-1.pdf`.
