@@ -1293,6 +1293,6 @@ D-33 / RAT-73, 27 Nov (prototype and Figma): compact Insights header plus a coll
 - **Main `1:91974`** (Big Calls goal card): Premium badge, title "Goal Contributions in Your Big Calls", data-driven headline + support line (3 of 9 example), pairs "When You Disagreed" / "When You Agreed".
 - **Main `1:92810`** (Goal Contributions, Rating Identity): You/Fans labels under each number and under the two differences.
 - Free MOTM Profile screens show "1 of 3" / "2 of 3"; flow 06 frame `67:61233` marked Premium; Premium teaser lists two MOTM cards; Phase 1 RATEM noticed uses the new name.
-- **Spec board** `71:42554` "Goal Contributions in Your Big Calls · spec" in section 08 at x 4980, y 1951: copy cases (none / fewer / half / more / all / no agreed), free vs Premium, changed parts only.
+- **Spec board** `71:42554` "Goal Contributions in Your Big Calls · spec" in section 08 at x 4980, y 1951 (now 2112 tall): six case cards "Copy cases · cards" `79:42577` (answer + pairs only, detached crops), copy cases (none / fewer / half / more / all / no agreed), free vs Premium, changed parts only.
 - **Prototype:** `bigCallsGACopy()` + `?gacase=` in `components/Journal.tsx`; card only in the set when `?plan=premium`; CSS in the D-56 block of `app/globals.css`.
 - Report `Dec 7-3.pdf`.
