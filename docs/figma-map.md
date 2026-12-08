@@ -1370,3 +1370,18 @@ D-33 / RAT-73, 27 Nov (prototype and Figma): compact Insights header plus a coll
   - `RatingGap emphasis` / `Delta gap` in `components/ui.tsx`.
   - `--gap-neutral` in `app/globals.css`.
 - Report `Dec 8-3.pdf`.
+
+### 8 Dec · Sync pass after D-60
+
+- **Phase 2:** captured frames whose You − Fans gaps were plain text (not Rating gap instances) now use the neutral token, and signed gaps became arrows:
+  - Journal home `67:54453`
+  - All players sheets `67:55734`, `67:61308`
+  - line-up views `67:54189`, `67:61686`
+  - boards `67:66332`, `67:67570`, `67:66815`
+- **Phase 1:** the match page `8:35663` and its sheet backdrops (`8:36239`, `8:36443`, `8:36648`, `8:36849`, `8:37085`) and "You vs a fan" `8:36043` got:
+  - arrow gaps ("=" when level)
+  - the neutral token
+  - a Diogo Jota sub row, as in the prototype
+  - the "11 of 13" line
+- The outdated "Highest rated" note `8:32173` was rewritten.
+- **Prototype:** the Phase 1 match tables use full names and arrow gaps (`components/p1/Match.tsx`).
