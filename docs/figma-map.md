@@ -1385,3 +1385,21 @@ D-33 / RAT-73, 27 Nov (prototype and Figma): compact Insights header plus a coll
   - the "11 of 13" line
 - The outdated "Highest rated" note `8:32173` was rewritten.
 - **Prototype:** the Phase 1 match tables use full names and arrow gaps (`components/p1/Match.tsx`).
+
+### 8 Dec · My Journal tokens and card style in Club Hub (Dec 8-4)
+
+- **Variables:** collection RATEM `VariableCollectionId:123:16599`, mode Dark. It holds 60 variables:
+  - Colour groups: brand, surface (incl. card-deep, line), text, status, rating (incl. gap-neutral `VariableID:123:16627`), accent/{blue,sky,gold,coral,violet}/{a,a2}, peer, agreement.
+  - Numbers: space/1–6, radius control/surface/tile/hero/insight(26)/pill, card/padding-top 22, padding-x 18, padding-bottom 18, gap 18.
+  - The old Colours collection is gone; its "Rating gap/Neutral" bindings moved to rating/gap-neutral on both pages.
+- **Text styles:** 18 styles: Display/*, Number/*, Body/*, Card/Context, Label/*.
+- **Club Hub:** the 32 insight cards in section 05 use the Journal card surface (navy base, accent radial glow, pitch-arc ring, inner accent border at 35%). Radius, padding and gap are bound to the variables.
+- **Token binding:** colours and text styles are bound across section 05 (all frames), the 04 Components board and the 08 Card library `67:66235`. Opacity is kept on every fill and stroke.
+- **Gotcha:** `setBoundVariableForPaint` resets paint opacity to 1. Always re-apply `{...bound, opacity: f.opacity}`.
+- **Boards:**
+  - 03 Foundations `67:44646` was rebuilt from the variables: swatches, peer and agreement rows, 18 type rows, spacing/radius/card tokens, and the "Insight card (shared…)" recipe `125:44714`.
+  - 04 Components `67:44883` has a new "Component inventory (8 Dec)" table `125:44715`: 66 mains with node, variants and instance counts.
+  - 02 `67:44498` has the note "Club Hub ← My Journal alignment" `125:45349`/`125:45350`.
+  - 01 `67:44313` has the note "Shared insight card" `125:45351`/`125:45352`.
+  - Sections 03, 04, 02 and 01 were resized to fit.
+- Report `Dec 8-4.pdf`.
