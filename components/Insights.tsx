@@ -161,11 +161,11 @@ function FanbaseMood() {
         </div>
         <div className="mood-read">
           <span className="mood-word">{moodWord(diff)}</span>
-          <span><Delta value={diff} /> vs fans&apos; season median of <b className="num">{FAN_MEDIAN.toFixed(1)}</b></span>
+          <span><Delta value={diff} /> vs fans&apos; median {FAN_MEDIAN.toFixed(1)}</span>
         </div>
       </div>
       <div className="form-strip" role="img" aria-label={`Last ${FAN_MOOD.length} fixtures: ${FAN_MOOD.map((f) => `${f.venue} ${f.opp} ${f.value.toFixed(1)}`).join(", ")}. Median ${FAN_MEDIAN}.`}>
-        <span className="form-median" style={{ top: `calc(120px * ${y(FAN_MEDIAN) / 100})` }}><i>median {FAN_MEDIAN.toFixed(1)}</i></span>
+        <span className="form-median" style={{ top: `calc(120px * ${y(FAN_MEDIAN) / 100})` }} />
         {FAN_MOOD.map((f, i) => (
           <div key={f.date} className={`form-col ${f.value >= FAN_MEDIAN ? "above" : "below"}${i === FAN_MOOD.length - 1 ? " latest" : ""}`}>
             <div className="form-track"><span className="num" style={{ top: `${y(f.value)}%` }}>{f.value.toFixed(1)}</span></div>
@@ -291,7 +291,7 @@ function FanConfidenceShift() {
             <button data-short={s.short} onClick={() => { picked.current = s.short; setPlayerFilter("shift", s.short); }} aria-label={`${s.name}: season ${s.season}, last ${SHIFT_RULE.of} ${recent}. Show his matches`}>
               <Kit no={s.no} size={28} keeper={s.pos === "GK"} />
               <span className="mv-name">{s.short}</span>
-              <span className="mv-from num">{(s.season ?? 0).toFixed(1)} → {(recent ?? 0).toFixed(1)}</span>
+              <span className="mv-from">{(s.season ?? 0).toFixed(1)} → {(recent ?? 0).toFixed(1)}</span>
               <Delta value={diff ?? 0} />
             </button>
           </li>
@@ -348,7 +348,7 @@ function MostDivisive() {
         <Kit no={d.no} size={64} keeper={d.pos === "GK"} />
         <div>
           <strong className="answer-big">{d.short}</strong>
-          <span className="answer-line">Median rating <b className="num">{d.median.toFixed(1)}</b>, but few fans landed there</span>
+          <span className="answer-line">Median rating {d.median.toFixed(1)}, but few fans landed there</span>
         </div>
       </div>
       <div className="split" role="img" aria-label={d.bands.map((b) => `${b.share}% rated ${b.label}`).join(", ")}>
@@ -360,8 +360,8 @@ function MostDivisive() {
         ))}
       </div>
       <div className="split-ends">
-        <span><b className="num c-low">{harsh.share}%</b> rated him {harsh.label}</span>
-        <span><b className="num c-high">{generous.share}%</b> rated him {generous.label}</span>
+        <span className="c-low">{harsh.share}% rated him {harsh.label}</span>
+        <span className="c-high">{generous.share}% rated him {generous.label}</span>
       </div>
     </Moment>
   );
@@ -392,7 +392,7 @@ export function PosIcon({ label }: { label: string }) {
 function RatingsByPosition() {
   const top = [...POSITION_RATINGS].sort((a, b) => b.fan - a.fan)[0];
   return (
-    <Moment id="position" accent="blue" question="How do fans rate each part of the team?" title="Ratings by Position" context={`Fans' season average player rating · ${SEASON} · outfield positions`}
+    <Moment id="position" accent="blue" question="How do fans rate each part of the team?" title="Ratings by Position" context={`Fans' season average · ${SEASON} · outfield positions`}
       note={<>Fans&apos; average across all {RATED_FIXTURES} rated matches.</>}>
       <div className="answer">
         <strong className="answer-big">Fans rate {top.label.toLowerCase()} highest</strong>
@@ -483,7 +483,7 @@ function WidestRange() {
             <Kit no={p.no} size={56} keeper={p.pos === "GK"} />
             <div>
               <strong className="answer-big">{p.short}</strong>
-              <span className="answer-line"><b className="num">{spread.toFixed(1)}</b>-point range, {p.low.toFixed(1)} to {p.high.toFixed(1)}</span>
+              <span className="answer-line">{spread.toFixed(1)}-point range, {p.low.toFixed(1)} to {p.high.toFixed(1)}</span>
             </div>
           </div>
           <div className="range-scale2" aria-hidden>
@@ -549,7 +549,7 @@ function Controversial() {
         <div className="c2-track">
           <i style={{ left: "30%", right: "5%" }} />
           <em className="low num" style={{ left: "30%" }}>3.0</em>
-          <em className="mid num" style={{ left: "62%" }}>6.2<small>median</small></em>
+          <em className="mid num" style={{ left: "62%" }} aria-label="median 6.2">6.2</em>
           <em className="high num" style={{ left: "95%" }}>9.5</em>
         </div>
         <div className="rs-axis"><span>0</span><span>5</span><span>10</span></div>
@@ -577,7 +577,7 @@ function TeamByResult() {
         ))}
       </div>
       {/* 3 Dec (app-wide rule): describe the pattern, not a cause. */}
-      <p className="answer-line">In wins, fans rate the squad <b className="num">{(8.1 - 6.2).toFixed(1)}</b> points higher than in losses.</p>
+      <p className="answer-line">In wins, fans rate the squad {(8.1 - 6.2).toFixed(1)} points higher than in losses.</p>
     </Moment>
   );
 }
@@ -612,7 +612,7 @@ function ManagerVsTeam() {
   const team = edges.mvt === "level" ? MANAGER_SEASON : edges.mvt === "above" ? 6.1 : TEAM_SEASON;
   const diff = Math.round((MANAGER_SEASON - team) * 1000) / 1000;
   const level = diff === 0;
-  const size = Math.abs(diff) < 0.05 ? "slightly" : <b className="num">{Math.abs(diff).toFixed(1)}</b>;
+  const size = Math.abs(diff) < 0.05 ? "slightly" : Math.abs(diff).toFixed(1);
   return (
     <Moment id="mvt" accent="blue" question="Do fans rate the manager above or below the players?" title="Manager vs Team" context={`Fan ratings · same ${RATED_FIXTURES} fixtures · ${SEASON}`}
       note="Team = average of all fan player ratings. Both figures use the same fixtures.">
@@ -664,7 +664,8 @@ function ManagerTrend() {
   // 3 Dec (app-wide rule): no placeholder cards. A trend needs two rated fixtures; until then, one quiet line instead.
   if (edges.managerTrend !== "many") return <MoreLine>Manager Rating Trend appears once fans have rated the manager in two fixtures.</MoreLine>;
   return (
-    <Moment id="mtrend" accent="violet" question="How has the manager's fan rating moved?" title="Manager Rating Trend" context={`Last ${MANAGER_TREND.length} fixtures · ${SEASON} average ${MANAGER_SEASON.toFixed(1)}`}>
+    <Moment id="mtrend" accent="violet" question="How has the manager's fan rating moved?" title="Manager Rating Trend" context={`Last ${MANAGER_TREND.length} fixtures · ${SEASON} average ${MANAGER_SEASON.toFixed(1)}`}
+      note={<>Each number is the fans&apos; average rating for the manager in that fixture. The dashed line is his {SEASON} average.</>}>
       {(
         <>
           <div className="answer">
@@ -672,7 +673,7 @@ function ManagerTrend() {
             <span className="answer-line">{first.value.toFixed(1)} {first.venue} {first.opp} → {last.value.toFixed(1)} {last.venue} {last.opp}</span>
           </div>
           <div className="mt-plot" role="img" aria-label={`Manager rating ${MANAGER_TREND.map((p) => `${p.venue} ${p.opp} ${p.value}`).join(", ")}. Season average ${MANAGER_SEASON}.`}>
-            <span className="form-median" style={{ top: `calc(120px * ${y(MANAGER_SEASON) / 100})` }}><i>avg {MANAGER_SEASON.toFixed(1)}</i></span>
+            <span className="form-median" style={{ top: `calc(120px * ${y(MANAGER_SEASON) / 100})` }} />
             {MANAGER_TREND.map((p) => (
               <div className="mt-col" key={p.date}>
                 <div className="mt-track"><span className={`num ${p.value >= MANAGER_SEASON ? "above" : "below"}`} style={{ top: `${y(p.value)}%` }}>{p.value.toFixed(1)}</span></div>

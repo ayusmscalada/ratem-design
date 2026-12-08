@@ -462,7 +462,7 @@ function RatedMatches({ matches }: { matches: JournalMatch[] }) {
   const [all, setAll] = useState(false);
   // The newest match opens with its comparison, so it's there straight away (and follows a new rating).
   const [picked, setOpenId] = useState<string | null | undefined>(undefined);
-  const openId = picked === undefined ? matches[0]?.id ?? null : picked;
+  const openId = picked === undefined ? null : picked;
   const shown = all ? matches : matches.slice(0, 6);
   return (
     <section aria-labelledby="j-matches-title">

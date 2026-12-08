@@ -307,7 +307,7 @@ function InsightRail() {
   const tiles = [
     // The race is a season insight, so it's here for everyone, even with a match waiting to be rated (Warren, 4 Nov).
     { href: "race", accent: "gold", label: "Season MOTM Race", art: <span className="tile-art">{leaders.slice(0, 2).map((p) => <Kit key={p.short} no={p.no} size={52} />)}</span>, big: <>{race[0].awards}<small> awards</small></>, line: <>{leaders.length > 1 ? `${leaders.map((p) => p.short).join(" & ")} level` : `${race[0].short} leads`}</> },
-    { href: "fan-mood#mood", accent: "sky", label: "Fanbase Mood", big: latest.value.toFixed(1), line: <><Delta value={gapOf(latest.value, FAN_MEDIAN)} /> vs fans&apos; usual</>, fresh: true },
+    { href: "fan-mood#mood", accent: "sky", label: "Fanbase Mood", big: latest.value.toFixed(1), line: <>{(() => { const g = gapOf(latest.value, FAN_MEDIAN); return g > 0 ? `+${g.toFixed(1)}` : g < 0 ? `−${Math.abs(g).toFixed(1)}` : "0.0"; })()} vs fans&apos; usual</>, fresh: true },
     edges.partial
       ? { href: "fan-mood#shift", accent: "violet", label: "Who's Up, Who's Down", big: "—", line: <>Couldn&apos;t load. Open to try again.</>, fresh: true }
       : { href: "fan-mood#shift", accent: "violet", label: "Who's Up, Who's Down", big: mover ? <Delta value={mover.diff ?? 0} /> : "–", line: mover ? <>Fans have {mover.state === "down" ? "cooled on" : "warmed to"} {mover.s.short}</> : <>No big moves lately</>, fresh: true },
@@ -403,10 +403,7 @@ function RatingRow({ r, rank, manager, slot }: { r: Rating; rank?: number; manag
         {manager ? (
           <small>Head coach</small>
         ) : (
-          <span className="motm-counts">
-            <small className="pos">{r.pos}</small>
-            <span className="count fan" aria-label={`Fan MOTM awards: ${r.fanMotm}`}><Img src="cup-fan.svg" size={12} />{r.fanMotm}</span>
-          </span>
+          <small className="rating-sub">{r.pos}{r.fanMotm ? <> · <Img src="cup-fan.svg" size={12} /> {r.fanMotm} fan awards</> : null}</small>
         )}
       </div>
       <span role="cell" className="fan-cell"><FanNum value={r.fan} /></span>
