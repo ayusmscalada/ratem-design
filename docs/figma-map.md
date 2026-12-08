@@ -1349,3 +1349,24 @@ D-33 / RAT-73, 27 Nov (prototype and Figma): compact Insights header plus a coll
   - Copy and rules: eight rows (copy matrix, headline, ⓘ, Wins and Losses, set line).
 - **Prototype:** `MotmStandout`, `standoutRead`, `MotmWinsLosses`, `useWlCounts`, `useDeeperWaiting` in `components/Journal.tsx`. Review links `?standout=fansneg|zero|youneg|fansmore`, `?wl=one|card`, `?info=standout`.
 - Report `Dec 8-2.pdf`.
+
+### 8 Dec · Home highest/lowest rating + one neutral rating gap (RATEM TEAM file)
+
+- **Phase 1 (page 0:1), section 04:** every Home season card (`8:29284`, `8:29651`, `8:31692`, `8:31782`, `8:32116`, `8:33355`, `8:33459`) lost the Highest rated tile. Rated + Avg rating now fill the row, and a "Records" box holds two **Rating record row** instances (highest, lowest). The starter cards' preview now reads "Highest & lowest · From your first match".
+- **Component** Rating record row `115:16108` (Phase 1, section 02, x 1720 y 1400): kit, Label / Player / Where / Rating text properties, chevron. Instances are rescaled ×1.127 inside the Home frames.
+- Section 04: everything under `8:33296` in its column moved down 300 to make room.
+- **Phase 2 (page 1:2):** the Rating gap set `1:66795` now has **Tone = Neutral | Emphasis**.
+  - Neutral is bound to the colour variable **Rating gap/Neutral** `VariableID:115:44081` (#B4C1E6, Colours collection).
+  - Emphasis keeps the old green/coral and is used only inside Where You Differ `1:93734`, Strongly Disagreed `1:93970` and the Núñez player sheet `67:57307`.
+- **Story cards:** the deltas on Agreement, Same weakest link and The manager vs the fans (`67:71564`, `67:73196`, `67:73350`, `67:74599`) are bound to the same token.
+- **Spec board** `117:44035` "Home records + neutral rating gap" in section 08 at x 4980, y 11903 (under the D-59 board).
+  - Home states: season, one match, same number, long names at 360.
+  - Gap examples: Neutral, Emphasis and the token.
+  - Eight rules.
+- **Prototype:**
+  - `ratingRecords` in `lib/journal.ts`; the mci-away line-up tweak keeps the low at Alexander-Arnold 3.5.
+  - `SeasonCard` / `RecordRow` in `components/p1/Home.tsx`, with review links `?records=same|long`.
+  - `drillFocus` `home:high|low` in `components/Journal.tsx`.
+  - `RatingGap emphasis` / `Delta gap` in `components/ui.tsx`.
+  - `--gap-neutral` in `app/globals.css`.
+- Report `Dec 8-3.pdf`.
