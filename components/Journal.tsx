@@ -7,7 +7,7 @@ import {
   AGREEMENT, ALIGNED_WITHIN, BASELINE, CLUB, JOURNAL_MATCHES, JOURNAL_TABS, MIN_MATCHES, MY_PLAYERS, MY_POSITIONS, OPEN_MATCH, RESULT_MIN, managerUsualBefore,
   PLAYER_VS_FANS, RANGE_ALL, SEASON, STREAK, STRONG_DISAGREE, STRONG_GAP, playerByResult, playerSeason, avg,
   ABOVE_BELOW, ALL_SCORES, GA_ALL, GA_MIN, HOW_MIN, PLAYER_GA_FANS, SALAH_FULL_DEMO, countScores, motmRange, playerGoalEffect, scoreHabits, fansManagerFor, FAN_MIN_RATINGS, kitOf, lineupFor, motmBoldest, bigCallsEligible, type BigCallKey, motmByPosition, motmOutput, motmPicks, motmProfile, motmStandout, MOTM_MIN, patternOf, playerMatches, season, subsFor, type JournalMatch, type Result, type JournalTabId, type LineupRating, type MyPlayer,
-  archetype, fanDna, type DnaTrait, managerByResult, managerVsFans, motmByResult, motmByVenue, MOTM_INDEPENDENCE, PERCENTILES, deeperEligible, type DeeperKey,
+  archetype, fanDna, type DnaTrait, managerByResult, managerVsFans, motmByResult, motmByVenue, MOTM_INDEPENDENCE, PERCENTILES, deeperEligible, DEEPER_MIN, type DeeperKey,
   RARE_NAME, rareMoments, type RareRecord,
 } from "@/lib/journal";
 import { MANAGER, RATED_FIXTURES, type EdgeStates } from "@/lib/data";
@@ -2357,11 +2357,12 @@ function PremiumVsFans({ matches }: { matches: JournalMatch[] }) {
  * the end of the chapter, so no free card is locked, covered or pushed down. It names the two insights and their
  * questions only: no numbers, players or matches from the fan's data, so there is nothing to leak. No padlock.
  */
-function PremiumTeaser({ id, title, items }: { id: string; title: string; items: { name: string; q: string; tone: "coral" | "gold" }[] }) {
+function PremiumTeaser({ id, title, items, approved }: { id: string; title: string; items: { name: string; q: string; tone: "coral" | "gold" }[]; approved?: boolean }) {
   const cta = usePremiumCta();
+  if (!items.length) return null;
   return (
     <div className="prem-teaser-wrap">
-      <p className="j-review-tag">Proposal · pending product approval</p>
+      {!approved && <p className="j-review-tag">Proposal · pending product approval</p>}
       <section className="prem-teaser" aria-labelledby={`${id}-title`}>
         <div className="pt-head">
           <PremiumBadge />
@@ -2384,16 +2385,17 @@ function PremiumVsFansTeaser() {
 }
 
 /**
- * D-49, same proposal as D-51 (pending product approval): a free fan's view of Your MOTM Picks. One compact card at
- * the end of MOTM Profile with the card's name and question only: no player, number or match from the fan's data.
+ * A free fan's view of the Premium MOTM insights: one compact card at the end of MOTM Profile with each card's name
+ * and question only: no player, number or match from the fan's data. Approved by the client on 7 Dec (D-57): it only
+ * names an insight the fan already qualifies for, so Premium is never sold on data they don't have yet; none = no card.
  */
-function PremiumMotmTeaser() {
-  return <PremiumTeaser id="prem-motm" title="More on your MOTM" items={[
-    { name: "Your MOTM Picks", q: "Who do you name MOTM, and how highly do you rate them?", tone: "gold" },
+function PremiumMotmTeaser({ picks, callsga, deeper }: { picks: boolean; callsga: boolean; deeper: boolean }) {
+  return <PremiumTeaser id="prem-motm" title="More on your MOTM" approved items={[
+    ...(picks ? [{ name: "Your MOTM Picks", q: "Who do you name MOTM, and how highly do you rate them?", tone: "gold" as const }] : []),
     // D-56: name and question only, so a free fan never sees the counts.
-    { name: "Goal Contributions in Your Big Calls", q: "Did your big calls come with a goal or an assist?", tone: "gold" },
+    ...(callsga ? [{ name: "Goal Contributions in Your Big Calls", q: "Did your big calls come with a goal or an assist?", tone: "gold" as const }] : []),
     // D-57: the whole section, named once. No counts, picks or matches.
-    { name: "Your MOTM, deeper", q: "Wins and losses, how independent you are, home or away.", tone: "gold" },
+    ...(deeper ? [{ name: "Your MOTM, deeper", q: "Wins and losses, how independent you are, home or away.", tone: "gold" as const }] : []),
   ]} />;
 }
 
@@ -2586,14 +2588,14 @@ const venueSide = { vs: "home", "@": "away" } as const;
 function MotmHomeAway({ matches }: { matches: JournalMatch[] }) {
   const { compared, live, remaining } = useSettled(matches);
   const { home, away } = motmByVenue(compared);
-  const ready = home.n >= MOTM_MIN.fanPick && away.n >= MOTM_MIN.fanPick;
+  const ready = home.n >= DEEPER_MIN.home && away.n >= DEEPER_MIN.away;
   const hp = pct(home.agreed, home.n), ap = pct(away.agreed, away.n);
   const lead = Math.abs(hp - ap) < 5 ? null : hp > ap ? home : away;
   const other = lead === home ? away : home;
   return (
     <Moment id="venue" accent="sky" question="Do you and the fans agree more at home or away?" title="Home or Away"
       context={`Your MOTM vs the fans' · ${home.n} home, ${away.n} away · ${SEASON}`}
-      note={<>Home = vs, away = @. Same pick = you and the fans named the same Man of the Match. Each side needs {MOTM_MIN.fanPick}+ matches.</>}>
+      note={<>Home = vs, away = @. Same pick = you and the fans named the same Man of the Match. Each side needs {DEEPER_MIN.home}+ matches with final fan results.</>}>
       {ready ? (
         <>
           <div className="answer">
@@ -2625,7 +2627,7 @@ function MotmHomeAway({ matches }: { matches: JournalMatch[] }) {
         </>
       ) : (
         <div className="state-panel j-early">
-          <strong>Needs {MOTM_MIN.fanPick}+ home and away matches</strong>
+          <strong>Needs {DEEPER_MIN.home}+ home and away matches</strong>
           <span>You&apos;ve rated {home.n} at home and {away.n} away so far.</span>
         </div>
       )}
@@ -2731,7 +2733,7 @@ function MotmWinsLosses({ matches }: { matches: JournalMatch[] }) {
   return (
     <Moment id="motmwl" accent="gold" question="Who do you crown when you win, and when you lose?" title="Your MOTM in Wins and Losses"
       context={`Your MOTM picks · ${w.n} wins, ${l.n} losses · ${SEASON}`}
-      note={<>Your own picks, so every rated match counts. Draws aren&apos;t included.</>}>
+      note={<>Your own picks, so every rated match counts. Draws aren&apos;t included. Needs {DEEPER_MIN.wins}+ wins and {DEEPER_MIN.losses}+ losses.</>}>
       <div className="answer">
         <strong className="answer-big">{neverInLosses ? `${top.short} in wins, never in losses` : `${top.short} in wins`}</strong>
         <span className="answer-line">Your MOTM gets <b className="num">{f1(w.avg ?? 0)}</b> from you in wins, <b className="num">{f1(l.avg ?? 0)}</b> in losses</span>
@@ -2762,7 +2764,7 @@ function MotmIndependence({ matches }: { matches: JournalMatch[] }) {
   return (
     <Moment id="independent" accent="sky" question="How often do you go your own way on MOTM?" title="Your MOTM Independence"
       context={`Your MOTM vs the fans' · ${p.n} matches · compared with ${ind.fansCompared.toLocaleString("en-GB")} fans`}
-      note={<>Same pick = you named the fans&apos; most-voted MOTM. Fans compared = everyone who rated 10+ matches this season (sample numbers).</>}>
+      note={<>Same pick = you named the fans&apos; most-voted MOTM. Fans compared = everyone who rated 10+ matches this season (sample numbers). Needs {DEEPER_MIN.compared}+ matches with final fan results.</>}>
       <div className="vs-pair j-pair">
         <div className="you"><small>You</small><strong className="num">{you}%</strong></div>
         <span className="vs">vs</span>
@@ -3219,24 +3221,33 @@ const DEEPER_FORCED: Record<Exclude<EdgeStates["deeper"], "real">, DeeperKey[]> 
  * D-57 · Your MOTM, deeper is Premium as a whole section: one Premium badge on the set head, the populated cards as
  * designed. Only the cards that qualify take a slot (deeperEligible), in the fixed order Wins and Losses, Independence,
  * Home or Away, so a card that isn't ready never sits in front of one that is. One = that card alone (no counter, no
- * steps); none = the head and one quiet line. Loading and error are states of the set, never an insight.
- * A free fan doesn't get the section (hidden, the default) or sees it named in the Premium teaser (proposal).
+ * steps); none = no section (7 Dec, client). Loading and error are states of the set, never an insight.
+ * A free fan sees it named in the Premium teaser, but only once at least one of its cards qualifies (7 Dec, client).
  */
+/** The Your MOTM, deeper cards that qualify (or the review's forced count), in the set's fixed order. */
+function useDeeperKeys(matches: JournalMatch[]): DeeperKey[] {
+  const { edges } = usePrototype();
+  const { compared } = useSettled(matches);
+  if (edges.deeper !== "real") return DEEPER_FORCED[edges.deeper];
+  const real = deeperEligible(matches, compared);
+  return (["motmwl", "independent", "venue"] as const).filter((k) => real[k]);
+}
+
 function MotmDeeper({ matches }: { matches: JournalMatch[] }) {
   const { edges, setEdges } = usePrototype();
-  const { compared } = useSettled(matches);
-  const real = deeperEligible(matches, compared);
-  const forced = edges.deeper === "real" ? null : DEEPER_FORCED[edges.deeper];
-  const ok = (k: DeeperKey) => (forced ? forced.includes(k) : real[k]);
+  const keys = useDeeperKeys(matches);
+  const ok = (k: DeeperKey) => keys.includes(k);
   const retry = () => {
     setEdges({ deeperStatus: "loading" });
     setTimeout(() => setEdges({ deeperStatus: "ready" }), 900);
   };
+  // 7 Dec (client): nothing qualifies = no section at all, not even the head and a line. Loading and error still show,
+  // because until the check comes back we don't know yet.
+  if (edges.deeperStatus === "ready" && keys.length === 0) return null;
   return (
     <SwipeSet id="motm-premium" badge={<PremiumBadge />} title="Your MOTM, deeper" sub="Wins and losses, how independent you are, home or away"
       status={edges.deeperStatus} onRetry={retry}
       more="More Premium MOTM insights appear as you rate more matches."
-      empty="Your deeper MOTM insights show once you've rated enough wins, losses, home and away matches."
       cards={[
         { key: "motmwl", title: "Your MOTM in Wins and Losses", ready: ok("motmwl"), node: <MotmWinsLosses matches={matches} /> },
         { key: "independent", title: "Your MOTM Independence", ready: ok("independent"), node: <MotmIndependence matches={matches} /> },
@@ -3272,6 +3283,11 @@ export function JournalTab({ tab }: { tab: JournalTabId }) {
   // 3 Dec (app-wide rule): the same "only when ready" check for the other sets' cards that can come up empty.
   const allCompared = useSettled(matches).compared;
   const standoutReady = motmStandout(allCompared) !== null;
+  // 7 Dec (client): Premium is only shown, as cards or as the teaser, once the fan qualifies for it.
+  const deeperKeys = useDeeperKeys(matches);
+  const deeperReady = deeperKeys.length > 0 || edges.deeperStatus !== "ready";
+  const mmCompared = useSettled(mm).compared;
+  const teaser = { picks: motmPicks(mm).players.length >= 2, callsga: bigCallsEligible(mm, mmCompared).callsga, deeper: deeperKeys.length > 0 };
   const mgrResultReady = managerByResult(allCompared).filter((r) => r.n > 0).length >= 2;
   // D-53: opened from a RATEM noticed card on Home. Back goes to Home; if that insight isn't eligible any more, the
   // chapter opens with one quiet line (?missing=<title>) instead of an empty or wrong card.
@@ -3293,16 +3309,16 @@ export function JournalTab({ tab }: { tab: JournalTabId }) {
             3 Dec (client): only the big calls you've earned show; no placeholder cards. D-52: the review states remount
             the set (key), so "New" always starts from the three-card set. */}
         <BigCalls key={edges.callsStatus} matches={mm} />
-        <SwipeSet id="look" title="What you look for" sub="What your MOTM picks have in common" then={edges.plan === "premium" ? { id: "motm-premium", title: "Your MOTM, deeper" } : undefined}
+        <SwipeSet id="look" title="What you look for" sub="What your MOTM picks have in common" then={edges.plan === "premium" && deeperReady ? { id: "motm-premium", title: "Your MOTM, deeper" } : undefined}
           more="More about your MOTM picks appears as you rate more matches." cards={[
           { key: "bypos", title: "MOTM Picks by Position", node: <MotmByPosition matches={matches} /> },
           { key: "output", title: "Goals & Assists", node: <MotmOutput matches={matches} /> },
           { key: "standout", title: "Your Standout Factor", ready: standoutReady, node: <MotmStandout matches={matches} /> },
         ]} />
-        {/* D-57: the whole Your MOTM, deeper section is Premium. Entitled: in place, eligible cards only. Free: hidden (launch)
-            or named in the teaser (proposal); every other MOTM Profile card keeps its access. */}
+        {/* D-57: the whole Your MOTM, deeper section is Premium. Entitled: in place, eligible cards only, none = no section.
+            Free (7 Dec, client): the teaser, naming only the Premium insights the fan already qualifies for. */}
         {edges.plan === "premium" && <MotmDeeper key={edges.deeperStatus} matches={matches} />}
-        {edges.plan === "teaser" && <PremiumMotmTeaser />}
+        {edges.plan !== "premium" && <PremiumMotmTeaser {...teaser} />}
       </>
     ),
     // 24 Nov (Michel + Warren): Baseline = your normal level vs the fans, Range = how wide you go, How You Rate = the

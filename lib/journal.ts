@@ -302,10 +302,13 @@ export function bigCallsEligible(all: JournalMatch[], compared: JournalMatch[]):
 
 /**
  * D-57 · Your MOTM, deeper (Premium, the whole section). Fixed order; only the cards that qualify are shown.
- * - Wins and Losses: your own picks, so every rated match counts; needs RESULT_MIN+ wins and losses.
- * - Independence: final fan results only; needs MIN_MATCHES+ compared matches (and the all-fans comparison from the backend).
- * - Home or Away: final fan results only; needs MOTM_MIN.fanPick+ home and away matches.
+ * Minimums approved by the client on 7 Dec (DEEPER_MIN), kept low so fans reach the Premium paywall early:
+ * - Wins and Losses: your own picks, so every rated match counts; needs 2+ wins and 2+ losses.
+ * - Independence: final fan results only; needs 4+ matches with final fan results (and the all-fans comparison).
+ * - Home or Away: final fan results only; needs 2+ home and 2+ away matches.
+ * No card qualifies = no section at all, and no Premium teaser for it either.
  */
+export const DEEPER_MIN = { wins: 2, losses: 2, compared: 4, home: 2, away: 2 } as const;
 export const DEEPER = [
   { key: "motmwl", title: "Your MOTM in Wins and Losses" },
   { key: "independent", title: "Your MOTM Independence" },
@@ -317,9 +320,9 @@ export function deeperEligible(all: JournalMatch[], compared: JournalMatch[]): R
   const [w, l] = motmByResult(all);
   const { home, away } = motmByVenue(compared);
   return {
-    motmwl: w.n >= RESULT_MIN && l.n >= RESULT_MIN && w.picks.length > 0,
-    independent: compared.length >= MIN_MATCHES,
-    venue: home.n >= MOTM_MIN.fanPick && away.n >= MOTM_MIN.fanPick,
+    motmwl: w.n >= DEEPER_MIN.wins && l.n >= DEEPER_MIN.losses && w.picks.length > 0,
+    independent: compared.length >= DEEPER_MIN.compared,
+    venue: home.n >= DEEPER_MIN.home && away.n >= DEEPER_MIN.away,
   };
 }
 

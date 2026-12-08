@@ -120,7 +120,8 @@ export type EdgeStates = {
    * How a fan sees the Premium cards: the two You vs Fans cards (When You Strongly Disagreed, Where You Agree Most) and,
    * since D-49, Your MOTM Picks in MOTM Profile (plus the MOTM Profile tile on the Journal home); since D-56 Goal Contributions in
    * Your Big Calls; since D-57 the whole Your MOTM, deeper section.
-   * hidden = the free launch (they are not there), teaser = the free-user proposal waiting for product approval,
+   * hidden = the free launch: the Premium cards are not there, but MOTM Profile ends with the Premium teaser naming the
+   * MOTM insights the fan already qualifies for (approved 7 Dec, D-57). teaser = also the You vs Fans teaser (proposal),
    * premium = an entitled fan (the cards in place, as designed).
    */
   plan: "hidden" | "teaser" | "premium";
