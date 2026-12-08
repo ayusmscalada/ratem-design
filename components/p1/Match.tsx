@@ -21,7 +21,8 @@ import { useOpenRated, useSubmitted, useWindowClosed, type Submitted } from "./s
 
 const FORMATION = [["diaz", "nunez", "salah"], ["macca", "grav", "szobo"], ["robertson", "vvd", "konate", "trent"], ["alisson"]];
 const BY_KEY = Object.fromEntries(RATE_LIST.map((p) => [p.key, p]));
-const gapText = (g: number) => `${g > 0 ? "+" : g < 0 ? "−" : ""}${Math.abs(g).toFixed(1)}`;
+/** You − Fans as the app shows it everywhere (D-48 / D-60): an arrow and one decimal, "=" when level, one neutral colour. */
+const gapText = (g: number) => { const r = Math.round(g * 10) / 10; return r === 0 ? "=" : `${r > 0 ? "↑" : "↓"} ${Math.abs(r).toFixed(1)}`; };
 
 const useRated = useOpenRated;
 
@@ -93,7 +94,7 @@ function YourRatingsTab({ s }: { s: Submitted }) {
           <div className="p1-tr head" role="row"><span role="columnheader">Player</span><span role="columnheader">You</span></div>
           {rows.map((p) => (
             <div className="p1-tr" role="row" key={p.key}>
-              <span className="p1-tr-who" role="rowheader">{p.group === "manager" ? <ManagerShirt size={26} /> : <Kit no={p.no} size={26} keeper={p.pos === "GK"} />}<span>{p.short}<small>{p.pos}</small></span></span>
+              <span className="p1-tr-who" role="rowheader">{p.group === "manager" ? <ManagerShirt size={26} /> : <Kit no={p.no} size={26} keeper={p.pos === "GK"} />}<span>{p.name}<small>{p.pos}</small></span></span>
               <span role="cell" className="p1-n you">{s.ratings[p.key].toFixed(1)}</span>
             </div>
           ))}
@@ -125,7 +126,7 @@ function RatingsTab({ s }: { s: Submitted }) {
             const g = s.ratings[p.key] - p.fans;
             return (
               <div className={`p1-tr${Math.abs(g) >= 0.5 ? " gap" : ""}`} role="row" key={p.key}>
-                <span className="p1-tr-who" role="rowheader">{p.group === "manager" ? <ManagerShirt size={26} /> : <Kit no={p.no} size={26} keeper={p.pos === "GK"} />}<span>{p.short}<small>{p.pos}</small></span></span>
+                <span className="p1-tr-who" role="rowheader">{p.group === "manager" ? <ManagerShirt size={26} /> : <Kit no={p.no} size={26} keeper={p.pos === "GK"} />}<span>{p.name}<small>{p.pos}</small></span></span>
                 <span role="cell" className="p1-n you">{s.ratings[p.key].toFixed(1)}</span>
                 <span role="cell" className="p1-n fan">{p.fans.toFixed(1)}</span>
                 <span role="cell" className={`p1-gap${Math.abs(g) >= 0.5 ? " big" : ""}`}>{gapText(g)}</span>
