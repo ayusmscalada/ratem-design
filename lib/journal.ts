@@ -903,6 +903,32 @@ export const STRONG_DISAGREE: { short: string; id: string; you: number; fans: nu
   { short: "Salah", id: "austria", you: 9.1, fans: 7.1 },
 ];
 
+/** D-58: the strong disagreements shown before See all (the build's preview size). */
+export const STRONG_PREVIEW = 5;
+
+/**
+ * D-58 layout examples for When You Strongly Disagreed (?strongn=0|3|5|16). Not real data. 16 mirrors the build's
+ * case: 12 strongly below, 3 of them for one player, and only 2 of those in the first five by gap.
+ */
+export const STRONG_EXAMPLE: typeof STRONG_DISAGREE = [
+  { short: "Salah", id: "salzburg", you: 9.2, fans: 7.0 },
+  { short: "Van Dijk", id: "arsenal", you: 8.9, fans: 6.8 },
+  { short: "Mac Allister", id: "austria", you: 9.0, fans: 7.0 },
+  { short: "Alisson", id: "lask", you: 8.5, fans: 6.4 },
+  { short: "Alexander-Arnold", id: "mci-away", you: 3.5, fans: 6.1 },
+  { short: "Núñez", id: "betis", you: 4.0, fans: 6.6 },
+  { short: "Núñez", id: "arsenal", you: 4.2, fans: 6.6 },
+  { short: "Díaz", id: "chelsea", you: 4.4, fans: 6.7 },
+  { short: "Szoboszlai", id: "gladbach", you: 4.5, fans: 6.8 },
+  { short: "Alexander-Arnold", id: "closed", you: 4.4, fans: 6.5 },
+  { short: "Robertson", id: "newcastle", you: 4.5, fans: 6.6 },
+  { short: "Núñez", id: "wolfsberg", you: 4.9, fans: 6.9 },
+  { short: "Konaté", id: "rated", you: 4.8, fans: 6.8 },
+  { short: "Gravenberch", id: "mci-home", you: 5.0, fans: 7.0 },
+  { short: "Mac Allister", id: "lask", you: 5.1, fans: 7.1 },
+  { short: "Alisson", id: "austria", you: 5.2, fans: 7.2 },
+];
+
 /**
  * Advanced Fan Split (the original Premium+ card): casual fans vs season-ticket holders, this match. Sample: the real
  * split needs RATEM to know which fans hold a season ticket.

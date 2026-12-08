@@ -3312,3 +3312,28 @@ a.fm-note::after { inset: -14px -4px; }
 .ga-pair > div { grid-row: 1 / span 4; display: grid; grid-template-rows: subgrid; row-gap: 6px; }
 .ga-pair > .vs { grid-row: 1 / span 4; align-self: center; }
 .ga-pair > div > small { align-self: center; }
+
+/* D-58 (7 Dec): Where You Differ is curated (only gaps over the level band), When You Strongly Disagreed labels total vs shown. */
+.j-differ .mv-name { display: grid; }
+.j-differ .mv-name small { font-size: 11px; font-weight: 400; color: var(--text-meta); overflow: hidden; text-overflow: ellipsis; }
+.j-differ-sum { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; padding: 0 2px; font-size: 12px; color: var(--text-meta); }
+.j-differ-sum b { color: #fff; }
+.j-differ-dirs { display: inline-flex; gap: 10px; }
+.j-differ-dirs em { font-style: normal; }
+.j-differ-dirs em.up::before { content: "↑ "; color: #9fb0d4; }
+.j-differ-dirs em.down::before { content: "↓ "; color: #9fb0d4; }
+.j-differ-level { padding: 10px 12px; border-radius: 12px; background: rgba(0,0,0,.2); font-size: 12px; line-height: 1.45; color: var(--text-meta); }
+.j-differ-level b { display: block; margin-bottom: 2px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #c9d3f2; }
+.j-strong-count { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 0 2px; font-size: 12px; color: var(--text-meta); }
+.j-strong-count b { color: #fff; font-weight: 700; }
+
+/* D-59 (8 Dec): Standout Factor reads its numbers in words; Wins and Losses keeps facts and conclusions apart. */
+.j-standout-pair em { font-style: normal; font-size: 11px; line-height: 14px; text-align: center; color: var(--text-meta); }
+.j-standout-read { list-style: none; display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: rgba(0,0,0,.22); font-size: 12.5px; line-height: 1.45; color: var(--text-secondary); }
+.j-standout-read li { position: relative; padding-left: 16px; }
+.j-standout-read li::before { content: ""; position: absolute; left: 0; top: 6px; width: 8px; height: 8px; border-radius: 50%; }
+.j-standout-read li.you::before { background: var(--you-text); }
+.j-standout-read li.fans::before { background: var(--fan-text); }
+.j-standout-read b { color: #fff; }
+.wl-col.thin { opacity: .55; }
+.wl-thin { display: block; margin-top: 6px; font-size: 11px; color: var(--text-meta); }

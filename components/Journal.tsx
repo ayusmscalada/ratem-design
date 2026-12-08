@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import {
   AGREEMENT, ALIGNED_WITHIN, BASELINE, CLUB, JOURNAL_MATCHES, JOURNAL_TABS, MIN_MATCHES, MY_PLAYERS, MY_POSITIONS, OPEN_MATCH, RESULT_MIN, managerUsualBefore,
-  PLAYER_VS_FANS, RANGE_ALL, SEASON, STREAK, STRONG_DISAGREE, STRONG_GAP, playerByResult, playerSeason, avg,
+  PLAYER_VS_FANS, RANGE_ALL, SEASON, STREAK, STRONG_DISAGREE, STRONG_EXAMPLE, STRONG_GAP, STRONG_PREVIEW, playerByResult, playerSeason, avg,
   ABOVE_BELOW, ALL_SCORES, GA_ALL, GA_MIN, HOW_MIN, PLAYER_GA_FANS, SALAH_FULL_DEMO, countScores, motmRange, playerGoalEffect, scoreHabits, fansManagerFor, FAN_MIN_RATINGS, kitOf, lineupFor, motmBoldest, bigCallsEligible, type BigCallKey, motmByPosition, motmOutput, motmPicks, motmProfile, motmStandout, MOTM_MIN, patternOf, playerMatches, season, subsFor, type JournalMatch, type Result, type JournalTabId, type LineupRating, type MyPlayer,
   archetype, fanDna, type DnaTrait, managerByResult, managerVsFans, motmByResult, motmByVenue, MOTM_INDEPENDENCE, PERCENTILES, deeperEligible, DEEPER_MIN, type DeeperKey,
   RARE_NAME, rareMoments, type RareRecord,
@@ -1598,34 +1598,75 @@ function MotmOutput({ matches }: { matches: JournalMatch[] }) {
 
 const sign1 = (v: number) => `${v >= 0 ? "+" : "−"}${f1(Math.abs(v))}`;
 
+/** D-59 review links ?standout=fansneg|zero|youneg|fansmore: example values for the two numbers (not real data). */
+const STANDOUT_EXAMPLE: Record<string, { you: number; fans: number }> = {
+  fansneg: { you: 0.7, fans: -0.1 }, zero: { you: 0, fans: 0 }, youneg: { you: -0.2, fans: 0.3 }, fansmore: { you: 0.3, fans: 0.6 },
+};
+
+/**
+ * D-59 (8 Dec): what one Standout number says, in words, from the number shown. Positive, zero and negative each get
+ * their own line, and a negative is explained as what it is (votes and ratings picking different players), not an error.
+ */
+function standoutRead(who: "you" | "fans", v: number) {
+  const r = Math.round(v * 10) / 10;
+  const n = <b className="num">{f1(Math.abs(r))}</b>;
+  if (who === "you") {
+    if (r > 0) return <>On average you rate your MOTM {n} above your next-best player.</>;
+    if (r === 0) return <>On average your MOTM and your next-best player get the same rating from you.</>;
+    return <>On average another player gets {n} more from you than your MOTM. That happens when your MOTM isn&apos;t your highest rating in a match.</>;
+  }
+  if (r > 0) return <>The fans&apos; MOTM averages {n} above their next-best player.</>;
+  if (r === 0) return <>The fans&apos; MOTM and their next-best player get the same average.</>;
+  return <>The fans&apos; MOTM averages {n} below another player. Fans vote MOTM and rate players separately, and the two don&apos;t always pick the same player, so a negative number isn&apos;t a mistake.</>;
+}
+
 /**
  * MOTM Standout Factor (Michel + Warren, 11 Nov): how far your MOTM stands above your next-best player, per match,
  * averaged over the season. Fans: their own MOTM and their next-best, same matches. Plus your biggest standout.
+ * D-59 (8 Dec): each number says what it compares, one line per side reads it in words (positive, zero, negative),
+ * and the ⓘ defines the reference rating, who's compared, which matches, the direction and how to read it. The
+ * comparison headline (Michel's wording) only when both are positive; the formula is confirmed by the backend.
  */
 function MotmStandout({ matches }: { matches: JournalMatch[] }) {
   const { compared, live, remaining } = useSettled(matches);
-  const s = motmStandout(compared);
+  const real = motmStandout(compared);
+  const ex = STANDOUT_EXAMPLE[useReviewValue("standout") ?? ""];
+  const s = real && ex ? { ...real, ...ex } : real;
   const youR = s ? Math.round(s.you * 10) : 0, fansR = s ? Math.round(s.fans * 10) : 0;
-  const verdict = youR > fansR ? "Your MOTM picks tend to stand out more clearly than the fans’." : youR < fansR ? "The fans’ MOTM picks tend to stand out more clearly than yours." : "Your MOTM picks stand out about as clearly as the fans’.";
+  const verdict = youR > 0 && fansR > 0
+    ? (youR > fansR ? "Your MOTM ratings sit further above your next-best player than the fans’ do." : youR < fansR ? "The fans’ MOTM ratings sit further above their next-best player than yours do." : "Your MOTM stands out from your next-best player about as much as the fans’ does.")
+    : youR > fansR ? "Your MOTM stands out more clearly than the fans’." : youR < fansR ? "The fans’ MOTM stands out more clearly than yours." : "Your MOTM stands out about as clearly as the fans’.";
   const where = (rows: { m: JournalMatch }[]) => `${rows.length} ${rows.length === 1 ? "match" : "matches"} (${rows.map((r) => label(r.m)).join(", ")})`;
-  const below = s ? [s.youBelow.length ? `Your MOTM wasn’t your top-rated player in ${where(s.youBelow)}` : "", s.fansBelow.length ? `the fans’ wasn’t theirs in ${where(s.fansBelow)}` : ""].filter(Boolean) : [];
+  const below = s && !ex ? [s.youBelow.length ? `Your MOTM wasn’t your top-rated player in ${where(s.youBelow)}` : "", s.fansBelow.length ? `the fans’ wasn’t theirs in ${where(s.fansBelow)}` : ""].filter(Boolean) : [];
   const belowLine = below.length ? below.join(", and ").replace(/^t/, "T") + `. ${below.length > 1 ? "Both count" : "That counts"} as a negative gap.` : "";
+  const word = (v: number) => (v > 0 ? "above" : v < 0 ? "below" : "level with");
   return (
     <Moment id="standout" accent="violet" question="How clearly does your MOTM stand out?" title="Your Standout Factor"
-      context={`Your MOTM vs your next-best player · same ${compared.length} matches as the fans · ${SEASON}`}
-      note={<>Each match: your MOTM&apos;s rating minus your next-highest rated player, then averaged over the season. A tie counts as +0.0, and if you rated someone higher than your MOTM, that match counts as negative. Fans = their most-voted MOTM minus their next-highest average, in the same matches.</>}>
+      context={ex ? "Layout example · not real data" : `Your MOTM vs your next-best player · same ${compared.length} matches as the fans · ${SEASON}`}
+      note={<>
+        <b>What it measures.</b> In each match: the MOTM&apos;s rating minus the highest rating any other player got in that match. Then the average across the matches, to one decimal.<br />
+        <b>You</b> = your MOTM pick and your own ratings. <b>Fans</b> = the fans&apos; most-voted MOTM and the fans&apos; average ratings.<br />
+        <b>Which matches.</b> The same {compared.length} matches with final fan results for both. Needs {MOTM_MIN.impact}+.<br />
+        <b>Reading it.</b> + = the MOTM was rated highest, by that much. 0.0 = level with another player. − = another player was rated higher than the MOTM. It describes the ratings, not whether a pick was right.
+      </>}>
       {s ? (
         <>
-          <div className="vs-pair j-pair">
-            <div className="you"><small>You</small><strong className="num">{sign1(s.you)}</strong></div>
+          <div className="vs-pair j-pair j-standout-pair">
+            <div className="you"><small>You</small><strong className="num">{sign1(s.you)}</strong><em>Your MOTM {word(youR)} your next-best</em></div>
             <span className="vs">vs</span>
-            <div className="fans"><small>Fans</small><strong className="num">{sign1(s.fans)}</strong></div>
+            <div className="fans"><small>Fans</small><strong className="num">{sign1(s.fans)}</strong><em>Their MOTM {word(fansR)} their next-best</em></div>
           </div>
           <p className="answer-line center">{verdict}</p>
-          <p className="ga-impact">
-            <span className="ga-impact-tag">Biggest standout</span>
-            <span>{label(s.top.m)}: you rated {s.top.you.motm} <b className="num">{f1(s.top.you.rating)}</b> and your next-best, {s.top.you.next}, <b className="num">{f1(s.top.you.nextRating)}</b>. That&apos;s <b className="num">{sign1(s.top.you.gap)}</b>, your biggest gap this season.</span>
-          </p>
+          <ul className="j-standout-read" aria-label="What the two numbers mean">
+            <li className="you">{standoutRead("you", s.you)}</li>
+            <li className="fans">{standoutRead("fans", s.fans)}</li>
+          </ul>
+          {!ex && (
+            <p className="ga-impact">
+              <span className="ga-impact-tag">Biggest standout</span>
+              <span>{label(s.top.m)}: you rated {s.top.you.motm} <b className="num">{f1(s.top.you.rating)}</b> and your next-best, {s.top.you.next}, <b className="num">{f1(s.top.you.nextRating)}</b>. That&apos;s <b className="num">{sign1(s.top.you.gap)}</b>, your biggest gap this season.</span>
+            </p>
+          )}
           {belowLine && <p className="j-onematch">{belowLine}</p>}
           <SettledLine live={live} remaining={remaining} count={compared.length} />
         </>
@@ -2081,6 +2122,23 @@ function PlayerDiffSheet({ p, onClose }: { p: MyPlayer | null; onClose: () => vo
   );
 }
 
+/**
+ * D-58 review links ?diffs=none|tie|many: Where You Differ layout examples (values changed on real players, not real
+ * data). none = everyone level; tie = two equal gaps; many = five players differ, so See all shows.
+ */
+const DIFF_EXAMPLE: Record<string, Record<string, Pick<MyPlayer, "you" | "fans">>> = {
+  none: { "Núñez": { you: 6.7, fans: 6.9 }, "Alexander-Arnold": { you: 6.3, fans: 6.4 } },
+  tie: { "Alexander-Arnold": { you: 5.7, fans: 6.4 } },
+  many: { Salah: { you: 8.7, fans: 8.1 }, "Van Dijk": { you: 8.4, fans: 7.8 }, Alisson: { you: 7.0, fans: 7.5 } },
+};
+
+/**
+ * Where You Differ (D-58, 7 Dec): curated, not a second leaderboard. A player is only listed when your usual rating and
+ * the fans' are more than ALIGNED_WITHIN apart, using the two numbers shown (the same level band as Agreement, so a 0.0
+ * gap can never be a "difference"). Biggest gap first, either way; equal gaps: more matches first, then A to Z. Each
+ * row says which way and over how many matches. Everyone else is named once as level with the fans. Nobody differs =
+ * one plain answer and no list. The band is the existing Agreement rule; the backend confirms it before build.
+ */
 function WhereYouDiffer({ matches }: { matches: JournalMatch[] }) {
   const { compared, live, remaining } = useSettled(matches);
   // The open player lives in the URL (?differ=Salah), so Back from a match returns to his sheet.
@@ -2088,37 +2146,53 @@ function WhereYouDiffer({ matches }: { matches: JournalMatch[] }) {
   const [dPicked, setDAll] = useState<boolean | null>(null);
   const dLink = useReviewParam("diff", "all");
   const dAll = dPicked ?? dLink;
-  const sorted = [...eligible].sort((a, b) => Math.abs(b.you - b.fans) - Math.abs(a.you - a.fans));
-  const lead = sorted[0];
-  const openName = linked === "1" ? lead.short : linked;
-  const openP = sorted.find((p) => p.short === openName) ?? null;
+  const ex = DIFF_EXAMPLE[useReviewValue("diffs") ?? ""];
+  const players = ex ? eligible.map((p) => ({ ...p, ...ex[p.short] })) : eligible;
+  const size = (p: MyPlayer) => Math.abs(gapOf(p.you, p.fans));
+  const differs = players.filter((p) => size(p) > ALIGNED_WITHIN + 1e-9)
+    .sort((a, b) => size(b) - size(a) || b.apps - a.apps || a.short.localeCompare(b.short));
+  const level = players.filter((p) => !differs.includes(p));
+  const higher = differs.filter((p) => gapOf(p.you, p.fans) > 0).length;
+  const lower = differs.length - higher;
+  const lead = differs[0];
+  const openName = linked === "1" ? lead?.short : linked;
+  const openP = players.find((p) => p.short === openName) ?? null;
+  const names = (list: MyPlayer[]) => list.map((p) => p.short).join(", ");
   return (
     <Moment id="differ" accent="coral" question="Who do you rate differently from the fans?" title="Where You Differ"
-      context={`Your usual rating vs the fans', same fixtures · ${SEASON}`}
-      note={<>Ranked by the size of the gap, either way. Same fixtures only: a match counts when you and {FAN_MIN_RATINGS}+ fans rated that player. Players need {MIN_MATCHES}+ of your ratings.</>}>
+      context={ex ? "Layout example · not real data" : `Your usual rating vs the fans', same fixtures · ${SEASON}`}
+      note={<>Listed when your usual rating and the fans&apos; are more than {ALIGNED_WITHIN} apart, using the two numbers shown (within {ALIGNED_WITHIN} = level, the same as Agreement). Biggest gap first, either way; equal gaps, more matches first. Same fixtures only: a match counts when you and {FAN_MIN_RATINGS}+ fans rated that player. Players need {MIN_MATCHES}+ of your ratings.</>}>
       <div className="answer">
-        <strong className="answer-big">{lead.you === lead.fans ? "You rate your players like the fans do" : <>You rate {lead.short} {lead.you < lead.fans ? "lower" : "higher"}</>}</strong>
-        <span className="answer-line"><b className="num">{f1(lead.you)}</b> from you, <b className="num">{f1(lead.fans)}</b> from the fans</span>
+        <strong className="answer-big">{lead ? <>You rate {lead.short} {lead.you < lead.fans ? "lower" : "higher"}</> : "You rate your players like the fans do"}</strong>
+        <span className="answer-line">{lead
+          ? <><b className="num">{f1(lead.you)}</b> from you, <b className="num">{f1(lead.fans)}</b> from the fans, over <b className="num">{lead.apps}</b> matches</>
+          : <>All <b className="num">{players.length}</b> players are within {ALIGNED_WITHIN} of the fans&apos; usual rating</>}</span>
       </div>
-      <p className="movers-key"><span>You · Fans · gap · tap a player for match by match</span></p>
-      {/* 3 Dec (app-wide rule, as on Above or Below): the three biggest gaps first, the rest one tap away. */}
-      <ul className="movers j-differ" id="differ-list">
-        {(dAll ? sorted : sorted.slice(0, 3)).map((p, i) => {
-          return (
+      {differs.length > 0 && <>
+        <p className="j-differ-sum">
+          <span><b className="num">{differs.length}</b> of {players.length} players more than {ALIGNED_WITHIN} apart</span>
+          <span className="j-differ-dirs">{higher > 0 && <em className="up"><b className="num">{higher}</b> higher</em>}{lower > 0 && <em className="down"><b className="num">{lower}</b> lower</em>}</span>
+        </p>
+        <p className="movers-key"><span>You · Fans · gap · tap a player for match by match</span></p>
+        {/* 3 Dec (app-wide rule, as on Above or Below): the three biggest gaps first, the rest one tap away. */}
+        <ul className="movers j-differ" id="differ-list">
+          {(dAll ? differs : differs.slice(0, 3)).map((p, i) => (
             <li key={p.name} className={i >= 3 ? "ab-more" : undefined} style={i >= 3 ? ({ "--i": i - 3 } as CSSProperties) : undefined}>
-              <button className="j-row j-row-btn" onClick={() => setPicked(p.short)} aria-label={`${p.short}: you ${f1(p.you)}, fans ${f1(p.fans)}. ${gapLabel(p.you, p.fans)}. Open match by match`}>
+              <button className="j-row j-row-btn" onClick={() => setPicked(p.short)} aria-label={`${p.short}: you ${f1(p.you)}, fans ${f1(p.fans)}, over ${p.apps} matches. ${gapLabel(p.you, p.fans)}. Open match by match`}>
                 <Kit no={p.no} size={28} keeper={p.pos === "GK"} />
-                <span className="mv-name">{p.short}</span>
+                <span className="mv-name">{p.short}<small>{gapOf(p.you, p.fans) > 0 ? "Higher" : "Lower"} · <span className="num">{p.apps}</span> matches</small></span>
                 <span className="j-nums"><b className="you num">{f1(p.you)}</b><b className="fan num">{f1(p.fans)}</b></span>
-                {/* 3 Dec (rating gaps): one gap, arrow + number, the same as the rankings and line-ups (was an arrow plus "−0.7"). */}
                 <RatingGap you={p.you} fans={p.fans} className="j-differ-gap" />
                 <Img src="chevron-right.svg" size={14} />
               </button>
             </li>
-          );
-        })}
-      </ul>
-      {sorted.length > 3 && <ListToggle open={dAll} total={sorted.length} controls="differ-list" onToggle={() => setDAll(!dAll)} />}
+          ))}
+        </ul>
+        {differs.length > 3 && <ListToggle open={dAll} total={differs.length} controls="differ-list" onToggle={() => setDAll(!dAll)} />}
+      </>}
+      {level.length > 0 && differs.length > 0 && (
+        <p className="j-differ-level"><b>Level with the fans</b> {names(level)}</p>
+      )}
       <SettledLine live={live} remaining={remaining} count={compared.length} />
       <PlayerDiffSheet p={openP} onClose={() => setPicked(null)} />
     </Moment>
@@ -2262,30 +2336,49 @@ function AboveBelowFans({ matches }: { matches: JournalMatch[] }) {
 
 /**
  * When You Strongly Disagreed (the original card, 17 Nov): your ratings STRONG_GAP or more away from the fans' average
- * for that player in that match. Rare by design, so every one is listed, and a player who keeps coming up gets a line.
+ * for that player in that match.
+ * D-58 (7 Dec): the total and the number shown are labelled apart. Biggest gap first (equal gaps: most recent first); the
+ * first STRONG_PREVIEW show, and See all opens every one in place (no inner scroll), Show less closes it. A player who
+ * keeps coming up is counted from all of them, never from the preview, and the line says how many of his are showing.
+ * Review links ?strongn=0|3|5|16 = layout examples.
  */
 function StrongDisagree({ matches }: { matches: JournalMatch[] }) {
   const { compared, live, remaining } = useSettled(matches);
-  const rows = STRONG_DISAGREE.map((r) => ({ ...r, m: JOURNAL_MATCHES.find((x) => x.id === r.id)!, gap: gapOf(r.you, r.fans), kit: kitOf(r.short) }));
+  const n = useReviewValue("strongn");
+  const example = n === "3" || n === "5" || n === "16";
+  const source = !example ? STRONG_DISAGREE : n === "16" ? STRONG_EXAMPLE : STRONG_EXAMPLE.slice(0, Number(n));
+  const order = (id: string) => JOURNAL_MATCHES.findIndex((x) => x.id === id);
+  const rows = source.map((r) => ({ ...r, m: JOURNAL_MATCHES.find((x) => x.id === r.id)!, gap: gapOf(r.you, r.fans), kit: kitOf(r.short) }))
+    .sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap) || order(a.id) - order(b.id));
+  const [openPicked, setOpen] = useState<boolean | null>(null);
+  const openLink = useReviewParam("strong", "all");
+  const open = openPicked ?? openLink;
+  const shown = open ? rows : rows.slice(0, STRONG_PREVIEW);
+  const more = rows.length > STRONG_PREVIEW;
   const above = rows.filter((r) => r.gap > 0), below = rows.filter((r) => r.gap < 0);
   const tally = (list: typeof rows) => [...list.reduce((acc, r) => acc.set(r.short, (acc.get(r.short) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1])[0];
   const leadUp = tally(above), leadDown = tally(below);
   const lead = leadUp && leadUp[1] >= 2 ? { who: leadUp[0], n: leadUp[1], of: above.length, dir: "above" as const } : leadDown && leadDown[1] >= 2 ? { who: leadDown[0], n: leadDown[1], of: below.length, dir: "below" as const } : null;
+  const leadShown = lead ? shown.filter((r) => r.short === lead.who && (lead.dir === "above" ? r.gap > 0 : r.gap < 0)).length : 0;
   return (
     <Moment id="strong" accent="coral" question="How often are you miles away from the fans?" title="When You Strongly Disagreed"
-      context={`Your ratings ${f1(STRONG_GAP)}+ away from the fans' average · ${SEASON}`}
-      note={<>Strongly = your rating {f1(STRONG_GAP)} or more above or below the fans&apos; average for that player in that match. A match counts when {FAN_MIN_RATINGS}+ fans rated him.</>}>
+      context={example ? "Layout example · not real data" : `Your ratings ${f1(STRONG_GAP)}+ away from the fans' average · ${SEASON}`}
+      note={<>Strongly = your rating {f1(STRONG_GAP)} or more above or below the fans&apos; average for that player in that match. A match counts when {FAN_MIN_RATINGS}+ fans rated him. Biggest gap first; equal gaps, most recent first. Every count on this card uses all of them, not only the ones showing.</>}>
       <div className="answer">
-        <strong className="answer-big"><span className="num">{rows.length}</span> big disagreements</strong>
+        <strong className="answer-big"><span className="num">{rows.length}</span> big {rows.length === 1 ? "disagreement" : "disagreements"}</strong>
         <span className="answer-line">out of <b className="num">{AGREEMENT.seasonN}</b> ratings you can compare with the fans</span>
       </div>
       <div className="j-strong-tiles">
         <div className="above"><strong className="num">{above.length}</strong><small>Strongly above</small></div>
         <div className="below"><strong className="num">{below.length}</strong><small>Strongly below</small></div>
       </div>
-      <ul className="j-strong-list" aria-label="Every strong disagreement this season">
-        {rows.map((r) => (
-          <li key={r.short + r.id}>
+      <p className="j-strong-count">
+        <b>{more && !open ? <>Showing <span className="num">{STRONG_PREVIEW}</span> of <span className="num">{rows.length}</span></> : rows.length === 1 ? "The only one" : <>All <span className="num">{rows.length}</span></>}</b>
+        <span>Biggest gap first</span>
+      </p>
+      <ul className="j-strong-list" id="strong-list" aria-label={more && !open ? `${STRONG_PREVIEW} of ${rows.length} strong disagreements, biggest gap first` : `All ${rows.length} strong disagreements, biggest gap first`}>
+        {shown.map((r, i) => (
+          <li key={r.short + r.id} className={i >= STRONG_PREVIEW ? "ab-more" : undefined} style={i >= STRONG_PREVIEW ? ({ "--i": i - STRONG_PREVIEW } as CSSProperties) : undefined}>
             <DrillLink m={r.m} from={cardFrom("vs-fans", "strong", r.short)} className="j-strong-row j-tap" label={`Open ${label(r.m)}, ${r.m.date}: ${r.short}, you ${f1(r.you)}, fans ${f1(r.fans)}`}>
               <Kit no={r.kit?.no} size={28} keeper={r.kit?.keeper} />
               <span className="j-strong-who"><b>{r.short}</b><small>{label(r.m)} · {r.m.date}</small></span>
@@ -2295,9 +2388,11 @@ function StrongDisagree({ matches }: { matches: JournalMatch[] }) {
           </li>
         ))}
       </ul>
+      {more && <ListToggle open={open} total={rows.length} noun="disagreements" controls="strong-list" onToggle={() => setOpen(!open)} />}
       {lead && (
         <Takeaway title={lead.dir === "above" ? `You're more generous with ${lead.who} than most fans` : `You're tougher on ${lead.who} than most fans`}>
           <b className="num">{lead.n} of {lead.of}</b> of your strongly-{lead.dir} ratings were for him.
+          {leadShown < lead.n && <> {leadShown === 0 ? "None" : <span className="num">{leadShown}</span>} of them {leadShown === 1 ? "is" : "are"} in the {STRONG_PREVIEW} showing; See all for the rest.</>}
         </Takeaway>
       )}
       <SettledLine live={live} remaining={remaining} count={compared.length} />
@@ -2341,7 +2436,8 @@ function AgreeMost({ matches }: { matches: JournalMatch[] }) {
  * (no placeholder card). Review link ?strong=none = a season with no strong disagreement yet.
  */
 function PremiumVsFans({ matches }: { matches: JournalMatch[] }) {
-  const noStrong = useReviewValue("strong") === "none";
+  const strongCase = useReviewValue("strong"), strongN = useReviewValue("strongn");
+  const noStrong = strongCase === "none" || strongN === "0";
   return (
     <SwipeSet id="players-vs" badge={<PremiumBadge />} title="Players: you vs the fans" sub="How strongly you differ, and where you agree"
       more={noStrong ? "No strong disagreements with the fans this season." : "More Premium insights appear as you rate more matches."}
@@ -2724,32 +2820,68 @@ function ManagerByResult({ matches }: { matches: JournalMatch[] }) {
 
 /* ---- Premium (later), 14 Nov: the original paid and identity cards, designed but behind the review toggle ---- */
 
-/** Your MOTM in Wins and Losses (TechAhead's original Paid MOTM card). */
-function MotmWinsLosses({ matches }: { matches: JournalMatch[] }) {
+/**
+ * D-59 review links: ?wl=one = a season with 13 wins and 1 loss (the build's case): the card waits and the set says why.
+ * ?wl=card = the same counts with the card forced into the set, to check the card's own guard.
+ */
+function useWlCounts(matches: JournalMatch[]) {
   const [w, l] = motmByResult(matches);
+  const wl = useReviewValue("wl");
+  const one = wl === "one" || wl === "card";
+  return one ? { w: { ...w, n: 13 }, l: { ...l, n: 1, picks: l.picks.slice(0, 1) }, example: true } : { w, l, example: false };
+}
+
+/**
+ * Your MOTM in Wins and Losses (TechAhead's original Paid MOTM card).
+ * D-59 (8 Dec): the facts and the conclusion are kept apart. The counts and picks for a side always show; a headline
+ * that compares wins with losses ("in wins, never in losses") only when both sides meet the minimum (DEEPER_MIN, 2+
+ * wins and 2+ losses, approved 7 Dec). Below it the headline is about the side that qualifies, the short side is
+ * dimmed with its count, and there is no average to compare. In the Premium set the card only takes a slot once both
+ * qualify, so this is the card's own guard, for anywhere it's shown early.
+ */
+function MotmWinsLosses({ matches }: { matches: JournalMatch[] }) {
+  const { w, l, example } = useWlCounts(matches);
   if (!w.n || !l.n) return null;
-  const top = w.picks[0];
-  const neverInLosses = top && !l.picks.some((p) => p.short === top.short);
+  const okW = w.n >= DEEPER_MIN.wins, okL = l.n >= DEEPER_MIN.losses;
+  const both = okW && okL;
+  const lead = okW || !okL ? w : l;
+  const top = lead.picks[0];
+  const neverInLosses = both && top && !l.picks.some((p) => p.short === top.short);
+  const short = !okW ? w : !okL ? l : null;
+  const word = (r: Result, n: number) => (r === "W" ? (n === 1 ? "win" : "wins") : n === 1 ? "loss" : "losses");
   return (
     <Moment id="motmwl" accent="gold" question="Who do you crown when you win, and when you lose?" title="Your MOTM in Wins and Losses"
-      context={`Your MOTM picks · ${w.n} wins, ${l.n} losses · ${SEASON}`}
-      note={<>Your own picks, so every rated match counts. Draws aren&apos;t included. Needs {DEEPER_MIN.wins}+ wins and {DEEPER_MIN.losses}+ losses.</>}>
+      context={`${example ? "Layout example · " : ""}Your MOTM picks · ${w.n} ${word("W", w.n)}, ${l.n} ${word("L", l.n)} · ${SEASON}`}
+      note={<>Your own picks, so every rated match counts. Draws aren&apos;t included. Wins and losses are only compared once there are {DEEPER_MIN.wins}+ wins and {DEEPER_MIN.losses}+ losses; until then the card shows the picks and counts only.</>}>
       <div className="answer">
-        <strong className="answer-big">{neverInLosses ? `${top.short} in wins, never in losses` : `${top.short} in wins`}</strong>
-        <span className="answer-line">Your MOTM gets <b className="num">{f1(w.avg ?? 0)}</b> from you in wins, <b className="num">{f1(l.avg ?? 0)}</b> in losses</span>
+        {both ? (
+          <>
+            <strong className="answer-big">{neverInLosses ? `${top.short} in wins, never in losses` : `${top.short} in wins`}</strong>
+            <span className="answer-line">Your MOTM gets <b className="num">{f1(w.avg ?? 0)}</b> from you in wins, <b className="num">{f1(l.avg ?? 0)}</b> in losses</span>
+          </>
+        ) : (
+          <>
+            <strong className="answer-big">{top ? `${top.short} is your most-picked MOTM in ${word(lead.r, 2)}` : "Your MOTM by result"}</strong>
+            <span className="answer-line">Only <b className="num">{short!.n}</b> {word(short!.r, short!.n)} so far, so there&apos;s nothing to compare yet. Wins and losses are compared from {DEEPER_MIN.losses} of each.</span>
+          </>
+        )}
       </div>
       <div className="wl-cols">
-        {[w, l].map((s) => (
-          <div key={s.r} className={`wl-col ${s.r}`}>
-            <span className="wl-head"><em className={`res ${s.r}`}>{s.r}</em>In {s.r === "W" ? "wins" : "losses"} <small className="num">{s.n}</small></span>
-            <ul>
-              {s.picks.slice(0, 3).map((p) => {
-                const k = kitOf(p.short);
-                return <li key={p.short}>{k && <Kit no={k.no} size={26} keeper={k.keeper} />}<span>{p.short}</span><b className="num">{p.n}</b></li>;
-              })}
-            </ul>
-          </div>
-        ))}
+        {[w, l].map((s) => {
+          const thin = s === short;
+          return (
+            <div key={s.r} className={`wl-col ${s.r}${thin ? " thin" : ""}`}>
+              <span className="wl-head"><em className={`res ${s.r}`}>{s.r}</em>In {s.r === "W" ? "wins" : "losses"} <small className="num">{s.n}</small></span>
+              <ul>
+                {s.picks.slice(0, 3).map((p) => {
+                  const k = kitOf(p.short);
+                  return <li key={p.short}>{k && <Kit no={k.no} size={26} keeper={k.keeper} />}<span>{p.short}</span><b className="num">{p.n}</b></li>;
+                })}
+              </ul>
+              {thin && <small className="wl-thin">Needs {s.r === "W" ? DEEPER_MIN.wins : DEEPER_MIN.losses}+ to compare</small>}
+            </div>
+          );
+        })}
       </div>
     </Moment>
   );
@@ -3233,9 +3365,31 @@ function useDeeperKeys(matches: JournalMatch[]): DeeperKey[] {
   return (["motmwl", "independent", "venue"] as const).filter((k) => real[k]);
 }
 
+/**
+ * D-59 (8 Dec): when a Your MOTM, deeper card is waiting on one side, the set says so in one line with the counts
+ * (no half-empty card). Uses the approved minimums; the first waiting card in the set's order speaks.
+ */
+function useDeeperWaiting(matches: JournalMatch[], keys: DeeperKey[]) {
+  const { w, l, example } = useWlCounts(matches);
+  const { compared } = useSettled(matches);
+  const { home, away } = motmByVenue(compared);
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  if ((example || !keys.includes("motmwl")) && (w.n > 0 || l.n > 0)) {
+    const need = w.n < DEEPER_MIN.wins ? `${DEEPER_MIN.wins} wins` : `${DEEPER_MIN.losses} losses`;
+    return `Your MOTM in Wins and Losses shows once you've rated ${need} (you have ${plural(w.n, "win", "wins")} and ${plural(l.n, "loss", "losses")}).`;
+  }
+  if (!keys.includes("venue") && (home.n > 0 || away.n > 0)) {
+    return `Home or Away shows once you have ${DEEPER_MIN.home} home and ${DEEPER_MIN.away} away matches with final fan results (${home.n} home, ${away.n} away so far).`;
+  }
+  return null;
+}
+
 function MotmDeeper({ matches }: { matches: JournalMatch[] }) {
   const { edges, setEdges } = usePrototype();
-  const keys = useDeeperKeys(matches);
+  const wlOne = useReviewValue("wl") === "one";
+  const allKeys = useDeeperKeys(matches);
+  const keys = wlOne ? allKeys.filter((k) => k !== "motmwl") : allKeys;
+  const waiting = useDeeperWaiting(matches, keys);
   const ok = (k: DeeperKey) => keys.includes(k);
   const retry = () => {
     setEdges({ deeperStatus: "loading" });
@@ -3247,7 +3401,7 @@ function MotmDeeper({ matches }: { matches: JournalMatch[] }) {
   return (
     <SwipeSet id="motm-premium" badge={<PremiumBadge />} title="Your MOTM, deeper" sub="Wins and losses, how independent you are, home or away"
       status={edges.deeperStatus} onRetry={retry}
-      more="More Premium MOTM insights appear as you rate more matches."
+      more={waiting ?? "More Premium MOTM insights appear as you rate more matches."}
       cards={[
         { key: "motmwl", title: "Your MOTM in Wins and Losses", ready: ok("motmwl"), node: <MotmWinsLosses matches={matches} /> },
         { key: "independent", title: "Your MOTM Independence", ready: ok("independent"), node: <MotmIndependence matches={matches} /> },
