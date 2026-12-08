@@ -1325,3 +1325,27 @@ D-33 / RAT-73, 27 Nov (prototype and Figma): compact Insights header plus a coll
 - **Goal Contributions board** note `71:43991` and scope row text `67:65954` updated the same way.
 - **Prototype:** `DEEPER_MIN` in `lib/journal.ts`; `useDeeperKeys` and the gated `PremiumMotmTeaser` in `components/Journal.tsx` (free = `plan` hidden or teaser).
 - Report `Dec 7-5.pdf`.
+
+### 8 Dec · Where You Differ curated, Strongly Disagreed total vs shown (RATEM TEAM file)
+
+- **Main components** (section 08 card library, every instance and flow follows):
+  - Where You Differ `1:93734` (Default `1:93735`, Live `1:93851`): answer line adds "over 11 matches", Summary row ("2 of 6 players more than 0.3 apart · ↓ 2 lower"), list renamed "players over 0.3 apart" with only Núñez and Alexander-Arnold (Higher/Lower · N matches under each name), list toggle replaced by a "Level with the fans" panel.
+  - When You Strongly Disagreed `1:93970` (Default `1:93971`, Premium `1:94057`): rows biggest gap first (Núñez first), "Count · total vs shown" row (All 5 · Biggest gap first).
+- **Spec board** `112:42633` "Where You Differ + Strongly Disagreed · spec" at x 4980, y 6669 (under the Your MOTM, deeper board), 1762 wide.
+  - Differ row `112:42637`: two players differ, nobody differs, equal gaps.
+  - Strong row `112:43222`: up to 5, more than 5 · preview, more than 5 · open (16 rows, Show less), none.
+  - Rules: differ list, differ order, level, strong preview, see all, counts, return, backend.
+- Section 08 `67:53804` widened to 6822 to hold the board (89 px gap to section 09).
+- **Prototype:** `WhereYouDiffer` / `StrongDisagree` in `components/Journal.tsx`; `STRONG_PREVIEW`, `STRONG_EXAMPLE` in `lib/journal.ts`. Review links `?diffs=none|tie|many`, `?strongn=0|3|5|16`, `&strong=all`.
+- Report `Dec 8-1.pdf`.
+
+### 8 Dec · Standout Factor explained, Wins and Losses sample states (RATEM TEAM file)
+
+- **Main component** Your Standout Factor `1:92258` (Default `1:92259`, Live `1:92297`): number boxes are vertical stacks with a "What it compares" caption, the verdict is Michel's wording, and a "What the numbers mean" panel (`113:43366` / `113:43375`) holds one read line per side.
+- Your MOTM in Wins and Losses `1:92338` is unchanged (it is the both-qualify state).
+- **Spec board** `114:43400` "Standout Factor + MOTM in Wins and Losses · spec" at x 4980, y 9710 (under the D-58 board).
+  - Standout row `114:43404`: both positive (instance), fans negative, level (0.0), you negative (detached).
+  - Wins and Losses row: both meet the minimum (instance), one side short (detached, losses dimmed + "Needs 2+ to compare"), in the Premium set (two waiting lines).
+  - Copy and rules: eight rows (copy matrix, headline, ⓘ, Wins and Losses, set line).
+- **Prototype:** `MotmStandout`, `standoutRead`, `MotmWinsLosses`, `useWlCounts`, `useDeeperWaiting` in `components/Journal.tsx`. Review links `?standout=fansneg|zero|youneg|fansmore`, `?wl=one|card`, `?info=standout`.
+- Report `Dec 8-2.pdf`.
