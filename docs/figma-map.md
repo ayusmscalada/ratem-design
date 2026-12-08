@@ -1398,3 +1398,11 @@ D-33 / RAT-73, 27 Nov (prototype and Figma): compact Insights header plus a coll
 - When You Disagreed / When You Agreed (row "Big calls vs agreed", main `1:91987`, spec board `71:42554` rows `71:43049`, `79:42597`, `79:42624`, `79:42651`, `79:42679`, `79:42706`, `79:42733`): both boxes FILL the row height, SPACE_BETWEEN, number + caption grouped in a "Value" frame at the bottom, so numbers stay level when one label wraps. Instances `67:57532`, `67:61244`, `67:61250` follow.
 - Prototype: `.j-ga-pair` children use `grid-template-rows: subgrid`.
 - Report `Dec 8-5.pdf`.
+
+### 8 Dec pm · D-59 widths + handoff
+
+- Board `114:43400` now has a **Widths · compact phones** row `188:44760` (label `188:44759`): Standout (fans negative) at 360 `188:44765` and 375 `188:44809`, Wins and Losses (one side short) at 360 `188:44853` and 375 `188:44896`.
+- **Handoff** title `189:44883`, block `189:44884` (10 rows: Standout data/number/copy/ⓘ, Wins/Losses data/rule, In the set, Widths, Accessibility, States).
+- Board is now 3250 tall; Home records board `117:44035` moved to y 14921.
+- Prototype: spoken labels on the two Standout numbers; `.wl-thin` stays on one line. Report `Dec 8-6.pdf`.
+- Standout formula **confirmed** 8 Dec (MOTM minus next-best, per match, averaged): rule text `114:44328` and Handoff row `189:44885` say so. Report `Dec 8-6.pdf` re-issued.

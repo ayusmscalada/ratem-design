@@ -3337,7 +3337,7 @@ a.fm-note::after { inset: -14px -4px; }
 .j-standout-read li.fans::before { background: var(--fan-text); }
 .j-standout-read b { color: #fff; }
 .wl-col.thin { opacity: .55; }
-.wl-thin { display: block; margin-top: 6px; font-size: 11px; color: var(--text-meta); }
+.wl-thin { display: block; white-space: nowrap; margin-top: 6px; font-size: 11px; color: var(--text-meta); }
 
 /* D-60 · One neutral grey-blue for every ordinary You − Fans gap (up, down or "="), arrows and numbers unchanged.
    About 8:1 on the navy cards, 4.8:1 on the brightest blue card. .emph keeps the stronger colours, only on the

@@ -1632,7 +1632,7 @@ function standoutRead(who: "you" | "fans", v: number) {
  * averaged over the season. Fans: their own MOTM and their next-best, same matches. Plus your biggest standout.
  * D-59 (8 Dec): each number says what it compares, one line per side reads it in words (positive, zero, negative),
  * and the ⓘ defines the reference rating, who's compared, which matches, the direction and how to read it. The
- * comparison headline (Michel's wording) only when both are positive; the formula is confirmed by the backend.
+ * comparison headline (Michel's wording) only when both are positive; formula confirmed 8 Dec (MOTM minus next-best, per match, averaged).
  */
 function MotmStandout({ matches }: { matches: JournalMatch[] }) {
   const { compared, live, remaining } = useSettled(matches);
@@ -1659,9 +1659,9 @@ function MotmStandout({ matches }: { matches: JournalMatch[] }) {
       {s ? (
         <>
           <div className="vs-pair j-pair j-standout-pair">
-            <div className="you"><small>You</small><strong className="num">{sign1(s.you)}</strong><em>Your MOTM {word(youR)} your next-best</em></div>
+            <div className="you" role="group" aria-label={`You: ${youR < 0 ? "minus " : youR > 0 ? "plus " : ""}${f1(Math.abs(youR) / 10)}, your MOTM ${word(youR)} your next-best`}><small>You</small><strong className="num">{sign1(s.you)}</strong><em>Your MOTM {word(youR)} your next-best</em></div>
             <span className="vs">vs</span>
-            <div className="fans"><small>Fans</small><strong className="num">{sign1(s.fans)}</strong><em>Their MOTM {word(fansR)} their next-best</em></div>
+            <div className="fans" role="group" aria-label={`Fans: ${fansR < 0 ? "minus " : fansR > 0 ? "plus " : ""}${f1(Math.abs(fansR) / 10)}, their MOTM ${word(fansR)} their next-best`}><small>Fans</small><strong className="num">{sign1(s.fans)}</strong><em>Their MOTM {word(fansR)} their next-best</em></div>
           </div>
           <p className="answer-line center">{verdict}</p>
           <ul className="j-standout-read" aria-label="What the two numbers mean">
