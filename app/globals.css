@@ -3352,3 +3352,8 @@ a.fm-note::after { inset: -14px -4px; }
 /* 8 Dec sync to Figma: fan ratings sub-line reads "FWD · 🏆 33 fan awards" (Phase 2 05 Club Hub). */
 .rating-who .rating-sub { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 12px; color: var(--text-meta); }
 .mood-read .delta { font-family: var(--display); font-size: 22px; font-weight: 800; }
+
+/* 8 Dec sync to Figma (Phase 2 05): Club Hub insight cards are one gradient (accent a2 -> #061036 at 55%) with the accent line,
+   no corner glow and no pitch ring. My Journal cards keep theirs. */
+.insights .moment { background: linear-gradient(180deg, var(--a2) 0%, #061036 55%); }
+.hub-tile::after { display: none; }

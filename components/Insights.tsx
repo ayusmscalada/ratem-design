@@ -646,9 +646,9 @@ function HomeAway() {
   return (
     <Moment id="venue" accent="sky" question="Is the manager rated differently home and away?" title="Manager: Home vs Away" context={`Fan manager rating · ${SEASON} · 8 home, 8 away fixtures`}>
       <div className="vs-pair">
-        <div><small><Img src="stadium.svg" w={16} h={16} />Home</small><strong className="num">{home.toFixed(1)}</strong></div>
+        <div><small><span aria-hidden>🏟️</span> Home</small><strong className="num">{home.toFixed(1)}</strong></div>
         <span className="vs">vs</span>
-        <div><small><Img src="plane.svg" w={18} h={16} />Away</small><strong className="num">{away.toFixed(1)}</strong></div>
+        <div><small><span aria-hidden>✈️</span> Away</small><strong className="num">{away.toFixed(1)}</strong></div>
       </div>
       <p className="answer-line center">{equal ? "No difference between home and away" : <>Home is <Delta value={gapOf(home, away)} /> higher than away</>}</p>
     </Moment>
@@ -678,7 +678,7 @@ function ManagerTrend() {
               <div className="mt-col" key={p.date}>
                 <div className="mt-track"><span className={`num ${p.value >= MANAGER_SEASON ? "above" : "below"}`} style={{ top: `${y(p.value)}%` }}>{p.value.toFixed(1)}</span></div>
                 {/* Tight chart: crest + three-letter code (Michel, 5 Nov). Roomier cards use crest + full name. */}
-                <TeamLogo name={p.opp} size={28} />
+                <TeamLogo name={p.opp} size={28} plain colour={p.opp === "Inter" ? "#0057b8" : undefined} />
                 <b title={`${p.venue} ${p.opp}`}>{p.venue} {p.code}</b>
                 <small>{p.date}</small>
               </div>

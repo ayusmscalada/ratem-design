@@ -247,7 +247,7 @@ export function HomeMatchCard({ m, onRate, first }: { m: HomeMatch; onRate: () =
   const badge = first && m.kind === "rated" ? "Your first rating" : m.just ? "Just rated" : m.kind === "closed" ? "Rated · window closed" : undefined;
   return (
     // 2 Dec (client): the same card pattern as Club Hub's Rating open card, for every state (MatchHero).
-    <MatchHero state={state} minute={m.minute} badge={badge} urgent={urgent} arrive={m.arrive}
+    <MatchHero art="league" state={state} minute={m.minute} badge={badge} urgent={urgent} arrive={m.arrive}
       label={`${m.home} v ${m.away}, ${badge ?? MATCH_BADGE[state].label}`} competition={m.competition} home={m.home} away={m.away} hs={m.hs} as={m.as} kickoff={m.kickoff}
       clock={m.kind === "open" ? <>Closes in <b className="num">{m.closes}</b></> : m.kind === "rated" ? <>Editable for <b className="num">{m.closes}</b></> : m.kind === "closed" ? <>Ratings final</> : m.kind === "upcoming" ? <>Kick-off in <b className="num">{m.kickoffIn}</b></> : undefined}
       meta={<>{m.when}{m.fans && (m.kind === "open" || m.kind === "rated") ? ` · ${m.fans} fans have rated so far` : ""}</>}>

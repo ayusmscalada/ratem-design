@@ -24,6 +24,9 @@ import { useReviewParam, useReviewValue } from "./SwipeSet";
  * failure that rolls back, signed out (asks to sign in) and restricted (explains why). The label
  * never promises notifications.
  */
+/** Figma order for the top of Match rating history; the rest keep their date order. */
+const HISTORY_LEAD = ["gladbach", "open", "live"];
+
 function FollowButton({ mini, hidden }: { mini?: boolean; hidden?: boolean }) {
   const { follow, toggleFollow, edges } = usePrototype();
   const pending = follow === "pending_follow" || follow === "pending_unfollow";
@@ -326,7 +329,7 @@ function InsightRail() {
       <ul className="rail">
         {tiles.map((t) => (
           <li key={t.label}>
-            <Link href={`/club-hub/insights/${t.href}`} scroll={false} className={`tile accent-${t.accent}`}>
+            <Link href={`/club-hub/insights/${t.href}`} scroll={false} className={`tile hub-tile accent-${t.accent}`}>
               <span className="tile-label">{t.fresh && <span className="new-dot">New</span>}{t.label}</span>
               {t.art}
               <strong className="tile-big num">{t.big}</strong>
@@ -486,7 +489,9 @@ export function ClubHub() {
   // A finished season has nothing left to rate: no Rate card, no live or open matches.
   const task = archived ? undefined : fixtures.find((f) => f.status === "open" && !f.youRated);
 
-  const visible = fixtures.filter((f) => (!archived || f.status === "closed") && matchesFilter(f, filter, range));
+  // 8 Dec sync to Figma (05 Club Hub Default): 8 matches, opening with live, rating open, then Gladbach rated · final.
+  const visible = fixtures.filter((f) => f.id !== "rated" && (!archived || f.status === "closed") && matchesFilter(f, filter, range))
+    .sort((a, b) => HISTORY_LEAD.indexOf(b.id) - HISTORY_LEAD.indexOf(a.id) || 0);
   const filtered = filter !== "all" || Boolean(range);
   const clearFilters = () => { setFilter("all"); setRange(null); };
 

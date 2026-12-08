@@ -33,16 +33,19 @@ export function Photo({ className, src, priority, position }: { className: strin
   return <img ref={ref} className={className} src={src} alt="" onError={onError} style={position ? { objectPosition: position } : undefined} fetchPriority={priority ? "high" : undefined} loading={priority ? undefined : "lazy"} />;
 }
 
+/** Figma crest colours where the hash pick differs (8 Dec sync). */
+const CREST_FIXED: Record<string, string> = { "Red Bull Salzburg": "#c8102e", Inter: "#c8102e", "Borussia Mönchengladbach": "#c8102e" }
+const CREST_INITIALS: Record<string, string> = { Inter: "IN", "Borussia Mönchengladbach": "BM" };
 const CREST_COLOURS = ["#c8102e", "#6cabdd", "#034694", "#ef0107", "#0057b8", "#241f20", "#fdb913"];
 
 /** Club crest. Uses the real logo when we have one, otherwise a neutral shield with the club's initials. */
-export function TeamLogo({ name, size = 16 }: { name: string; size?: number }) {
+export function TeamLogo({ name, size = 16, plain, colour: fill }: { name: string; size?: number; colour?: string; /** Shield with initials even when a real logo exists (as in Figma's charts and Home). */ plain?: boolean }) {
   const { ref, broken, onError } = useBroken();
   const src = LOGOS[name];
   // eslint-disable-next-line @next/next/no-img-element
-  if (src && !broken) return <img ref={ref} className="crest" src={src} width={size} height={size} alt="" onError={onError} />;
-  const initials = name.split(" ").map((w) => w[0]).join("").slice(0, 3).toUpperCase();
-  const colour = CREST_COLOURS[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % CREST_COLOURS.length];
+  if (src && !broken && !plain) return <img ref={ref} className="crest" src={src} width={size} height={size} alt="" onError={onError} />;
+  const initials = CREST_INITIALS[name] ?? name.split(" ").map((w) => w[0]).join("").slice(0, 3).toUpperCase();
+  const colour = fill ?? CREST_FIXED[name] ?? CREST_COLOURS[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % CREST_COLOURS.length];
   return (
     <svg className="crest" width={size} height={size} viewBox="0 0 32 32" aria-hidden>
       <path d="M16 1.5 29 5v10.5C29 23 23.5 28.5 16 30.5 8.5 28.5 3 23 3 15.5V5Z" fill={colour} stroke="#fff" strokeWidth="1.6" />
