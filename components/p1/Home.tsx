@@ -18,7 +18,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { CLUB, SEASON } from "@/lib/data";
-import { BASELINE, JOURNAL_MATCHES, MIN_MATCHES, MY_PLAYERS, OPEN_MATCH, lineupFor, type JournalMatch } from "@/lib/journal";
+import { BASELINE, JOURNAL_MATCHES, MIN_MATCHES, OPEN_MATCH, lineupFor, ratingRecords, type JournalMatch, type RatingRecord } from "@/lib/journal";
 import { ME, PEERS, badgeFor } from "@/lib/p1";
 import { MatchHero } from "../MatchHero";
 import { AgreeMarker, MATCH_BADGE, agreementOf } from "../MatchState";
@@ -43,17 +43,6 @@ function useHomeState(): HomeState {
   return (STATES as readonly string[]).includes(v ?? "") ? (v as HomeState) : "established";
 }
 
-/**
- * D-41: Highest rated uses My Journal's player rule: a player counts once you've rated him PLAYER_MIN times, so one
- * big match can't top the list. Highest season average of your own ratings, one decimal. The Journal has no tie rule
- * yet; proposed here (to confirm): more ratings first, then alphabetical.
- */
-export const PLAYER_MIN = 5;
-type Best = { short: string; no: number; you: number; apps: number };
-function highestRated(players: Best[]): Best | null {
-  return [...players].filter((p) => p.apps >= PLAYER_MIN).sort((a, b) => b.you - a.you || b.apps - a.apps || a.short.localeCompare(b.short))[0] ?? null;
-}
-
 /** "You've picked Salah as MOTM 7 times", with once / twice, and "each" when two players share the lead. */
 export function motmLine(names: string[], n: number) {
   const times = n === 1 ? "once" : n === 2 ? "twice" : `${n} times`;
@@ -64,12 +53,13 @@ export function motmLine(names: string[], n: number) {
  * Your record per state (sample numbers).
  * - rated / of: matches you rated, out of the matches that opened for rating since you joined.
  * - avg: the average of every player rating you've given this season (manager not included), one decimal.
- * - motm: your most-picked MOTM and how often. closest: who's nearest to the Highest rated rule while nobody meets it.
+ * - motm: your most-picked MOTM and how often.
+ * - matches: the matches you rated this season, newest first (D-60: the highest and lowest single ratings come from these).
  */
-const RECORD: Record<"established" | "first" | "early", { rated: number; of: number; streak: number; avg: number; motm: { name: string; no: number; n: number }; players: Best[]; closest?: { name: string; n: number } }> = {
-  established: { rated: ME.rated, of: 17, streak: ME.streak, avg: 6.8, motm: { name: "Salah", no: 11, n: 7 }, players: MY_PLAYERS },
-  first: { rated: 1, of: 1, streak: 1, avg: OPEN_MATCH.you, motm: { name: "Salah", no: 11, n: 1 }, players: [], closest: { name: "Salah", n: 1 } },
-  early: { rated: 3, of: 4, streak: 3, avg: 6.7, motm: { name: "Salah", no: 11, n: 2 }, players: [], closest: { name: "Salah", n: 3 } },
+const RECORD: Record<"established" | "first" | "early", { rated: number; of: number; streak: number; avg: number; motm: { name: string; no: number; n: number }; matches: JournalMatch[] }> = {
+  established: { rated: ME.rated, of: 17, streak: ME.streak, avg: 6.8, motm: { name: "Salah", no: 11, n: 7 }, matches: JOURNAL_MATCHES },
+  first: { rated: 1, of: 1, streak: 1, avg: OPEN_MATCH.you, motm: { name: "Salah", no: 11, n: 1 }, matches: [OPEN_MATCH] },
+  early: { rated: 3, of: 4, streak: 3, avg: 6.7, motm: { name: "Salah", no: 11, n: 2 }, matches: JOURNAL_MATCHES.slice(-3) },
 };
 
 function HomeHeader({ fresh, rated, streak }: { fresh: boolean; rated: number; streak: number }) {
@@ -307,39 +297,64 @@ export function HomeMatchCard({ m, onRate, first }: { m: HomeMatch; onRate: () =
 }
 
 /**
- * Your season in one warm card (D-41, client 1 Dec): your most-picked MOTM as the headline, then three different
- * takeaways, then the way into My Journal.
+ * Your season in one warm card (D-41, client 1 Dec; D-60, 7 Dec): your most-picked MOTM as the headline, Rated and Avg
+ * rating side by side, then your highest and lowest single ratings as two compact rows, then the way into My Journal.
  * - Rated: matches you rated out of the matches that opened for rating since you joined.
  * - Avg rating: the average of every player rating you've given this season (yours, so green).
- * - Highest rated: your top player by season average, only among players you've rated PLAYER_MIN+ times. Before
- *   anyone qualifies it says who's closest, never a winner from one or two matches.
- * MOTM agreement with the fans moved off this card; it lives in My Journal's MOTM Profile.
+ * - Your highest / lowest rating (D-60, replaces Highest rated): one player rating you gave in one match, with the
+ *   player, the opponent and the date (ratingRecords in lib/journal). Each row opens that match in My Journal with the
+ *   player highlighted (?from=home:high|low); Back returns to Home at the same scroll.
+ * - Every rating the same number: one row ("Your highest and lowest"), never two rows saying the same thing.
+ * Review links: ?records=same (every rating the same) | long (long player and club names).
  */
 function SeasonCard({ rec, justRated }: { rec: (typeof RECORD)[keyof typeof RECORD]; justRated: boolean }) {
   const rated = rec.rated + (justRated ? 1 : 0);
   const n = rec.motm.n + (justRated ? 1 : 0); // your MOTM in the open match is Salah
-  const best = highestRated(rec.players);
+  const sample = useReviewValue("records");
+  const real = ratingRecords(justRated && rec.matches[0]?.id !== OPEN_MATCH.id ? [OPEN_MATCH, ...rec.matches] : rec.matches);
+  const r = !real ? null
+    : sample === "same" ? { high: { ...real.high, v: 7.0 }, low: { ...real.high, v: 7.0 }, same: true }
+    : sample === "long" ? { ...real, high: { ...real.high, short: "Alexander-Arnold", no: 66, m: { ...real.high.m, opp: "Borussia Mönchengladbach" } }, low: { ...real.low, short: "Szoboszlai", no: 8, m: { ...real.low.m, opp: "Wolfsberger AC" } } }
+    : real;
   return (
     <section className="p1-season" aria-labelledby="season-title">
       <span className="p1-season-kit"><Kit no={rec.motm.no} size={72} label={`${rec.motm.name}'s kit`} /></span>
       <small>Your season so far</small>
       <h3 id="season-title">{motmLine([rec.motm.name], n)}</h3>
-      {/* 3 Dec (app-wide rule): no placeholder tiles. Until a player has PLAYER_MIN of your ratings the Highest rated
-          tile isn't shown; the two earned stats share the row and one quiet line says who's closest. */}
-      <div className={`p1-season-row${best ? "" : " two"}`}>
+      <div className="p1-season-row two">
         <StatTile label="Rated" value={rated} unit={`of ${rec.of}`} />
         <StatTile label="Avg rating" value={rec.avg.toFixed(1)} you />
-        {best ? (
-          <div className="p1-stat p1-hi">
-            <small>Highest rated</small>
-            <span><b className="p1-hi-name">{best.short}</b><b className="num you">{best.you.toFixed(1)}</b></span>
-          </div>
-        ) : (
-          <MoreLine>Highest rated shows once you&apos;ve rated a player {PLAYER_MIN} times{rec.closest ? <>. Closest: {rec.closest.name}, {rec.closest.n} of {PLAYER_MIN}</> : null}.</MoreLine>
+        {r && (
+          <ul className="p1-records" aria-label="Your rating records this season">
+            {r.same ? <RecordRow r={r.high} label="Your highest and lowest" end="high" /> : <>
+              <RecordRow r={r.high} label="Your highest rating" end="high" />
+              <RecordRow r={r.low} label="Your lowest rating" end="low" />
+            </>}
+          </ul>
         )}
         <Btn kind="secondary" small href="/my-journal">Open My Journal</Btn>
       </div>
     </section>
+  );
+}
+
+/** One record row: the player's kit, who and where, your rating in green, a chevron. Opens that match in My Journal. */
+function RecordRow({ r, label, end }: { r: RatingRecord; label: string; end: "high" | "low" }) {
+  const where = `${r.m.venue} ${r.m.opp}`;
+  return (
+    <li>
+      <Link href={`/my-journal/rated/${r.m.id}?from=home:${end}`} scroll={false} className="p1-record" onClick={() => rememberHome("mine")}
+        aria-label={`${label}: ${r.v.toFixed(1)} for ${r.short}, ${where}, ${r.m.date}. Opens the match in My Journal.`}>
+        <Kit no={r.no} size={34} keeper={r.short === "Alisson"} />
+        <span className="p1-record-txt">
+          <small>{label}</small>
+          <b>{r.short}</b>
+          <em>{where} · {r.m.date}</em>
+        </span>
+        <b className="num you">{r.v.toFixed(1)}</b>
+        <Icon name="chevron-right" size={16} className="p1-chev" />
+      </Link>
+    </li>
   );
 }
 
@@ -354,7 +369,7 @@ function StarterCard({ canRate }: { canRate: boolean }) {
       <div className="p1-season-row">
         <div className="p1-ghost"><small>Rated</small><span>Every match you rate</span></div>
         <div className="p1-ghost"><small>Avg rating</small><span>From your first rating</span></div>
-        <div className="p1-ghost"><small>Highest rated</small><span>After {PLAYER_MIN} ratings of a player</span></div>
+        <div className="p1-ghost"><small>Highest &amp; lowest</small><span>From your first match</span></div>
         {canRate && <Btn small onClick={() => router.push("/rate?guide=1", { scroll: false })}>Rate your first match</Btn>}
       </div>
     </section>

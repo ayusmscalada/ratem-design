@@ -272,7 +272,7 @@ function extraMoments(m: JournalMatch, matches: JournalMatch[], soFar: string, f
           <h2 className="sm-title">{g.gap < 0 ? "Tougher on him than the fans" : "Kinder to him than the fans"}</h2>
           <div className="sm-duo">
             <div className="you"><small>You</small><strong className="num">{f1(g.you)}</strong></div>
-            <Delta value={g.gap} className="big" />
+            <Delta value={g.gap} className="big" gap />
             <div className="fan"><small>Fans{soFar}</small><strong className="num">{f1(g.fans)}</strong></div>
           </div>
           <p className="sm-line">You rated the manager <b className="num">{f1(Math.abs(g.gap))}</b> {g.gap < 0 ? "lower" : "higher"} than the fans{soFar}.</p>
@@ -307,7 +307,7 @@ function extraMoments(m: JournalMatch, matches: JournalMatch[], soFar: string, f
           <div className="sm-player"><Kit no={w.no} size={72} keeper={w.pos === "GK"} /><h2 className="sm-title">{w.short}</h2></div>
           <div className="sm-duo">
             <div className="you"><small>You</small><strong className="num">{f1(w.you)}</strong></div>
-            <Delta value={gapOf(w.you, w.fans)} className="big" />
+            <Delta value={gapOf(w.you, w.fans)} className="big" gap />
             <div className="fan"><small>Fans{soFar}</small><strong className="num">{f1(w.fans)}</strong></div>
           </div>
           <p className="sm-line">Your lowest-rated player, and the fans&apos;{soFar} too.</p>
@@ -626,7 +626,7 @@ function buildMoments(m: JournalMatch, lineup: LineupRating[], matches: JournalM
           <ul className="sm-chips" aria-label="Player by player">
             {lineup.map((p) => {
               const ok = Math.abs(p.you - p.fans) <= ALIGNED_WITHIN + 1e-9;
-              return <li key={p.short} className={ok ? "ok" : ""}>{ok ? "✓ " : ""}{p.short}{!ok && <Delta value={gapOf(p.you, p.fans)} />}</li>;
+              return <li key={p.short} className={ok ? "ok" : ""}>{ok ? "✓ " : ""}{p.short}{!ok && <Delta value={gapOf(p.you, p.fans)} gap />}</li>;
             })}
           </ul>
           {statusLine}

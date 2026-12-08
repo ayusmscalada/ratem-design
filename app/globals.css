@@ -3337,3 +3337,13 @@ a.fm-note::after { inset: -14px -4px; }
 .j-standout-read b { color: #fff; }
 .wl-col.thin { opacity: .55; }
 .wl-thin { display: block; margin-top: 6px; font-size: 11px; color: var(--text-meta); }
+
+/* D-60 · One neutral grey-blue for every ordinary You − Fans gap (up, down or "="), arrows and numbers unchanged.
+   About 8:1 on the navy cards, 4.8:1 on the brightest blue card. .emph keeps the stronger colours, only on the
+   cards about disagreement itself (Where You Differ + its player sheet, Strongly Disagreed). */
+:root { --gap-neutral: #b4c1e6; }
+.vs-gap:not(.emph), .vs-gap:not(.emph) b, .vs-gap:not(.emph) i { color: var(--gap-neutral); }
+.vs-gap.emph.up b, .vs-gap.emph.up i { color: var(--you-text); }
+.vs-gap.emph.down b, .vs-gap.emph.down i { color: var(--status-negative); }
+.vs-gap.emph.level b { color: var(--text-meta); }
+.delta.gap { color: var(--gap-neutral); }

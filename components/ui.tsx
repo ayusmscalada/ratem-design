@@ -140,15 +140,19 @@ export const gapSign = (you: number, fans: number) => {
 
 /**
  * 3 Dec · one rating gap everywhere (rankings, the All players sheet, line-ups, Where You Differ): You − Fans, worked
- * out from the two numbers on screen. ↑ = you rated higher (your green), ↓ = lower (coral), "=" = the same numbers.
+ * out from the two numbers on screen. ↑ = you rated higher, ↓ = lower, "=" = the same numbers, all one neutral grey-blue (D-60).
  * One decimal, no plus or minus sign: the arrow is the sign, so the direction never relies on colour alone.
  */
-export function RatingGap({ you, fans, className = "" }: { you: number; fans: number; className?: string }) {
+export function RatingGap({ you, fans, className = "", emphasis = false }: { you: number; fans: number; className?: string; emphasis?: boolean }) {
   const g = gapOf(you, fans);
   const label = gapLabel(you, fans);
-  if (g === 0) return <span className={`vs-gap level ${className}`.trim()} role="img" aria-label={label}><b aria-hidden>=</b></span>;
+  // D-60 (Michel, 7 Dec): one neutral grey-blue (--gap-neutral) for every ordinary gap, up, down or "=". Rating higher or
+  // lower than the fans isn't good or bad. emphasis keeps the stronger colours, only on cards about disagreement itself
+  // (Where You Differ and its player sheet, Strongly Disagreed).
+  const emph = emphasis ? " emph" : "";
+  if (g === 0) return <span className={`vs-gap level${emph} ${className}`.trim()} role="img" aria-label={label}><b aria-hidden>=</b></span>;
   return (
-    <span className={`vs-gap ${g > 0 ? "up" : "down"} ${className}`.trim()} role="img" aria-label={label}>
+    <span className={`vs-gap ${g > 0 ? "up" : "down"}${emph} ${className}`.trim()} role="img" aria-label={label}>
       <i aria-hidden>{g > 0 ? "↑" : "↓"}</i>
       <b className="num" aria-hidden>{Math.abs(g).toFixed(1)}</b>
     </span>
@@ -404,9 +408,10 @@ export function ManagerShirt({ size = 44, label }: { size?: number; label?: stri
 }
 
 /** Signed difference with an explicit +/− and words for screen readers. Never colour alone. */
-export function Delta({ value, suffix = "", className = "" }: { value: number; suffix?: string; className?: string }) {
+export function Delta({ value, suffix = "", className = "", gap = false }: { value: number; suffix?: string; className?: string; gap?: boolean }) {
   const r = Math.round(value * 10) / 10;
-  const tone = r > 0 ? "up" : r < 0 ? "down" : "flat";
+  // D-60: gap = a You − Fans difference, so it takes the neutral gap colour whatever the sign (sign and number unchanged).
+  const tone = gap ? "gap" : r > 0 ? "up" : r < 0 ? "down" : "flat";
   const text = r > 0 ? `+${r.toFixed(1)}` : r < 0 ? `−${Math.abs(r).toFixed(1)}` : "0.0";
   return <span className={`delta ${tone} ${className}`}>{text}{suffix}</span>;
 }

@@ -1130,6 +1130,13 @@ function drillFocus(from: string | null, m: JournalMatch, matches: JournalMatch[
     if (!r) return null;
     return { short: p.short, you: r.you, fans: r.fans, line: <>{p.short} in this match: <b className="num">{f1(r.you)}</b> from you, <b className="num j-fan">{f1(r.fans)}</b> from the fans.</> };
   }
+  // D-60: Your highest / lowest rating on Home's season card. The player is the one you rated highest or lowest in this
+  // match; Back returns to Home (drillBack "home").
+  if (kind === "home" && (v === "high" || v === "low")) {
+    const sorted = [...lineupFor(m)].sort((a, b) => (v === "high" ? b.you - a.you : a.you - b.you) || a.short.localeCompare(b.short));
+    const t = sorted[0];
+    return { short: t.short, you: t.you, line: <>Your {v === "high" ? "highest" : "lowest"} rating this season: <b className="num">{f1(t.you)}</b> for {t.short}.</> };
+  }
   if (kind === "range") {
     const low = p ? { at: p.lowAt, v: p.low } : { at: RANGE_ALL.lowAt, v: RANGE_ALL.low };
     const high = p ? { at: p.highAt, v: p.high } : { at: RANGE_ALL.highAt, v: RANGE_ALL.high };
@@ -2105,7 +2112,7 @@ function PlayerDiffSheet({ p, onClose }: { p: MyPlayer | null; onClose: () => vo
                     <span role="cell" className="j-fx"><b>{r.label}</b><small>{r.date}</small></span>
                     <span role="cell"><Xs who="you" value={r.you} /></span>
                     <span role="cell"><Xs who="fan" value={r.fans} /></span>
-                    <span role="cell"><RatingGap you={r.you} fans={r.fans} /></span>
+                    <span role="cell"><RatingGap you={r.you} fans={r.fans} emphasis /></span>
                     <span aria-hidden className="j-go"><Img src="chevron-right.svg" size={14} /></span>
                   </>
                 );
@@ -2182,7 +2189,7 @@ function WhereYouDiffer({ matches }: { matches: JournalMatch[] }) {
                 <Kit no={p.no} size={28} keeper={p.pos === "GK"} />
                 <span className="mv-name">{p.short}<small>{gapOf(p.you, p.fans) > 0 ? "Higher" : "Lower"} · <span className="num">{p.apps}</span> matches</small></span>
                 <span className="j-nums"><b className="you num">{f1(p.you)}</b><b className="fan num">{f1(p.fans)}</b></span>
-                <RatingGap you={p.you} fans={p.fans} className="j-differ-gap" />
+                <RatingGap you={p.you} fans={p.fans} className="j-differ-gap" emphasis />
                 <Img src="chevron-right.svg" size={14} />
               </button>
             </li>
@@ -2383,7 +2390,7 @@ function StrongDisagree({ matches }: { matches: JournalMatch[] }) {
               <Kit no={r.kit?.no} size={28} keeper={r.kit?.keeper} />
               <span className="j-strong-who"><b>{r.short}</b><small>{label(r.m)} · {r.m.date}</small></span>
               <span className="j-strong-nums"><b className="num you">{f1(r.you)}</b><small>vs</small><b className="num j-fan">{f1(r.fans)}</b></span>
-              <RatingGap you={r.you} fans={r.fans} />
+              <RatingGap you={r.you} fans={r.fans} emphasis />
             </DrillLink>
           </li>
         ))}

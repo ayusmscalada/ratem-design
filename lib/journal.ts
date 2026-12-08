@@ -438,7 +438,39 @@ export function lineupFor(m: JournalMatch): LineupRating[] {
     setNext("you", m.myMotm, gap[0], gap[2]);
     setNext("fans", m.fanMotm, gap[1]);
   }
+  // D-60: keep the season's lowest single rating where the Journal's Rating Range says it is (RANGE_ALL.lowAt):
+  // Alexander-Arnold 3.5 @ Man City. Same team average (−1.4 / +1.3 / +0.1), the MOTM's 1.0 standout unchanged.
+  if (m.id === "mci-away") {
+    const set = (short: string, d: number) => { const i = out.findIndex((p) => p.short === short); out[i] = { ...out[i], you: r1(out[i].you + d) }; };
+    set("Alexander-Arnold", -1.4); set("Szoboszlai", 1.3); set("Salah", 0.1);
+  }
   return out;
+}
+
+/**
+ * D-60 · Your Highest and Lowest Rating on Home (Michel + Warren, 7 Dec): one player rating you actually gave in one
+ * match this season, never a season average, a team rating or a fan number.
+ * - Every player rating from every match you rated this season (the manager isn't a player rating, so not included).
+ * - No minimum: one rated match is enough (the old PLAYER_MIN rule was for season averages only).
+ * - Same number in two matches → the most recent match (Warren). Same number twice in that match → alphabetical by
+ *   name, a proposal for product/backend to confirm (a stable rule, never a random pick).
+ * - same: every rating is the same number, so there's one record, not two rows saying the same thing.
+ * matches = newest first, the same list My Journal shows.
+ */
+export type RatingRecord = { short: string; no: number; v: number; m: JournalMatch };
+export function ratingRecords(matches: JournalMatch[]): { high: RatingRecord; low: RatingRecord; same: boolean } | null {
+  let high: RatingRecord | null = null;
+  let low: RatingRecord | null = null;
+  for (const m of matches) {
+    const players = [...lineupFor(m)].sort((a, b) => a.short.localeCompare(b.short));
+    for (const p of players) {
+      const r = { short: p.short, no: p.no, v: p.you, m };
+      if (!high || p.you > high.v) high = r; // strictly higher: an older equal rating never replaces a newer one
+      if (!low || p.you < low.v) low = r;
+    }
+  }
+  if (!high || !low) return null;
+  return { high, low, same: high.v === low.v };
 }
 
 /**
