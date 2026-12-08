@@ -1338,6 +1338,13 @@ D-33 / RAT-73, 27 Nov (prototype and Figma): compact Insights header plus a coll
 - Section 08 `67:53804` widened to 6822 to hold the board (89 px gap to section 09).
 - **Prototype:** `WhereYouDiffer` / `StrongDisagree` in `components/Journal.tsx`; `STRONG_PREVIEW`, `STRONG_EXAMPLE` in `lib/journal.ts`. Review links `?diffs=none|tie|many`, `?strongn=0|3|5|16`, `&strong=all`.
 - Report `Dec 8-1.pdf`.
+- **8 Dec pm update (report `Dec 8-4.pdf`):**
+  - Board row **Widths · 360 and 375** `164:44336` (title `164:44335`): Differ instances `164:44444` (328) / `164:44654` (343), Strong copies `164:44864` / `164:45066`.
+  - Mains reflow: one-column GRID tracks FIXED 322 → FLEX and FIXED rows → HUG (`1:93745`, `1:93753`, `1:93861`, `1:93869`); names, opponents and the answer line FILL + wrap; dates and "N matches" use a non-breaking space; Differ rows gap 10 → 8, Delta 46 → 40.
+  - Strong copies on the board: "Tap chevron" (absolute) pinned right 9 + centred.
+  - **Handoff** block `167:44753` / `167:44754` at the end of the board (11 rows). Rule rows renamed "Rule · …".
+  - Board is now 4682 tall; the Standout board `114:43400` (y 11471) and Home records board `117:44035` (y 13664) moved down 1761.
+  - Prototype: `.keep` (nowrap) on the Strong date and the Differ "N matches".
 
 ### 8 Dec · Standout Factor explained, Wins and Losses sample states (RATEM TEAM file)
 

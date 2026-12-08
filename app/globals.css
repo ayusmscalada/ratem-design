@@ -3357,3 +3357,6 @@ a.fm-note::after { inset: -14px -4px; }
    no corner glow and no pitch ring. My Journal cards keep theirs. */
 .insights .moment { background: linear-gradient(180deg, var(--a2) 0%, #061036 55%); }
 .hub-tile::after { display: none; }
+
+/* D-58 widths: a date or a match count wraps as one piece ("9 Nov", "12 matches"). */
+.keep { white-space: nowrap; }

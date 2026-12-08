@@ -2187,7 +2187,7 @@ function WhereYouDiffer({ matches }: { matches: JournalMatch[] }) {
             <li key={p.name} className={i >= 3 ? "ab-more" : undefined} style={i >= 3 ? ({ "--i": i - 3 } as CSSProperties) : undefined}>
               <button className="j-row j-row-btn" onClick={() => setPicked(p.short)} aria-label={`${p.short}: you ${f1(p.you)}, fans ${f1(p.fans)}, over ${p.apps} matches. ${gapLabel(p.you, p.fans)}. Open match by match`}>
                 <Kit no={p.no} size={28} keeper={p.pos === "GK"} />
-                <span className="mv-name">{p.short}<small>{gapOf(p.you, p.fans) > 0 ? "Higher" : "Lower"} · <span className="num">{p.apps}</span> matches</small></span>
+                <span className="mv-name">{p.short}<small>{gapOf(p.you, p.fans) > 0 ? "Higher" : "Lower"} · <span className="keep"><span className="num">{p.apps}</span> matches</span></small></span>
                 <span className="j-nums"><b className="you num">{f1(p.you)}</b><b className="fan num">{f1(p.fans)}</b></span>
                 <RatingGap you={p.you} fans={p.fans} className="j-differ-gap" emphasis />
                 <Img src="chevron-right.svg" size={14} />
@@ -2388,7 +2388,7 @@ function StrongDisagree({ matches }: { matches: JournalMatch[] }) {
           <li key={r.short + r.id} className={i >= STRONG_PREVIEW ? "ab-more" : undefined} style={i >= STRONG_PREVIEW ? ({ "--i": i - STRONG_PREVIEW } as CSSProperties) : undefined}>
             <DrillLink m={r.m} from={cardFrom("vs-fans", "strong", r.short)} className="j-strong-row j-tap" label={`Open ${label(r.m)}, ${r.m.date}: ${r.short}, you ${f1(r.you)}, fans ${f1(r.fans)}`}>
               <Kit no={r.kit?.no} size={28} keeper={r.kit?.keeper} />
-              <span className="j-strong-who"><b>{r.short}</b><small>{label(r.m)} · {r.m.date}</small></span>
+              <span className="j-strong-who"><b>{r.short}</b><small>{label(r.m)} · <span className="keep">{r.m.date}</span></small></span>
               <span className="j-strong-nums"><b className="num you">{f1(r.you)}</b><small>vs</small><b className="num j-fan">{f1(r.fans)}</b></span>
               <RatingGap you={r.you} fans={r.fans} emphasis />
             </DrillLink>
