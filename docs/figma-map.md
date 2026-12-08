@@ -1314,3 +1314,14 @@ D-33 / RAT-73, 27 Nov (prototype and Figma): compact Insights header plus a coll
   - It only shows with `?plan=premium`.
   - Review links: `?deeper=0..3` and `?deeperStatus=loading|error`.
 - Report `Dec 7-4.pdf`.
+
+### 7 Dec · Your MOTM, deeper: client answers (RATEM TEAM file)
+
+- **Spec board** `81:42562` is now 2406 tall.
+  - 0 cards (`81:42868`): the empty set mock is gone; a dashed "No section here" placeholder `103:42787` instead.
+  - Free fan (`81:43108`): caption `103:42789` + a second teaser `103:42790` without the Your MOTM, deeper item.
+  - Rules: Independence 4+, Home or Away 2+ and 2+, nothing qualifies = no section, eligibility sent for every fan.
+- **MOTM detail board**: free teaser state `67:66148` lost its "Proposal · pending" tag; rule `67:66224` now says free fans get the teaser for what they qualify for.
+- **Goal Contributions board** note `71:43991` and scope row text `67:65954` updated the same way.
+- **Prototype:** `DEEPER_MIN` in `lib/journal.ts`; `useDeeperKeys` and the gated `PremiumMotmTeaser` in `components/Journal.tsx` (free = `plan` hidden or teaser).
+- Report `Dec 7-5.pdf`.
