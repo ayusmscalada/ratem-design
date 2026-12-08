@@ -3360,3 +3360,6 @@ a.fm-note::after { inset: -14px -4px; }
 
 /* D-58 widths: a date or a match count wraps as one piece ("9 Nov", "12 matches"). */
 .keep { white-space: nowrap; }
+/* Goal Contributions in Your Big Calls: both boxes share their rows, so a wrapped label keeps the numbers level and the boxes equal. */
+.j-ga-pair { grid-template-rows: auto auto auto; }
+.j-ga-pair > div { grid-row: span 3; grid-template-rows: subgrid; }

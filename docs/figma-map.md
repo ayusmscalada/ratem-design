@@ -1392,3 +1392,9 @@ D-33 / RAT-73, 27 Nov (prototype and Figma): compact Insights header plus a coll
   - the "11 of 13" line
 - The outdated "Highest rated" note `8:32173` was rewritten.
 - **Prototype:** the Phase 1 match tables use full names and arrow gaps (`components/p1/Match.tsx`).
+
+### 8 Dec · Goal Contributions in Your Big Calls · equal boxes (RATEM TEAM file)
+
+- When You Disagreed / When You Agreed (row "Big calls vs agreed", main `1:91987`, spec board `71:42554` rows `71:43049`, `79:42597`, `79:42624`, `79:42651`, `79:42679`, `79:42706`, `79:42733`): both boxes FILL the row height, SPACE_BETWEEN, number + caption grouped in a "Value" frame at the bottom, so numbers stay level when one label wraps. Instances `67:57532`, `67:61244`, `67:61250` follow.
+- Prototype: `.j-ga-pair` children use `grid-template-rows: subgrid`.
+- Report `Dec 8-5.pdf`.
