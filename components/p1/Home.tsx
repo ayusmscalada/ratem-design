@@ -427,6 +427,9 @@ const WHY_RANK: Record<Why, number> = { new: 0, changed: 1, distinctive: 2 };
 const CANDIDATES: Candidate[] = [
   { id: "callsga", tag: "MOTM Profile", tone: "gold", why: "new", reason: "New after @ Rapid Wien", strength: 0.6, evidence: 4, tab: "motm", card: "Goal Contributions in Your Big Calls",
     title: "Did your big calls come with a goal?", line: <>Goal Contributions in Your Big Calls is ready</>, href: "/my-journal/motm?card=callsga&from=home#calls-title" },
+  // 9 Dec: since D-56 made the card above Premium, a free fan needs their own New example (a free card).
+  { id: "standout", tag: "MOTM Profile", tone: "gold", why: "new", reason: "New after @ Rapid Wien", strength: 0.55, evidence: 6, tab: "motm", card: "Your Standout Factor",
+    title: "How clearly does your MOTM stand out?", line: <>Your Standout Factor is ready</>, href: "/my-journal/motm?card=standout&from=home#look-title" },
   { id: "baseline", tag: "Rating Identity", tone: "sky", why: "changed", reason: "Changed after @ Rapid Wien", strength: 0.4, evidence: 14, tab: "identity", card: "Your Rating Baseline",
     title: `Your usual rating is now ${BASELINE.you.toFixed(1)}`, line: <>Was <b className="num">{(BASELINE.you - 0.1).toFixed(1)}</b> · fans&apos; usual <b className="num fan">{BASELINE.fans.toFixed(1)}</b></>, href: "/my-journal/identity?from=home#baseline", filter: ["jbase", "all"] },
   { id: "differ", tag: "You vs Fans", tone: "violet", why: "distinctive", strength: 0.7, evidence: 11, tab: "vs-fans", card: "Where You Differ",

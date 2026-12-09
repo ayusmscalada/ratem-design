@@ -90,6 +90,8 @@ export function SwipeSet({ id, title, sub, cards: all, then, more, empty, badge,
     if (open || !el || start <= 0) return;
     el.scrollTo({ left: start * step(el), behavior: "instant" });
     atKey.current = keys.split("|")[start] ?? null;
+    // The counter and Next follow straight away (a deep link from Home must not say "2 of 3" on the third card).
+    setAt(start);
     // Only on the first render that has the linked card: later changes keep you where you are.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, start]);
@@ -175,7 +177,10 @@ export function SwipeSet({ id, title, sub, cards: all, then, more, empty, badge,
         ref={track}
         style={!open && height ? { height } : undefined}
         onScroll={(e) => {
-          const i = Math.min(cards.length - 1, Math.max(0, Math.round(e.currentTarget.scrollLeft / step(e.currentTarget))));
+          const t = e.currentTarget;
+          // Scrolled to the end = the last card (its snap point can sit short of a whole step on narrow phones).
+          const end = t.scrollLeft >= t.scrollWidth - t.clientWidth - 2;
+          const i = end ? cards.length - 1 : Math.min(cards.length - 1, Math.max(0, Math.round(t.scrollLeft / step(t))));
           atKey.current = cards[i]?.key ?? null;
           setAt(i);
         }}
