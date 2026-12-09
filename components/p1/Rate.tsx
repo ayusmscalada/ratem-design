@@ -13,7 +13,7 @@
  */
 
 import { useRouter } from "next/navigation";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { MIN_PLAYERS, RATE_FILL, RATE_LIST, RATE_SAMPLE, type RatePerson } from "@/lib/p1";
 import { MatchHero } from "../MatchHero";
@@ -45,9 +45,65 @@ function Who({ p }: { p: RatePerson }) {
   return p.group === "manager" ? <ManagerShirt size={40} /> : <Kit no={p.no} size={40} keeper={p.pos === "GK"} />;
 }
 
-/** The open player: big number, slider, − / + in 0.1 steps, Make MOTM. */
-function RatingControl({ p, value, onChange, isMotm, onMotm }: { p: RatePerson; value: number | undefined; onChange: (v: number) => void; isMotm: boolean; onMotm: () => void }) {
+/*
+ * 9 Dec (client, from fans' requests): type the rating straight into a box, not only slide. The big number IS the box:
+ * tap it, the number keypad opens, type 7.4. The slider and − / + stay and always show the same number.
+ * Rules: 1.0–10.0, one decimal (a comma works too), "7" saves as 7.0. Anything else shows a hint and saves nothing.
+ * Enter / Next on the keypad goes straight to the next player's box, so a typer can rate the whole team in one go.
+ */
+const TYPING = /^(\d{1,2})?([.,]\d?)?$/;
+function parseTyped(s: string): number | null {
+  const t = s.replace(",", ".");
+  if (!t || t === ".") return null;
+  const n = Number(t);
+  return Number.isFinite(n) && n >= 1 && n <= 10 ? Math.round(n * 10) / 10 : null;
+}
+
+/** Next on the keypad from the list: the next box down (rows and the open card), keypad still up. The last box closes it. */
+function focusNextBox(el: HTMLInputElement) {
+  const all = Array.from(document.querySelectorAll<HTMLInputElement>(".p1-ratelist input.p1-typebox"));
+  const n = all[all.indexOf(el) + 1];
+  if (n) { n.focus(); n.scrollIntoView({ block: "nearest" }); } else el.blur();
+}
+
+function RatingBox({ p, value, onChange, onNext, autoFocus, onError, compact }: { p: RatePerson; value: number | undefined; onChange: (v: number) => void; onNext?: (el: HTMLInputElement) => void; autoFocus?: boolean; onError: (bad: boolean) => void; compact?: boolean }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const [draft, setDraft] = useState<string | null>(null);
+  const [bad, setBad] = useState(false);
+  useEffect(() => { if (autoFocus) ref.current?.focus({ preventScroll: false }); }, [autoFocus]);
+  const flag = (b: boolean) => { setBad(b); onError(b); };
+  const commit = () => {
+    if (draft === null) return;
+    const n = parseTyped(draft);
+    if (n !== null) onChange(n);
+    flag(draft.trim() !== "" && n === null);
+    setDraft(null);
+  };
+  const shown = draft ?? (value === undefined ? "" : value.toFixed(1));
+  return (
+    <span className="p1-typebox-wrap">
+      <input ref={ref} className={`p1-typebox num${compact ? " row" : ""}${value === undefined && !draft ? " empty" : ""}${bad ? " bad" : ""}`} type="text" inputMode="decimal" enterKeyHint={onNext ? "next" : "done"}
+        autoComplete="off" maxLength={4} placeholder={compact ? "Rate" : "–"} value={shown} aria-label={`Type your rating for ${p.name}, 1 to 10`} aria-invalid={bad}
+        onFocus={(e) => { setDraft(shown); e.currentTarget.select(); }}
+        onChange={(e) => {
+          const s = e.target.value;
+          if (!TYPING.test(s)) return;
+          setDraft(s);
+          const n = parseTyped(s);
+          if (n !== null) { onChange(n); flag(false); }
+          else flag(s.replace(",", ".").length > 0 && Number(s.replace(",", ".")) > 10);
+        }}
+        onBlur={commit}
+        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commit(); if (onNext) onNext(e.currentTarget); else e.currentTarget.blur(); } }} />
+      {!compact && <small aria-hidden>Tap to type</small>}
+    </span>
+  );
+}
+
+/** The open player: a box you can type in, the slider, − / + in 0.1 steps, Make MOTM. */
+function RatingControl({ p, value, onChange, isMotm, onMotm, onNext, autoFocus }: { p: RatePerson; value: number | undefined; onChange: (v: number) => void; isMotm: boolean; onMotm: () => void; onNext?: (el: HTMLInputElement) => void; autoFocus?: boolean }) {
   const v = value ?? 5.5;
+  const [bad, setBad] = useState(false);
   return (
     <div className={`p1-active${isMotm ? " motm" : ""}`}>
       <div className="p1-active-top">
@@ -57,8 +113,9 @@ function RatingControl({ p, value, onChange, isMotm, onMotm }: { p: RatePerson; 
           <small>{p.group === "manager" ? "Manager" : `${p.pos} · ${p.mins}`}</small>
           <small>{p.last ? `Your last: ${p.last}` : "First rating this season"}</small>
         </span>
-        <b className={`p1-big num${value === undefined ? " empty" : ""}`} aria-live="polite">{fmt(value)}</b>
+        <RatingBox p={p} value={value} onChange={onChange} onNext={onNext} autoFocus={autoFocus} onError={setBad} />
       </div>
+      {bad && <p className="p1-typehint" role="alert"><Icon name="alert" size={14} />Type a rating from 1.0 to 10.0, like 7.4</p>}
       <input className={`p1-slider${value === undefined ? " empty" : ""}`} type="range" min={1} max={10} step={0.1} value={v}
         style={{ "--p": `${((v - 1) / 9) * 100}%` } as CSSProperties} aria-label={`Your rating for ${p.name}`} aria-valuetext={value === undefined ? "Not rated" : value.toFixed(1)}
         onChange={(e) => onChange(clamp(parseFloat(e.target.value)))} />
@@ -79,18 +136,29 @@ function RatingControl({ p, value, onChange, isMotm, onMotm }: { p: RatePerson; 
 }
 
 /** `was`: while editing, the rating you submitted, shown under a changed number so you can see what you moved. */
-function PlayerRow({ p, value, isMotm, onOpen, was }: { p: RatePerson; value: number | undefined; isMotm: boolean; onOpen: () => void; was?: number }) {
+/**
+ * 9 Dec (round 2): every list row has its own box. Tap the box and type, Next goes to the next row's box,
+ * so a typer rates the whole team without opening anyone. Tap the name to open the player (slider, − / +, MOTM).
+ */
+function PlayerRow({ p, value, isMotm, onOpen, onChange, was }: { p: RatePerson; value: number | undefined; isMotm: boolean; onOpen: () => void; onChange: (v: number) => void; was?: number }) {
   const changed = was !== undefined && value !== was;
+  const [bad, setBad] = useState(false);
   return (
-    <button type="button" className={`p1-prow${isMotm ? " motm" : ""}${changed ? " changed" : ""}`} onClick={onOpen}
-      aria-label={`${p.name}, ${value === undefined ? "not rated" : `your rating ${value.toFixed(1)}`}${changed ? `, changed from ${was.toFixed(1)}` : ""}${isMotm ? ", your MOTM" : ""}`}>
-      <Who p={p} />
-      <span className="p1-prow-who"><b>{p.name}</b><small>{p.group === "manager" ? "Manager" : `${p.pos} · ${p.mins}`}</small></span>
-      {isMotm && <Icon name="trophy" size={16} style={{ color: "var(--gold)" }} />}
-      {value === undefined ? <span className="p1-ratebtn"><Icon name="plus" size={14} />Rate</span> : (
-        <span className="p1-prow-val"><b className="p1-you">{value.toFixed(1)}</b>{changed && <small className="p1-was">was {was.toFixed(1)}</small>}</span>
-      )}
-    </button>
+    <div className="p1-prow-wrap">
+      <div className={`p1-prow${isMotm ? " motm" : ""}${changed ? " changed" : ""}${bad ? " bad" : ""}`}>
+        <button type="button" className="p1-prow-open" onClick={onOpen}
+          aria-label={`${p.name}, ${value === undefined ? "not rated" : `your rating ${value.toFixed(1)}`}${changed ? `, changed from ${was.toFixed(1)}` : ""}${isMotm ? ", your MOTM" : ""}. Open for the slider and MOTM`}>
+          <Who p={p} />
+          <span className="p1-prow-who"><b>{p.name}</b><small>{p.group === "manager" ? "Manager" : `${p.pos} · ${p.mins}`}</small></span>
+          {isMotm && <Icon name="trophy" size={16} style={{ color: "var(--gold)" }} />}
+        </button>
+        <span className="p1-prow-val">
+          <RatingBox p={p} value={value} onChange={onChange} onNext={focusNextBox} onError={setBad} compact />
+          {changed && <small className="p1-was">was {was.toFixed(1)}</small>}
+        </span>
+      </div>
+      {bad && <p className="p1-typehint" role="alert"><Icon name="alert" size={14} />Type a rating from 1.0 to 10.0, like 7.4</p>}
+    </div>
   );
 }
 
@@ -126,7 +194,7 @@ function YourRatings({ s }: { s: Submitted }) {
 
 const GUIDE = [
   ["Tap a player to start", "Every row (or kit, on the pitch) opens its rating."],
-  ["Drag to rate", "Slide from 1.0 to 10.0. Your number shows in green."],
+  ["Type or slide", "Tap any box and type your rating, like 7.4. Next jumps to the next player. Tap a name for the slider and MOTM."],
   ["Fine-tune", "Use − and + to move it by 0.1."],
   ["Pick your MOTM", "One Man of the Match per game. Then check and submit."],
 ];
@@ -187,6 +255,8 @@ export function Rate() {
   const [pickedView, setView] = useState<"list" | "pitch" | null>(null);
   const [sheetPicked, setSheet] = useState<null | "rules" | "review" | "saved" | "rate" | "discard" | undefined>(undefined);
   const [guidePicked, setGuide] = useState<number | null | undefined>(undefined);
+  // Typing flow: after Enter / Next on the keypad, the next player opens with the keypad already up.
+  const [typeFlow, setTypeFlow] = useState(false);
   // What the last save changed, kept because the saved ratings become the new baseline the moment they are stored.
   const [savedInfo, setSavedInfo] = useState<{ n: number; motm: string | null } | null>(null);
   const ratings = ratingsPicked ?? (base ? { ...base.ratings, ...linkEdits } : start ? {} : filled ? { ...RATE_SAMPLE, ...RATE_FILL } : RATE_SAMPLE);
@@ -215,7 +285,8 @@ export function Rate() {
   const set = (key: string, v: number) => setRatings({ ...ratings, [key]: v });
   const toggleMotm = (key: string) => setMotm(motm === key ? null : key);
   const nextUnrated = () => RATE_LIST.find((p) => p.group !== "subs" && ratings[p.key] === undefined && p.key !== active)?.key ?? null;
-  const openOnPitch = (key: string) => { setActive(key); setSheet("rate"); };
+  const openOnPitch = (key: string) => { setTypeFlow(false); setActive(key); setSheet("rate"); };
+  const typeNext = () => { const n = nextUnrated(); if (n) { setTypeFlow(true); setActive(n); } else { setTypeFlow(false); (document.activeElement as HTMLElement | null)?.blur(); } };
   const startEditing = () => { setRatings(null); setMotm(undefined); setComment(null); setActive(null); setSheet(null); setEditing(true); };
   const stopEditing = () => { setSavedInfo(null); setRatings(null); setMotm(undefined); setComment(null); setActive(undefined); setSheet(null); setEditing(false); };
 
@@ -268,9 +339,9 @@ export function Rate() {
       <h2 className="p1-cap p1-cap-row">{title}</h2>
       {RATE_LIST.filter((p) => p.group === group).map((p) =>
         active === p.key ? (
-          <RatingControl key={p.key} p={p} value={ratings[p.key]} onChange={(v) => set(p.key, v)} isMotm={motm === p.key} onMotm={() => toggleMotm(p.key)} />
+          <RatingControl key={p.key} p={p} value={ratings[p.key]} onChange={(v) => set(p.key, v)} isMotm={motm === p.key} onMotm={() => toggleMotm(p.key)} onNext={focusNextBox} />
         ) : (
-          <PlayerRow key={p.key} p={p} value={ratings[p.key]} isMotm={motm === p.key} onOpen={() => setActive(p.key)} was={base?.ratings[p.key]} />
+          <PlayerRow key={p.key} p={p} value={ratings[p.key]} isMotm={motm === p.key} onOpen={() => { setTypeFlow(false); setActive(p.key); }} onChange={(v) => set(p.key, v)} was={base?.ratings[p.key]} />
         ),
       )}
     </section>
@@ -313,11 +384,11 @@ export function Rate() {
         </div>
 
         {view === "list" ? (
-          <>
+          <div className="p1-ratelist p1-stackgap">
             {listGroup("Manager", "manager")}
             {listGroup("Starting XI", "xi")}
             {listGroup("Substitutes · optional", "subs")}
-          </>
+          </div>
         ) : (
           <>
             <button type="button" className="p1-dugout" onClick={() => openOnPitch("coach")} aria-label={`Arne Slot, head coach, ${ratings.coach === undefined ? "not rated" : `your rating ${ratings.coach.toFixed(1)}`}`}>
@@ -357,16 +428,16 @@ export function Rate() {
 
       {/* Pitch view: the tapped player's rating in a sheet, with a way straight on to the next player. */}
       <P1Sheet open={sheet === "rate" && !!activeP} onClose={() => setSheet(null)} title={activeP?.name ?? ""} sub={activeP?.group === "manager" ? "Manager" : activeP ? `${activeP.pos} · ${activeP.mins}` : undefined}>
-        {activeP && <RatingControl p={activeP} value={ratings[activeP.key]} onChange={(v) => set(activeP.key, v)} isMotm={motm === activeP.key} onMotm={() => toggleMotm(activeP.key)} />}
+        {activeP && <RatingControl key={activeP.key} p={activeP} value={ratings[activeP.key]} onChange={(v) => set(activeP.key, v)} isMotm={motm === activeP.key} onMotm={() => toggleMotm(activeP.key)} onNext={typeNext} autoFocus={typeFlow} />}
         {activeP && base && ratings[activeP.key] !== base.ratings[activeP.key] && base.ratings[activeP.key] !== undefined && <p className="p1-rules-line">You submitted <b className="p1-you">{base.ratings[activeP.key].toFixed(1)}</b> for {activeP.short}.</p>}
         <div className="p1-row2">
           <Btn kind="secondary" onClick={() => setSheet(null)}>Done</Btn>
-          <Btn onClick={() => { const n = nextUnrated(); if (n) setActive(n); else setSheet(null); }}>Next player</Btn>
+          <Btn onClick={() => { const n = nextUnrated(); setTypeFlow(false); if (n) setActive(n); else setSheet(null); }}>Next player</Btn>
         </div>
       </P1Sheet>
 
       <P1Sheet open={sheet === "rules"} onClose={() => setSheet(null)} title="How rating works">
-        {([["users", "Rate at least 11 players who played most of the match. Rate the manager too."], ["sliders", "Use the full scale, 1.0 to 10.0, in steps of 0.1."], ["trophy", "Pick one Man of the Match."], ["clock", "You have 48 hours from full time. New fans get 48 hours from sign-up for their first match."], ["pencil", "Changed your mind? Edit your ratings and MOTM any time until the window closes. Then they’re final."], ["eye", "The fans’ numbers show when the window closes, so nobody rates to match the crowd."]] as const).map(([icon, text]) => (
+        {([["users", "Rate at least 11 players who played most of the match. Rate the manager too."], ["sliders", "Type your rating in the box next to each player, or open them and use the slider. The full scale is 1.0 to 10.0, in steps of 0.1."], ["trophy", "Pick one Man of the Match."], ["clock", "You have 48 hours from full time. New fans get 48 hours from sign-up for their first match."], ["pencil", "Changed your mind? Edit your ratings and MOTM any time until the window closes. Then they’re final."], ["eye", "The fans’ numbers show when the window closes, so nobody rates to match the crowd."]] as const).map(([icon, text]) => (
           <div key={text} className="p1-rule"><span><Icon name={icon} size={16} /></span>{text}</div>
         ))}
         <Btn onClick={() => setSheet(null)}>Got it</Btn>
