@@ -46,7 +46,7 @@ export type RatePerson = {
   pos: "MGR" | "GK" | "DEF" | "MID" | "FWD";
   no?: number;
   mins: string;
-  /** Your previous rating for this person (Phase 1 "Last rating"). */
+  /** Your previous rating for this person (Phase 1 "Last rating"). 10 Dec: shown on every list row. None = first time you rate them. */
   last?: string;
   /** The fans' live average so far (shown only after you submit). */
   fans: number;
@@ -59,15 +59,15 @@ export const RATE_LIST: RatePerson[] = [
   { key: "alisson", name: "Alisson Becker", short: "Alisson", pos: "GK", no: 1, mins: "90′", last: "7.6 vs Inter", fans: 7.3, group: "xi" },
   { key: "trent", name: "Trent Alexander-Arnold", short: "Alexander-Arnold", pos: "DEF", no: 66, mins: "90′", last: "7.8 vs Inter", fans: 6.6, group: "xi" },
   { key: "vvd", name: "Virgil van Dijk", short: "Van Dijk", pos: "DEF", no: 4, mins: "90′", last: "7.7 vs Inter", fans: 7.9, group: "xi" },
-  { key: "konate", name: "Ibrahima Konaté", short: "Konaté", pos: "DEF", no: 5, mins: "90′", fans: 7.1, group: "xi" },
-  { key: "robertson", name: "Andrew Robertson", short: "Robertson", pos: "DEF", no: 26, mins: "90′", fans: 6.8, group: "xi" },
+  { key: "konate", name: "Ibrahima Konaté", short: "Konaté", pos: "DEF", no: 5, mins: "90′", last: "7.1 vs Inter", fans: 7.1, group: "xi" },
+  { key: "robertson", name: "Andrew Robertson", short: "Robertson", pos: "DEF", no: 26, mins: "90′", last: "6.9 vs Inter", fans: 6.8, group: "xi" },
   { key: "macca", name: "Alexis Mac Allister", short: "Mac Allister", pos: "MID", no: 10, mins: "90′", last: "7.4 vs Inter", fans: 7.4, group: "xi" },
-  { key: "grav", name: "Ryan Gravenberch", short: "Gravenberch", pos: "MID", no: 38, mins: "64′", fans: 6.9, group: "xi" },
-  { key: "szobo", name: "Dominik Szoboszlai", short: "Szoboszlai", pos: "MID", no: 8, mins: "90′", fans: 7.2, group: "xi" },
+  { key: "grav", name: "Ryan Gravenberch", short: "Gravenberch", pos: "MID", no: 38, mins: "64′", last: "6.8 vs Inter", fans: 6.9, group: "xi" },
+  { key: "szobo", name: "Dominik Szoboszlai", short: "Szoboszlai", pos: "MID", no: 8, mins: "90′", last: "7.3 vs Inter", fans: 7.2, group: "xi" },
   { key: "salah", name: "Mohamed Salah", short: "Salah", pos: "FWD", no: 11, mins: "90′ · 1 goal", last: "8.2 vs Inter", fans: 7.8, group: "xi" },
-  { key: "diaz", name: "Luis Díaz", short: "Díaz", pos: "FWD", no: 7, mins: "78′", fans: 7.0, group: "xi" },
+  { key: "diaz", name: "Luis Díaz", short: "Díaz", pos: "FWD", no: 7, mins: "78′", last: "7.0 vs Inter", fans: 7.0, group: "xi" },
   { key: "nunez", name: "Darwin Núñez", short: "Núñez", pos: "FWD", no: 9, mins: "70′", last: "6.0 vs Inter", fans: 6.9, group: "xi" },
-  { key: "jota", name: "Diogo Jota", short: "Jota", pos: "FWD", no: 20, mins: "on 70′", fans: 6.8, group: "subs" },
+  { key: "jota", name: "Diogo Jota", short: "Jota", pos: "FWD", no: 20, mins: "on 70′", last: "6.7 vs Inter", fans: 6.8, group: "subs" },
   { key: "jones", name: "Curtis Jones", short: "Jones", pos: "MID", no: 17, mins: "on 64′", fans: 6.6, group: "subs" },
 ];
 

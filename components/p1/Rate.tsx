@@ -111,7 +111,7 @@ function RatingControl({ p, value, onChange, isMotm, onMotm, onNext, autoFocus }
         <span className="p1-prow-who">
           <b style={{ fontSize: 15 }}>{p.name}</b>
           <small>{p.group === "manager" ? "Manager" : `${p.pos} · ${p.mins}`}</small>
-          <small>{p.last ? `Your last: ${p.last}` : "First rating this season"}</small>
+          <small>{p.last ? <span className="p1-last">Last rated <b className="num">{parseFloat(p.last).toFixed(1)}</b>{p.last.slice(p.last.indexOf(" "))}</span> : "First time rating this player"}</small>
         </span>
         <RatingBox p={p} value={value} onChange={onChange} onNext={onNext} autoFocus={autoFocus} onError={setBad} />
       </div>
@@ -149,7 +149,7 @@ function PlayerRow({ p, value, isMotm, onOpen, onChange, was }: { p: RatePerson;
         <button type="button" className="p1-prow-open" onClick={onOpen}
           aria-label={`${p.name}, ${value === undefined ? "not rated" : `your rating ${value.toFixed(1)}`}${changed ? `, changed from ${was.toFixed(1)}` : ""}${isMotm ? ", your MOTM" : ""}. Open for the slider and MOTM`}>
           <Who p={p} />
-          <span className="p1-prow-who"><b>{p.name}</b><small>{p.group === "manager" ? "Manager" : `${p.pos} · ${p.mins}`}</small></span>
+          <span className="p1-prow-who"><b>{p.name}</b><small>{p.group === "manager" ? "Manager" : `${p.pos} · ${p.mins}`} · <LastLine p={p} /></small></span>
           {isMotm && <Icon name="trophy" size={16} style={{ color: "var(--gold)" }} />}
         </button>
         <span className="p1-prow-val">
@@ -159,6 +159,51 @@ function PlayerRow({ p, value, isMotm, onOpen, onChange, was }: { p: RatePerson;
       </div>
       {bad && <p className="p1-typehint" role="alert"><Icon name="alert" size={14} />Type a rating from 1.0 to 10.0, like 7.4</p>}
     </div>
+  );
+}
+
+/** 10 Dec (client): bring back "Last rated" on every row, so you see what you gave each player last time while you rate. */
+function LastLine({ p }: { p: RatePerson }) {
+  const n = p.last ? parseFloat(p.last) : NaN;
+  return Number.isNaN(n)
+    ? <span className="p1-last none">First time</span>
+    : <span className="p1-last">Last <b className="num">{n.toFixed(1)}</b></span>;
+}
+
+/**
+ * 10 Dec (client): no generic checkmark. A RATEM "MATCH RATED" stamp lands on the sheet with a small thump,
+ * a dust ring and a haptic tap (navigator.vibrate where the phone allows it; native apps use their own haptics).
+ */
+function MatchStamp({ label = "Rated" }: { label?: string }) {
+  useEffect(() => {
+    const t = window.setTimeout(() => { try { navigator.vibrate?.([18, 40, 28]); } catch { /* no haptics */ } }, 330);
+    return () => window.clearTimeout(t);
+  }, []);
+  const ring = "RATEM · RAPID WIEN 0–2 STURM GRAZ · 04.03.26 · ";
+  return (
+    <span className="p1-stamp" role="img" aria-label={`Match ${label.toLowerCase()}`}>
+      <i className="p1-stamp-dust" />
+      <svg viewBox="0 0 180 180" width="168" height="168" aria-hidden>
+        <defs>
+          <radialGradient id="stampFill" cx="50%" cy="38%" r="70%"><stop offset="0" stopColor="#3f73ff" /><stop offset=".6" stopColor="#1a4fe6" /><stop offset="1" stopColor="#0a2fae" /></radialGradient>
+          <linearGradient id="stampInk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffffff" /><stop offset=".55" stopColor="#e9eeff" /><stop offset="1" stopColor="#b9c8ff" /></linearGradient>
+          <filter id="stampRough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" /><feDisplacementMap in="SourceGraphic" scale="1.6" /></filter>
+          <filter id="stampSoft" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.2" numOctaves="1" seed="7" /><feDisplacementMap in="SourceGraphic" scale=".7" /></filter>
+          <path id="stampArc" d="M90,90 m-68,0 a68,68 0 1,1 136,0 a68,68 0 1,1 -136,0" />
+        </defs>
+        <circle cx="90" cy="90" r="86" fill="url(#stampFill)" />
+        <g filter="url(#stampRough)" fill="none" stroke="url(#stampInk)">
+          <circle cx="90" cy="90" r="82" strokeWidth="3.5" />
+          <circle cx="90" cy="90" r="56" strokeWidth="1.6" strokeDasharray="2 3" />
+        </g>
+        <g filter="url(#stampSoft)" fill="url(#stampInk)">
+          <text fontSize="10.5" fontWeight="700" letterSpacing="2.2" fontFamily="var(--font-inter), sans-serif"><textPath href="#stampArc">{ring}</textPath></text>
+          <text x="90" y="80" textAnchor="middle" fontFamily="var(--display)" fontSize="17" fontWeight="700" letterSpacing="4">MATCH</text>
+          <text x="90" y="113" textAnchor="middle" fontFamily="var(--display)" fontStyle="italic" fontSize={label.length > 5 ? 29 : 38} fontWeight="800" letterSpacing="1">{label.toUpperCase()}</text>
+          <path d="M44 88 l3 -6 3 6 -6 -3.6 h6z M130 88 l3 -6 3 6 -6 -3.6 h6z" />
+        </g>
+      </svg>
+    </span>
   );
 }
 
@@ -495,7 +540,7 @@ export function Rate() {
       <P1Sheet open={sheet === "saved"} onClose={() => (editing ? stopEditing() : router.push("/home?arrive=1", { scroll: false }))} title={editing ? "Changes saved" : "Ratings saved"} sub="Rapid Wien 0–2 Sturm Graz · Wed 4 Mar" close={false}>
         <div className="p1-saved-art" aria-hidden>
           <i className="p1-glow" style={{ "--c": "rgba(7,74,255,.7)", "--s": "240px", left: "50%", top: "50%" } as CSSProperties} />
-          <span className="p1-saved-ring"><Icon name="check" size={44} /></span>
+          <MatchStamp key={editing ? "upd" : "rated"} label={editing ? "Updated" : "Rated"} />
           {[[22, 18, 16, "#ffd34d"], [70, 30, 12, "#4fc3ff"], [76, 66, 16, "#ffd34d"], [18, 70, 12, "#9b8cff"]].map(([x, y, s, c], i) => (
             <span key={i} className="p1-spark" style={{ left: `${x}%`, top: `${y}%`, color: c as string, animationDelay: `${i * 0.4}s` }}><Icon name="sparkle" size={s as number} /></span>
           ))}
