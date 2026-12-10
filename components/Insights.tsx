@@ -10,7 +10,7 @@ import {
 import { usePrototype } from "./Provider";
 import { Delta, FanNum, Img, Kit, Moment, MoreLine, Photo, PlayerFilter, TeamLogo, useFitName, useSwap, gapOf } from "./ui";
 import { BallIcon, TieIcon } from "./MgrIcons";
-import { SwipeSet } from "./SwipeSet";
+import { useReviewParam, useReviewValue } from "./SwipeSet";
 import { HUB_TAB_ICON } from "./TabIcons";
 import { PodiumLights } from "./PodiumLights";
 import { keepPinnedNext, useCollapsingHeader } from "./CollapsingHeader";
@@ -25,7 +25,14 @@ export function ranked(list: RaceEntry[]) {
 
 export function useRace() {
   const { edges } = usePrototype();
-  return ranked(edges.raceTie ? MOTM_RACE_TIE : edges.raceGap ? MOTM_RACE_GAP : edges.raceSolo ? MOTM_RACE_SOLO : MOTM_RACE);
+  const base = edges.raceTie ? MOTM_RACE_TIE : edges.raceGap ? MOTM_RACE_GAP : edges.raceSolo ? MOTM_RACE_SOLO : MOTM_RACE;
+  // D-61 review links: ?lead=7 sets the leader's award count (everyone keeps their gap), ?lead7=1 puts a #7 in the lead.
+  const lead = Number(useReviewValue("lead"));
+  const seven = useReviewParam("lead7", "1");
+  let list = base;
+  if (lead > 0) { const shift = lead - Math.max(...base.map((p) => p.awards)); list = list.map((p) => ({ ...p, awards: Math.max(0, p.awards + shift) })); }
+  if (seven) list = list.map((p, i) => (i === 0 ? { ...p, name: "Luis Díaz", short: "Díaz", no: 7, pos: "FWD" } : p));
+  return ranked(list);
 }
 
 /** Fixtures behind the race sample (the big-gap review state is later in the season). */
@@ -423,8 +430,8 @@ const POS_GROUPS = [
  * MOTM by Position (27 Nov, Michel's idea, Warren's spec): in how many finalised matches each position group won the
  * fans' MOTM award, with the share. Same groups and the same count as MOTM Picks by Position in My Journal (one pick
  * per match, keepers included), but from the fans' final MOTM, so it only moves once a rating window closes, like the
- * race it's counted from. It sits behind Ratings by Position, so the swipe reads "fans rate defence highest… but attackers
- * win MOTM most often".
+ * race it's counted from. D-61 (10 Dec): it sits under the Season MOTM Race in the MOTM Race tab (all MOTM insights
+ * together), so the headline stands on its own (no "But…"); the line still says which part fans rate highest.
  */
 const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
 
@@ -442,7 +449,7 @@ function MotmByPosition() {
       context={`Fan MOTM awards · ${SEASON} · ${total} finalised matches`}
       note={<>One award per match: the fans&apos; final MOTM, counted once the rating window has closed. Goalkeepers included.</>}>
       <div className="answer">
-        <strong className="answer-big">{leaders.length > 1 ? cap(`${leaders.map((r) => r.plural).join(" and ")} share the most`) : contrast ? `But ${lead.plural} win MOTM most often` : cap(`${lead.plural} win MOTM most often`)}</strong>
+        <strong className="answer-big">{leaders.length > 1 ? cap(`${leaders.map((r) => r.plural).join(" and ")} share the most`) : cap(`${lead.plural} win MOTM most often`)}</strong>
         <span className="answer-line">
           {leaders.length > 1
             ? <><b className="num">{most} of {total}</b> fan MOTM awards each</>
@@ -693,13 +700,12 @@ function ManagerTrend() {
 /* ---------- screen ---------- */
 
 const CONTENT: Record<TabId, ReactNode> = {
-  race: <SeasonMotmRace />,
+  // D-61 (10 Dec, client): every MOTM insight lives in the MOTM Race tab. The race first (who leads), then MOTM by
+  // Position (which part of the team wins it). Both count fixture awards: one per finalised match, never raw votes.
+  race: (<><SeasonMotmRace /><MotmByPosition /></>),
   "fan-mood": (<><FanbaseMood /><FanConfidenceShift /><MostDivisive /></>),
-  // 27 Nov: MOTM by Position is the swipe behind Ratings by Position (one set, two cards).
-  players: (<><SwipeSet id="positions" title="By position" sub="How fans rate each part of the team, and who wins their MOTM" cards={[
-    { key: "position", title: "Ratings by Position", node: <RatingsByPosition /> },
-    { key: "motm-position", title: "MOTM by Position", node: <MotmByPosition /> },
-  ]} /><WidestRange /></>),
+  // D-61: MOTM by Position moved to the MOTM Race tab, so Ratings by Position stands on its own here (no swipe set).
+  players: (<><RatingsByPosition /><WidestRange /></>),
   matches: (<><SeasonExtremes /><Controversial /><TeamByResult /></>),
   manager: (<><ManagerVsTeam /><HomeAway /><ManagerTrend /></>),
 };
