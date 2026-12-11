@@ -40,3 +40,9 @@ Journal home header, replaced on 1 Dec 2026 (the client asked for something more
 - journal-home-floodlit.jpg  the client's own reference image (a packed stadium under floodlights, seen from the stands). Cropped to rows 150 to 1040 of 1320 so the floodlights sit near the top of the header and a broadcaster's board by the goal is out of frame, then scaled to 1800 wide. The source and licence aren't confirmed and it looks AI-generated (the banner text is gibberish): confirm the rights or swap in a licensed image of the same kind before release.
 - journal-home.jpg (empty seats under one floodlight, yEVFQvR0s78) is no longer used on the home header and is kept for reference.
 - Looked at and rejected the same day: a floodlit Barcelona league match (E3t3uruO_nY: club colours and sponsor boards) and a lit-up baseball park at dusk (OQ2qp54cRdg: T-Mobile Park and BMW signs).
+
+Rating Identity header, replaced on 11 Dec 2026 (the client said the dusk pitch "looks like a large cloud of fog"):
+
+- journal-identity-ball.jpg  generated with Figma's image generator (not a stock photo): one plain white ball, no logos, on the penalty spot of a night pitch, floodlight rim light, navy grade. Source 1536 × 1024 (build/d64/art/ball-a.png); exported as the left 1260 × 1024 so the ball sits at the right edge of the header. No people, brands or text in it.
+- journal-identity.jpg (dusk pitch, KWQ2kQtxiKE) is no longer used and is kept for reference.
+- Unsplash couldn't be downloaded from the build machine that day, which is why the image was generated.

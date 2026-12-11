@@ -689,3 +689,7 @@
 .p1-prow.bad { box-shadow: inset 0 0 0 1px rgba(255,138,128,.5); }
 .p1-typebox.row.empty:not(:focus) { font-family: var(--font-inter), sans-serif; font-size: 15px; font-weight: 600; }
 .p1-typebox.row:focus::placeholder { color: transparent; }
+
+/* D-62: the open match's line-up uses the shared LineupPitch (globals.css .pitch.lp), in a rounded card like the
+   other Phase 1 panels. The old .p1-pitch chips stay for the Rate pitch only. */
+.p1-lineup { overflow: hidden; border-radius: 18px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }

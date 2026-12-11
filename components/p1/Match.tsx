@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { MY_TAKE, RATE_LIST, REPORT_TAKE, TAKES, type Take } from "@/lib/p1";
 import { CompetitionArt } from "../CompetitionSkin";
+import { LineupPitch, PitchPlayer } from "../LineupPitch";
 import { MatchBadge } from "../MatchState";
 import { usePrototype } from "../Provider";
 import { useReviewParam, useReviewValue } from "../SwipeSet";
@@ -148,24 +149,16 @@ function RatingsTab({ s }: { s: Submitted }) {
 function LineupTab({ s, none, fans = true }: { s: Submitted; none: boolean; fans?: boolean }) {
   if (none) return <div className="state-panel"><strong>Line-up unavailable</strong><span>We don&apos;t get line-ups for this competition yet, so players can&apos;t be rated for this match.</span></div>;
   return (
-    <section className="p1-pitch" aria-label="Line-up: your rating and the fans' per player">
+    // D-62: the shared LineupPitch (same field, player block and numbers as Club Hub and My Journal). The fans'
+    // numbers only once the window has closed (fans = false while you can still edit).
+    <section className="p1-lineup" aria-label={fans ? "Line-up: your rating and the fans' per player" : "Line-up: your rating per player"}>
       <h2 className="sr-only">Line-up</h2>
-      <div className="pitch" role="list">
-        {FORMATION.map((row, i) => (
-          <div className={`pitch-row${row.length === 1 ? " solo" : ""}`} key={i} style={row.length === 3 ? { justifyContent: "space-around" } : undefined}>
-            {row.map((k) => {
-              const p = BY_KEY[k];
-              return (
-                <div role="listitem" key={k} className={`p1-pc${s.motm === k ? " motm" : ""}`}>
-                  <Kit no={p.no} size={40} keeper={p.pos === "GK"} clearNo />
-                  <span className="p1-pc-name">{p.short}</span>
-                  <span style={{ display: "flex", gap: 4 }}><span className="p1-pc-chip" style={{ minWidth: 34 }}>{s.ratings[k]?.toFixed(1) ?? "–"}</span>{fans && <span className="p1-pc-chip" style={{ minWidth: 34, color: "var(--fan-text)" }}>{p.fans.toFixed(1)}</span>}</span>
-                </div>
-              );
-            })}
-          </div>
-        ))}
-      </div>
+      <LineupPitch label={fans ? "Line-up: your rating and the fans' per player" : "Line-up: your rating per player"}
+        rows={FORMATION.map((row) => ({ players: row.map((k) => {
+          const p = BY_KEY[k];
+          return <PitchPlayer key={k} no={p.no ?? 0} name={p.short} keeper={p.pos === "GK"}
+            nums={[{ who: "you", value: s.ratings[k], motm: s.motm === k }, ...(fans ? [{ who: "fan" as const, value: p.fans }] : [])]} />;
+        }) }))} />
     </section>
   );
 }

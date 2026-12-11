@@ -17,7 +17,7 @@ import { useState, type ReactNode } from "react";
 import { CLUB } from "@/lib/data";
 import { JOURNAL_MATCHES, lineupFor, subsFor, type JournalMatch } from "@/lib/journal";
 import { ME, PEERS, PEER_RULE, type Peer } from "@/lib/p1";
-import { PitchField } from "../PitchField";
+import { LineupPitch, PitchPlayer, SubsList } from "../LineupPitch";
 import { useReviewValue } from "../SwipeSet";
 import { InfoSheet, Kit } from "../ui";
 import { Avatar, Icon } from "./kit";
@@ -213,35 +213,14 @@ export function PeerCompare() {
     );
     const pitch = (
       <>
-        <div className="pitch jl-pitch pc-pitch" role="list" aria-label={`Line-up: your rating and ${peer.first}'s per player`}>
-          <PitchField />
-          {PITCH_ROWS.map((row, i) => (
-            <div className={`pitch-row${row.length === 1 ? " solo" : ""}`} key={i}>
-              {row.map((idx) => {
-                const p = data.rows[idx];
-                const both = p.you !== undefined && p.them !== undefined;
-                return (
-                  <div role="listitem" className={`player-card jl-card${both ? "" : " pc-off"}`} key={p.short}>
-                    <span className="jl-kit"><Kit no={p.no} size={40} keeper={p.pos === "GK"} clearNo /></span>
-                    <span className="player-name">{p.short}</span>
-                    <span className="jl-pills"><Pill who="you" v={p.you} label="You" /><Pill who="peer" v={p.them} label={peer.first} /></span>
-                  </div>
-                );
-              })}
-            </div>
-          ))}
-        </div>
-        <div className="bench jl-bench">
-          <h3>Subs</h3>
-          <div className="bench-grid">
-            {data.subs.map((s) => (
-              <div className={`bench-player${s.them === undefined ? " pc-off" : ""}`} key={s.short}>
-                <span className="bench-name">{s.short}</span>
-                <span className="bench-ratings"><Pill who="you" v={s.you} label="You" /><Pill who="peer" v={s.them} label={peer.first} /></span>
-              </div>
-            ))}
-          </div>
-        </div>
+        {/* D-62: the shared LineupPitch: your number (green) and theirs (violet), same field and subs as everywhere. */}
+        <LineupPitch label={`Line-up: your rating and ${peer.first}'s per player`}
+          rows={PITCH_ROWS.map((row) => ({ players: row.map((idx) => {
+            const p = data.rows[idx];
+            return <PitchPlayer key={p.short} no={p.no} name={p.short} keeper={p.pos === "GK"} off={p.you === undefined || p.them === undefined}
+              nums={[{ who: "you", value: p.you, label: "You" }, { who: "peer", value: p.them, label: peer.first }]} />;
+          }) }))} />
+        <SubsList subs={data.subs.map((s) => ({ name: s.short, off: s.them === undefined, nums: [{ who: "you" as const, value: s.you, label: "You" }, { who: "peer" as const, value: s.them, label: peer.first }] }))} />
       </>
     );
     body = (

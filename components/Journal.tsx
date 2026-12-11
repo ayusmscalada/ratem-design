@@ -8,7 +8,7 @@ import {
   PLAYER_VS_FANS, RANGE_ALL, SEASON, STREAK, STRONG_DISAGREE, STRONG_EXAMPLE, STRONG_GAP, STRONG_PREVIEW, playerByResult, playerSeason, avg,
   ABOVE_BELOW, ALL_SCORES, GA_ALL, GA_MIN, HOW_MIN, PLAYER_GA_FANS, SALAH_FULL_DEMO, countScores, motmRange, playerGoalEffect, scoreHabits, fansManagerFor, FAN_MIN_RATINGS, kitOf, lineupFor, motmBoldest, bigCallsEligible, type BigCallKey, motmByPosition, motmOutput, motmPicks, motmProfile, motmStandout, MOTM_MIN, patternOf, playerMatches, season, subsFor, type JournalMatch, type Result, type JournalTabId, type LineupRating, type MyPlayer,
   archetype, fanDna, type DnaTrait, managerByResult, managerVsFans, motmByResult, motmByVenue, MOTM_INDEPENDENCE, PERCENTILES, deeperEligible, DEEPER_MIN, type DeeperKey,
-  RARE_NAME, rareMoments, type RareRecord,
+  RARE_NAME, rareMoments, type RareRecord, lastRated, type PlayerRating,
 } from "@/lib/journal";
 import { MANAGER, RATED_FIXTURES, type EdgeStates } from "@/lib/data";
 import { SEASON_FULL, playerTypes, seasonFromJournal, type TypeId } from "@/lib/playerTypes";
@@ -17,7 +17,7 @@ import { JOURNAL_TAB_ICON } from "./TabIcons";
 import { keepPinnedNext, useCollapsingHeader } from "./CollapsingHeader";
 import { PicksCompare, picksFrom } from "./Picks";
 import { AgreeMarker, agreementOf } from "./MatchState";
-import { PitchField } from "./PitchField";
+import { LineupPitch, PitchManager, PitchPlayer, SubsList, type PitchNumProps } from "./LineupPitch";
 import { usePrototype } from "./Provider";
 import { CrestHint, StoryCrest } from "./StoryCrest";
 import { SwipeSet, noSubscribe, useReviewParam, useReviewValue, type SetStatus } from "./SwipeSet";
@@ -32,7 +32,9 @@ import { Delta, FanNum, Img, Kit, ManagerShirt, Moment, MoreLine, MotmMark, NavG
 const JOURNAL_PHOTOS: Record<"home" | JournalTabId, { src: string; pos: string }> = {
   home: { src: "/photos/journal-home-floodlit.jpg", pos: "center 40%" },
   motm: { src: "/photos/journal-motm.jpg", pos: "center 22%" },
-  identity: { src: "/photos/journal-identity.jpg", pos: "center 70%" },
+  // D-64: the old dusk-pitch photo read as fog. One ball on the penalty spot under a floodlight (generated in Figma, no
+  // stock licence). Cropped so the ball sits at the right edge, clear of the title and the "Updates" pill.
+  identity: { src: "/photos/journal-identity-ball.jpg", pos: "center 68%" },
   "vs-fans": { src: "/photos/journal-vs-fans.jpg", pos: "center 35%" },
   manager: { src: "/photos/journal-manager.jpg", pos: "center 82%" },
   players: { src: "/photos/journal-players.jpg", pos: "center 60%" },
@@ -322,6 +324,11 @@ function LineupCompare({ m, focus, cmp = true }: { m: JournalMatch; focus?: Dril
     if (!mine && !theirs) return null;
     return <span className="motm-marks">{mine && <MotmMark who="you" />}{theirs && <MotmMark who="fan" live={prov} joint={fanMotms.length > 1} />}</span>;
   };
+  // D-62: the numbers under a player on the pitch. Your rating always; the fans' only on v Fans.
+  const pitchNums = (you: number, fans: number, key?: string): PitchNumProps[] => [
+    { who: "you", value: you, motm: key !== undefined && key === m.myMotm },
+    ...(cmp ? [{ who: "fan" as const, value: fans, live: prov, motm: key !== undefined && fanMotms.includes(key) }] : []),
+  ];
   const row = (key: string, icon: ReactNode, name: string, you: number, fans: number) => (
     <div className={`jl-tr${cmp ? "" : " you-only"}${gapOn(you, fans) ? " gap" : ""}${focus?.short === key ? " focus" : ""}`} role="row" key={key}>
       <span role="rowheader" className="jl-who">{icon}<span className="jl-name">{name}{marks(key)}</span></span>
@@ -357,39 +364,14 @@ function LineupCompare({ m, focus, cmp = true }: { m: JournalMatch; focus?: Dril
         </div>
       ) : (
         <>
-          <div className="manager-row jl-manager">
-            <span className="manager-name"><Img src="tie-xs.svg" w={3.2} h={7.8} />{MANAGER.name}</span>
-            <Xs who="you" value={m.manager} />
-            {cmp && <Xs who="fan" value={fansManagerFor(m)} provisional={prov} />}
-          </div>
-          <div className="pitch jl-pitch" role="list" aria-label="Line-up: your rating and the fans' rating per player">
-            <PitchField />
-            {PITCH_ROWS.map((r, i) => (
-              <div className={`pitch-row${r.length === 1 ? " solo" : ""}`} key={i}>
-                {r.map((idx) => {
-                  const p = lineup[idx];
-                  return (
-                    <div role="listitem" className={`player-card jl-card${gapOn(p.you, p.fans) ? " gap" : ""}${focus?.short === p.short ? " focus" : ""}`} key={p.short}>
-                      <span className="jl-kit"><Kit no={p.no} size={40} keeper={p.pos === "GK"} clearNo /></span>
-                      <span className="player-name">{p.short}</span>
-                      <span className="jl-pills"><Xs who="you" value={p.you} motm={p.short === m.myMotm} />{cmp && <Xs who="fan" value={p.fans} provisional={prov} motm={fanMotms.includes(p.short)} />}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-          <div className="bench jl-bench">
-            <h3>Subs</h3>
-            <div className="bench-grid">
-              {subs.map((s) => (
-                <div className={`bench-player${gapOn(s.you, s.fans) ? " gap" : ""}`} key={s.short}>
-                  <span className="bench-name">{s.short}</span>
-                  <span className="bench-ratings"><Xs who="you" value={s.you} motm={s.short === m.myMotm} />{cmp && <Xs who="fan" value={s.fans} provisional={prov} motm={fanMotms.includes(s.short)} />}</span>
-                </div>
-              ))}
-            </div>
-          </div>
+          {/* D-62: the shared LineupPitch (same field, player block, numbers and subs as Club Hub). */}
+          <PitchManager name={MANAGER.name} nums={pitchNums(m.manager, fansManagerFor(m))} />
+          <LineupPitch label={cmp ? "Line-up: your rating and the fans' rating per player" : "Line-up: your rating per player"}
+            rows={PITCH_ROWS.map((r) => ({ players: r.map((idx) => {
+              const p = lineup[idx];
+              return <PitchPlayer key={p.short} no={p.no} name={p.short} keeper={p.pos === "GK"} gap={gapOn(p.you, p.fans)} focus={focus?.short === p.short} nums={pitchNums(p.you, p.fans, p.short)} />;
+            }) }))} />
+          <SubsList subs={subs.map((s) => ({ name: s.short, gap: gapOn(s.you, s.fans), nums: pitchNums(s.you, s.fans, s.short) }))} />
         </>
       )}
       {cmp ? (
@@ -1100,6 +1082,7 @@ function drillBack(from: string | null) {
   }
   if (kind === "result" && v in RESULT_TITLE) return { href: `/my-journal/manager?result=${v}`, label: `${RESULT_TITLE[v as Result]} · Rating by Result` };
   if (kind === "differ" && v) return { href: `/my-journal/vs-fans?differ=${q}`, label: `${v} · Where You Differ` };
+  if (kind === "pattern" && v) return { href: `/my-journal/players?pattern=${q}#pattern-title`, label: `${v} · Player Pattern` };
   if (kind === "range") return { href: `/my-journal/identity${v ? `?range=${q}` : ""}`, label: v ? `${v} · Your Rating Range` : "Your Rating Range" };
   if (kind === "motm" && v) return { href: `/my-journal/motm?motm=${q}`, label: `${v} · Your MOTM Picks` };
   if (kind === "motmrange") return { href: "/my-journal/motm#motmrange", label: "Your MOTM Rating Range" };
@@ -1129,6 +1112,12 @@ function drillFocus(from: string | null, m: JournalMatch, matches: JournalMatch[
     const r = playerMatches(p).find((x) => x.date === m.date);
     if (!r) return null;
     return { short: p.short, you: r.you, fans: r.fans, line: <>{p.short} in this match: <b className="num">{f1(r.you)}</b> from you, <b className="num j-fan">{f1(r.fans)}</b> from the fans.</> };
+  }
+  // D-63: a circle in Player Pattern. Matched by match id, and the line-up shows the same number as the circle.
+  if (kind === "pattern" && p) {
+    const r = p.last6.find((x) => x.id === m.id) ?? lastRated(p.short, 13).find((x) => x.id === m.id);
+    if (!r) return null;
+    return { short: p.short, you: r.v, line: <>From Player Pattern: you gave {p.short} <b className="num">{f1(r.v)}</b> in this match, against your usual <b className="num">{f1(p.you)}</b>.</> };
   }
   // D-60: Your highest / lowest rating on Home's season card. The player is the one you rated highest or lowest in this
   // match; Back returns to Home (drillBack "home").
@@ -3130,55 +3119,95 @@ function TypesToCome({ t, losses }: { t: Types; losses: number }) {
 
 /* ---------------- Player Patterns ---------------- */
 
-const counts = (p: MyPlayer) => {
-  const ps = p.last6.map((x) => patternOf(x.v, p.you));
+const counts = (seq: PlayerRating[], usual: number) => {
+  const ps = seq.map((x) => patternOf(x.v, usual));
   return { above: ps.filter((x) => x === "above").length, around: ps.filter((x) => x === "around").length, below: ps.filter((x) => x === "below").length };
 };
-const patternHeadline = (p: MyPlayer) => {
-  const c = counts(p);
-  if (c.above >= 4) return `${p.short} is running above your usual`;
-  if (c.below >= 4) return `${p.short} is running below your usual`;
-  if (c.around >= 4) return `${p.short} is steady around your usual`;
+const patternHeadline = (p: MyPlayer, seq: PlayerRating[] = p.last6) => {
+  const c = counts(seq, p.you), most = Math.max(4, Math.ceil(seq.length * 2 / 3));
+  if (seq.length < 3) return `Too early to call a pattern for ${p.short}`;
+  if (c.above >= most) return `${p.short} is running above your usual`;
+  if (c.below >= most) return `${p.short} is running below your usual`;
+  if (c.around >= most) return `${p.short} is steady around your usual`;
   return `${p.short}: up and down around your usual`;
 };
+const PATTERN_WORD = { above: "Above your usual", around: "Around your usual", below: "Below your usual" } as const;
+
+/**
+ * D-63 review links (sample values, not real data): ?pattern=<player> opens his view; ?pn=0..6 = how many markers he
+ * has; ?pfix=twice = same opponent twice (Man City home and away); ?pfix=nometa = one marker without fixture details;
+ * ?pstate=loading; ?psel=<0-5> opens that marker's sheet.
+ */
+function usePatternReview(p: MyPlayer | undefined) {
+  const n = useReviewValue("pn"), fix = useReviewValue("pfix");
+  if (!p) return { seq: [] as PlayerRating[], noMeta: -1 };
+  let seq = fix === "twice" ? lastRated(p.short, 6, 4) : p.last6;
+  if (n !== null && /^[0-6]$/.test(n)) seq = seq.slice(seq.length - Number(n));
+  return { seq, noMeta: fix === "nometa" ? Math.min(2, seq.length - 1) : -1 };
+}
 
 function PlayerPattern() {
   const { playerFilter, setPlayerFilter } = usePrototype();
-  const value = playerFilter.jpattern ?? "all";
-  const { shown, loading } = useSwap(value);
+  const linked = useReviewValue("pattern");
+  const value = playerFilter.jpattern ?? (linked && eligible.some((x) => x.short === linked) ? linked : "all");
+  const { shown, loading: swapping } = useSwap(value);
+  const pstate = useReviewValue("pstate");
+  const loading = swapping || pstate === "loading";
   const p = eligible.find((x) => x.short === shown);
-  const first = MY_PLAYERS[0].last6[0], lastF = MY_PLAYERS[0].last6[5];
+  const { seq, noMeta } = usePatternReview(p);
+  const selLink = useReviewValue("psel");
+  const [picked, setPicked] = useState<number | null>(null);
+  const sel = picked ?? (selLink !== null && /^[0-5]$/.test(selLink) && Number(selLink) < seq.length ? Number(selLink) : null);
+  const close = useCallback(() => setPicked(-1), []);
+  const open = sel !== null && sel >= 0 ? sel : null;
+  const c = counts(seq, p?.you ?? 0);
+  const many = seq.length === 1 ? "rating" : `${seq.length} ratings`;
   return (
     <Moment id="pattern" accent="violet" question="Is a player above or below how you usually rate him?" title="Player Pattern"
-      context={p ? `${p.name} · your last 6 ratings vs your usual ${f1(p.you)}` : `Your last 6 ratings per player · ${first.label} ${first.date} → ${lastF.label} ${lastF.date}`}
-      filter={<PlayerFilter label="Player" options={playerOptions(eligible)} value={value} onChange={(id) => setPlayerFilter("jpattern", id)} />}
-      note={<>Above / below = at least 0.3 from your usual (median) rating for that player. Players need {MIN_MATCHES}+ of your ratings.</>}>
+      context={p ? `${p.name} · your last ${many} vs your usual ${f1(p.you)}` : "Your last 6 ratings of each player, in the matches he played"}
+      filter={<PlayerFilter label="Player" options={playerOptions(eligible)} value={value} onChange={(id) => { setPicked(null); setPlayerFilter("jpattern", id); }} />}
+      note={<>Above / below = at least 0.3 from your usual (median) rating for that player. Each circle is one match you rated him in, so a match he missed is skipped. Players need {MIN_MATCHES}+ of your ratings.</>}>
       {loading ? <Skeleton rows={4} /> : p ? (
         <div className="swap-in">
           <div className="answer">
-            <strong className="answer-big">{patternHeadline(p)}</strong>
-            <span className="answer-line"><b className="num">{counts(p).above}</b> above, <b className="num">{counts(p).around}</b> around, <b className="num">{counts(p).below}</b> below in his last 6</span>
+            <strong className="answer-big">{seq.length ? patternHeadline(p, seq) : `No ratings of ${p.short} yet`}</strong>
+            {seq.length > 0 && seq.length < 3 && <span className="answer-line">Only <b className="num">{seq.length}</b> {seq.length === 1 ? "rating" : "ratings"} of him so far. A pattern shows from 3.</span>}
+            {seq.length >= 3 && <span className="answer-line"><b className="num">{c.above}</b> above, <b className="num">{c.around}</b> around, <b className="num">{c.below}</b> below in his last {seq.length}</span>}
           </div>
-          <div className="seq j-seq six" aria-label={`${p.short}, your ratings oldest first: ${p.last6.map((x) => `${x.label} ${x.date} ${x.v}`).join(", ")}`}>
-            {p.last6.map((x) => (
-              <div key={x.date} className={patternOf(x.v, p.you)}>
-                <strong className="num">{f1(x.v)}</strong>
-                <b>{x.label}</b>
-                <small>{x.date}</small>
-              </div>
-            ))}
-          </div>
-          <p className="j-dots-key"><span><i className="above" />Above usual</span><span><i className="around" />Around</span><span><i className="below" />Below</span></p>
+          {seq.length === 0 ? (
+            <p className="quiet-line">His pattern starts once you&apos;ve rated him. Matches he doesn&apos;t play never count.</p>
+          ) : (
+            <>
+              <ol className={`pt-line n${seq.length}`} aria-label={`${p.short}, your last ${many}, oldest first. Tap one for the match.`}>
+                {seq.map((x, i) => {
+                  const k = patternOf(x.v, p.you);
+                  const meta = i !== noMeta;
+                  return (
+                    <li key={x.id}>
+                      <button type="button" className={`pt-mark ${k}${open === i ? " on" : ""}`} aria-haspopup="dialog"
+                        aria-label={`${meta ? `${x.label.replace("@", "away at").replace("vs", "home to")}, ${x.date}` : "Match details unavailable"}: you gave ${p.short} ${f1(x.v)}, ${PATTERN_WORD[k].toLowerCase()}`}
+                        onClick={() => setPicked(i)}>
+                        <span className="pt-dot"><strong className="num">{f1(x.v)}</strong></span>
+                        {meta ? <><b>{x.label}</b><small>{x.date}</small></> : <><b>—</b><small>{x.date}</small></>}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+              <p className="j-dots-key"><span><i className="above" />Above usual</span><span><i className="around" />Around</span><span><i className="below" />Below</span><span>Oldest → newest · tap a circle</span></p>
+            </>
+          )}
+          <PatternSheet p={p} seq={seq} at={open} noMeta={noMeta} onPick={setPicked} onClose={close} />
         </div>
       ) : (
         <div className="swap-in">
           <ul className="movers j-patterns">
             {eligible.map((x) => (
               <li key={x.name}>
-                <button onClick={() => setPlayerFilter("jpattern", x.short)} aria-label={`${patternHeadline(x)}. Show his last 6`}>
+                <button onClick={() => { setPicked(null); setPlayerFilter("jpattern", x.short); }} aria-label={`${patternHeadline(x)}. Show his last ${x.last6.length}`}>
                   <Kit no={x.no} size={28} keeper={x.pos === "GK"} />
                   <span className="mv-name">{x.short}<small>usual {f1(x.you)}</small></span>
-                  <span className="j-mini" aria-hidden>{x.last6.map((y) => <i key={y.date} className={patternOf(y.v, x.you)} />)}</span>
+                  <span className="j-mini" aria-hidden>{x.last6.map((y) => <i key={y.id} className={patternOf(y.v, x.you)} />)}</span>
                 </button>
               </li>
             ))}
@@ -3187,6 +3216,63 @@ function PlayerPattern() {
         </div>
       )}
     </Moment>
+  );
+}
+
+/**
+ * D-63: tap a circle → this sheet. The exact rating you gave, the player, and that exact match (by match id, never by
+ * date or opponent). ‹ › step through his markers; closing returns focus to the circle you tapped.
+ */
+function PatternSheet({ p, seq, at, noMeta, onPick, onClose }: { p: MyPlayer; seq: PlayerRating[]; at: number | null; noMeta: number; onPick: (i: number) => void; onClose: () => void }) {
+  const x = at !== null ? seq[at] : null;
+  const m = x && at !== noMeta ? JOURNAL_MATCHES.find((j) => j.id === x.id) ?? null : null;
+  const k = x ? patternOf(x.v, p.you) : "around";
+  const d = x ? round1(x.v - p.you) : 0;
+  return (
+    <Sheet open={Boolean(x)} onClose={onClose} label={x ? `${p.short}, ${m ? `${m.venue === "@" ? "at" : "vs"} ${m.opp}` : "match"}: your rating` : "Rating"}>
+      {x && at !== null && (
+        <>
+          <div className="sheet-header">
+            <div>
+              <h2>{p.short} · {m ? `${m.venue} ${m.opp}` : "Match"}</h2>
+              <p>Player Pattern · your rating in this match</p>
+            </div>
+            <button aria-label="Close" onClick={onClose}><Img src="close.svg" size={24} /></button>
+          </div>
+          <div className="pts">
+            <div className="pts-hero">
+              <Kit no={p.no} size={52} keeper={p.pos === "GK"} />
+              <div>
+                <small>Your rating</small>
+                <strong className="num pts-num">{f1(x.v)}</strong>
+              </div>
+              <span className={`pts-chip ${k}`}>{PATTERN_WORD[k]}</span>
+            </div>
+            <p className="answer-line">{d === 0 ? <>Right on your usual <b className="num">{f1(p.you)}</b> for him.</> : <><b className="num">{f1(Math.abs(d))}</b> {d > 0 ? "above" : "below"} your usual <b className="num">{f1(p.you)}</b> for him.</>}</p>
+            {m ? (
+              <dl className="pts-fix">
+                <div><dt>Match</dt><dd>{m.venue === "@" ? `${m.opp} (away)` : `${m.opp} (home)`}</dd></div>
+                <div><dt>Date</dt><dd>{m.date}</dd></div>
+                <div><dt>Competition</dt><dd>{m.competition}</dd></div>
+                <div><dt>Score</dt><dd><span className={`pts-res ${m.result}`}>{m.result}</span> <span className="num">{m.score}</span></dd></div>
+              </dl>
+            ) : (
+              <p className="quiet-line">Match details aren&apos;t available for this rating yet. Your rating still counts in his pattern.</p>
+            )}
+            {m && (
+              <DrillLink m={m} from={`pattern:${p.short}`} className="btn primary block pts-open" label={`Open ${m.venue === "@" ? "at" : "vs"} ${m.opp}, ${m.date} in My Journal`}>
+                Open this match in My Journal
+              </DrillLink>
+            )}
+            <div className="pts-step">
+              <button type="button" disabled={at === 0} onClick={() => onPick(at - 1)} aria-label="Older rating">‹ Older</button>
+              <span className="num">{at + 1} / {seq.length}</span>
+              <button type="button" disabled={at === seq.length - 1} onClick={() => onPick(at + 1)} aria-label="Newer rating">Newer ›</button>
+            </div>
+          </div>
+        </>
+      )}
+    </Sheet>
   );
 }
 
@@ -3542,7 +3628,7 @@ export function JournalTab({ tab }: { tab: JournalTabId }) {
         <Link href={backHref} scroll={false} aria-label={backLabel} className="ibp-back" tabIndex={pinned ? undefined : -1}><Img src="back.svg" w={13} h={10} /></Link>
         <b className="ibp-name">My Journal</b>
       </div>
-      <header className="insights-bar hub-bar compact j-bar" ref={headerRef}>
+      <header className="insights-bar hub-bar compact j-bar" data-tab={tab} ref={headerRef}>
         <Photo className="ib-photo" src={JOURNAL_PHOTOS[tab].src} position={JOURNAL_PHOTOS[tab].pos} priority />
         <Link href={backHref} scroll={false} aria-label={backLabel} className="ib-back"><Img src="back.svg" w={15.5} h={11.5} /></Link>
         <span className="ib-page"><svg viewBox="9 13 22 14" width="16" height="10" aria-hidden><path d="M11.4 26 10 24.6l7.4-7.45 4 4 5.2-5.15H24v-2h6v6h-2v-2.6L21.4 24l-4-4-6 6Z" fill="currentColor" /></svg>Insights<span className="ib-season">· {SEASON}</span></span>

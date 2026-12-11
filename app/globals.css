@@ -1932,8 +1932,6 @@ button.step:disabled { cursor: default; }
 .pt-band { position: absolute; top: 0; bottom: 0; border-radius: 8px 8px 0 0; background: rgba(155,140,255,.18); border: 1.5px solid rgba(155,140,255,.6); border-bottom: 0; }
 .pt-dist > i { position: absolute; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: #c9c2ff; }
 .pt-dist > i.out { background: transparent; border: 1.5px solid var(--status-negative); }
-.pt-axis { position: absolute; left: 0; right: 0; bottom: -17px; height: 14px; }
-.pt-axis b { position: absolute; transform: translateX(-50%); font-size: 10px; font-weight: 600; color: var(--text-meta); }
 .pt-moments { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .pt-moments li { display: grid; justify-items: center; gap: 1px; padding: 8px 2px; border-radius: 12px; background: rgba(0,0,0,.28); border: 1.5px solid rgba(255,211,77,.45); }
 .pt-crown { font-size: 11px; color: var(--gold); }
@@ -3370,3 +3368,113 @@ a.fm-note::after { inset: -14px -4px; }
 /* Goal Contributions in Your Big Calls: both boxes share their rows, so a wrapped label keeps the numbers level and the boxes equal. */
 .j-ga-pair { grid-template-rows: auto auto auto; }
 .j-ga-pair > div { grid-row: span 3; grid-template-rows: subgrid; }
+
+/* ---------- D-62 (10 Dec): one line-up pitch everywhere (LineupPitch.tsx) ----------
+   Club Hub, My Journal / Home rated match, Compare and the open match share one field shape (390:656, the D-44 Club
+   Hub size), one player block and one subs list. Rows sit at their formation slot (--f), so the field never changes
+   with the formation. Rating numbers are the biggest thing under the kit: 20 in the display face (18 at 360). */
+.pitch.lp { display: block; height: auto; min-height: 0; padding: 0; gap: 0; }
+.pitch.lp::before { content: ""; display: block; padding-top: 168.2%; }
+.lp-row { position: absolute; left: 6px; right: 6px; top: calc(10px + (100% - 124px) * var(--f)); display: flex; justify-content: space-evenly; align-items: flex-start; }
+.lp-row.solo { justify-content: center; }
+.lp-row.inner { justify-content: center; gap: 22px; }
+.lp-row.tight { justify-content: space-evenly; padding-inline: 18px; }
+.lp-card { display: grid; justify-items: center; align-content: start; gap: 3px; width: 80px; padding: 2px 0 4px; border-radius: 12px; }
+.lp-kit { display: grid; place-items: center; width: 50px; height: 46px; border-radius: 12px; }
+.lp-kit .kit { filter: drop-shadow(0 0 7px rgba(190,210,255,.32)) drop-shadow(0 6px 8px rgba(0,0,12,.55)); }
+.lp-name { max-width: 80px; font-size: 11px; font-weight: 600; line-height: 13px; text-align: center; overflow-wrap: break-word; text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 8px rgba(0,0,0,.55); }
+.lp-nums { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.lp-num { display: inline-flex; align-items: center; gap: 2px; font-family: var(--display); font-size: 20px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .2px; text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 0 6px rgba(0,0,0,.6); }
+.lp-num.you { color: var(--you-text); }
+.lp-num.fan { color: var(--fan-text); }
+.lp-num.peer { color: var(--peer-text, #cfc6ff); }
+.lp-num.live { opacity: .85; }
+.lp-num.none { color: var(--text-meta); font-weight: 600; }
+.lp-num img { flex: none; width: 13px; height: 13px; }
+/* My Journal's analytical mark (more than 0.3 apart): red outline on the kit only, the numbers stay clean. */
+.lp-card.gap .lp-kit { background: rgba(255,138,128,.14); box-shadow: inset 0 0 0 1.5px var(--status-negative); }
+.lp-card.focus { outline: 1.5px solid var(--you); outline-offset: 2px; }
+.lp-card.off, .lp-sub.off { opacity: .45; }
+.lp-manager { gap: 10px; }
+.lp-manager .lp-num { font-size: 20px; }
+/* Subs: names only (no kits), three a row, numbers beside the name */
+.lp-subs { padding: 12px 8px 16px; }
+.lp-subs h3 { font-size: 12px; font-weight: 600; margin-bottom: 8px; }
+.lp-subs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 4px; }
+.lp-sub { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; }
+.lp-sub-name { width: 56px; min-height: 44px; display: grid; place-items: center; text-align: center; padding: 4px 3px; border-radius: 8px; background: rgba(0,0,0,.32); font-size: 11px; font-weight: 600; line-height: 13px; overflow-wrap: anywhere; }
+.lp-sub.gap .lp-sub-name { box-shadow: inset 0 0 0 1.5px var(--status-negative); }
+.lp-sub-nums { display: grid; gap: 6px; justify-items: start; }
+.lp-subs-none { font-size: 12px; color: var(--text-meta); }
+@media (max-width: 380px) {
+  .lp-card { width: 72px; }
+  .lp-name { max-width: 72px; }
+  .lp-num { font-size: 18px; }
+  .lp-nums { gap: 6px; }
+  .lp-sub-name { width: 50px; }
+}
+.lp-marks { display: inline-flex; gap: 2px; margin-left: 3px; vertical-align: -1px; }
+.lp-marks img { width: 12px; height: 12px; }
+.lp-sub-name .lp-marks { display: flex; justify-content: center; margin: 2px 0 0; }
+/* Sub names never break mid-word: the tile grows to the name (min 52) instead. */
+.lp-sub-name { width: auto; min-width: 52px; max-width: 72px; padding: 4px 6px; overflow-wrap: normal; word-break: normal; }
+@media (max-width: 380px) { .lp-sub-name { width: auto; min-width: 48px; padding: 4px 5px; font-size: 10.5px; } .lp-sub { gap: 4px; } }
+
+/* ---------- D-63 (RAT-170): Player Pattern timeline. Big tappable circles, a fixture label under each, tap = sheet ---------- */
+/* Six fixed slots whatever the count, so circles keep one size; fewer ratings sit left, oldest first. */
+.pt-line { list-style: none; margin: 8px 0 2px; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.pt-line li { position: relative; min-width: 0; }
+/* The thread between circles reads as a timeline (centre of a 50 circle = 4 padding + 25). */
+.pt-line li + li::before { content: ""; position: absolute; top: 28px; right: calc(50% + 22px); width: calc(100% - 40px); height: 2px; border-radius: 1px; background: rgba(201, 211, 242, .22); }
+.pt-mark { position: relative; width: 100%; min-height: 44px; display: grid; justify-items: center; gap: 2px; padding: 4px 0 6px; border-radius: 14px; color: inherit; background: none; transition: background .15s, transform .12s; }
+.pt-dot { width: min(100%, 50px); aspect-ratio: 1; margin-bottom: 4px; border-radius: 50%; display: grid; place-items: center; border: 3px solid #c9d3f2; background: rgba(201, 211, 242, .14); }
+.pt-mark.above .pt-dot { border-color: var(--you); background: color-mix(in srgb, var(--you) 20%, transparent); }
+.pt-mark.below .pt-dot { border-color: var(--status-negative); background: color-mix(in srgb, var(--status-negative) 18%, transparent); }
+.pt-dot strong { font-size: 17px; line-height: 1; font-weight: 800; color: #fff; }
+.pt-mark b { max-width: 100%; font-size: 11px; line-height: 14px; font-weight: 700; white-space: nowrap; }
+.pt-mark small { font-size: 10px; line-height: 13px; color: var(--text-meta); white-space: nowrap; }
+.pt-mark:active { transform: scale(.95); }
+.pt-mark:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+/* Selected = the circle whose sheet is open: white ring + lifted column. */
+.pt-mark.on { background: rgba(255, 255, 255, .08); }
+.pt-mark.on .pt-dot { box-shadow: 0 0 0 3px #06124f, 0 0 0 5px #fff; }
+.j-mini { gap: 5px; }
+.j-mini i { width: 12px; height: 12px; }
+.quiet-line { margin: 4px 0 0; font-size: 13px; line-height: 19px; color: var(--text-meta); }
+@media (max-width: 380px) {
+  .pt-dot { width: min(100%, 44px); border-width: 2.5px; }
+  .pt-dot strong { font-size: 15px; }
+  .pt-line li + li::before { top: 25px; right: calc(50% + 19px); width: calc(100% - 34px); }
+  .pt-mark b { font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .pt-mark { transition: none; } .pt-mark:active { transform: none; } }
+
+/* The sheet: your exact rating, the player and that exact match. */
+.pts { display: grid; gap: 14px; padding: 0 16px 8px; }
+.pts-hero { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; }
+.pts-hero > div { display: grid; gap: 2px; }
+.pts-hero small { font-size: 12px; color: var(--text-meta); }
+.pts-num { font-size: 44px; line-height: 1; font-weight: 800; color: var(--you); }
+.pts-chip { padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #06124f; background: #c9d3f2; white-space: nowrap; }
+.pts-chip.above { background: var(--you); }
+.pts-chip.below { background: var(--status-negative); }
+.pts-fix { margin: 0; padding: 4px 14px; border-radius: 14px; background: rgba(255, 255, 255, .05); }
+.pts-fix > div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; font-size: 14px; }
+.pts-fix > div + div { border-top: 1px solid rgba(255, 255, 255, .08); }
+.pts-fix dt { color: var(--text-meta); }
+.pts-fix dd { margin: 0; font-weight: 600; text-align: right; }
+.pts-res { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 4px; border-radius: 6px; font-size: 11px; font-weight: 800; color: #06124f; background: #c9d3f2; }
+.pts-res.W { background: var(--you); }
+.pts-res.L { background: var(--status-negative); }
+.pts-step { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--text-meta); }
+.pts-step button { min-height: 44px; padding: 0 12px; border-radius: 12px; font-size: 14px; font-weight: 600; color: #fff; background: rgba(255, 255, 255, .06); }
+.pts-step button:disabled { opacity: .35; }
+
+/* ---------- D-64 (RAT-171): Rating Identity header art. A ball on the penalty spot, lit from behind ---------- */
+/* Its own scrim: dark behind the text on the left, clear over the ball on the right, and the usual fade into the
+   tabs at the bottom, so there's no seam. Other tabs keep the shared top-to-bottom scrim. */
+.insights .j-bar[data-tab="identity"]::before {
+  background:
+    linear-gradient(180deg, rgba(3,11,44,0) 55%, rgba(3,11,44,.75) 88%, #030b2c),
+    linear-gradient(90deg, rgba(3,11,44,.82) 0%, rgba(3,11,44,.6) 45%, rgba(3,11,44,.12) 78%, rgba(3,11,44,0) 100%);
+}

@@ -124,33 +124,32 @@ export const MY_POSITIONS = [
 ];
 
 export type Pattern = "above" | "around" | "below";
-/** A player as you rate him. `last6` is chronological (oldest first) with fixture labels. */
+/**
+ * One of a player's own rated appearances (D-63). `id` is the exact match, so a marker opens that match and no other.
+ * `label` = venue + opponent code ("@ ARS"), `date` = "31 Jan". Never built from a club-wide fixture list.
+ */
+export type PlayerRating = { id: string; label: string; date: string; v: number };
+/**
+ * A player as you rate him. `last6` = his last six rated appearances, oldest first, from his own season
+ * (PLAYER_SEASON_RAW): a match he missed, or that you didn't rate him in, is skipped, never shown as a gap or a dot.
+ */
 export type MyPlayer = {
   name: string; short: string; pos: string; no: number;
   you: number; fans: number; apps: number;
   low: number; lowAt: string; high: number; highAt: string; usualLow: number; usualHigh: number;
   myMotm: number; top3: number;
-  last6: { label: string; date: string; v: number }[];
+  last6: PlayerRating[];
 };
 
-const LAST6 = [
-  { label: "vs MCI", date: "12 Jan" },
-  { label: "vs CHE", date: "24 Jan" },
-  { label: "@ ARS", date: "31 Jan" },
-  { label: "vs NEW", date: "7 Feb" },
-  { label: "@ BHA", date: "18 Feb" },
-  { label: "vs INT", date: "1 Mar" },
-];
-const seq = (vs: number[]) => LAST6.map((f, i) => ({ ...f, v: vs[i] }));
 
 /** Players you've rated. Eligible for player filters: 5+ of your ratings. */
 export const MY_PLAYERS: MyPlayer[] = [
-  { name: "Mohamed Salah", short: "Salah", pos: "FWD", no: 11, you: 8.4, fans: 8.1, apps: 13, low: 6.5, lowAt: "@ Betis, 24 Oct", high: 9.5, highAt: "vs Man City, 12 Jan", usualLow: 7.8, usualHigh: 9.0, myMotm: 7, top3: 11, last6: seq([9.5, 8.6, 7.4, 8.2, 7.6, 8.9]) },
-  { name: "Virgil van Dijk", short: "Van Dijk", pos: "DEF", no: 4, you: 8.0, fans: 7.8, apps: 13, low: 6.8, lowAt: "@ Man City, 9 Nov", high: 8.9, highAt: "@ Arsenal, 31 Jan", usualLow: 7.6, usualHigh: 8.4, myMotm: 3, top3: 9, last6: seq([8.1, 7.9, 8.9, 7.8, 8.4, 7.7]) },
-  { name: "Alexis Mac Allister", short: "Mac Allister", pos: "MID", no: 10, you: 7.7, fans: 7.7, apps: 12, low: 6.4, lowAt: "@ Betis, 24 Oct", high: 8.7, highAt: "vs Newcastle, 7 Feb", usualLow: 7.3, usualHigh: 8.1, myMotm: 2, top3: 9, last6: seq([7.8, 7.6, 7.1, 8.7, 7.4, 7.9]) },
-  { name: "Darwin Núñez", short: "Núñez", pos: "FWD", no: 9, you: 6.2, fans: 6.9, apps: 11, low: 4.2, lowAt: "@ Arsenal, 31 Jan", high: 8.1, highAt: "vs Austria Wien, 18 Oct", usualLow: 5.6, usualHigh: 6.8, myMotm: 0, top3: 2, last6: seq([6.9, 6.0, 4.2, 6.1, 5.4, 5.8]) },
-  { name: "Trent Alexander-Arnold", short: "Alexander-Arnold", pos: "DEF", no: 66, you: 5.9, fans: 6.4, apps: 12, low: 3.5, lowAt: "@ Man City, 9 Nov", high: 7.8, highAt: "vs Inter, 1 Mar", usualLow: 5.2, usualHigh: 6.6, myMotm: 0, top3: 1, last6: seq([5.4, 6.2, 5.0, 6.4, 6.9, 7.8]) },
-  { name: "Alisson Becker", short: "Alisson", pos: "GK", no: 1, you: 7.6, fans: 7.5, apps: 13, low: 6.6, lowAt: "@ Betis, 24 Oct", high: 8.8, highAt: "@ Man City, 9 Nov", usualLow: 7.2, usualHigh: 8.0, myMotm: 1, top3: 4, last6: seq([7.4, 7.7, 7.9, 7.5, 7.2, 7.6]) },
+  { name: "Mohamed Salah", short: "Salah", pos: "FWD", no: 11, you: 8.4, fans: 8.1, apps: 13, low: 6.5, lowAt: "@ Betis, 24 Oct", high: 9.5, highAt: "vs Man City, 12 Jan", usualLow: 7.8, usualHigh: 9.0, myMotm: 7, top3: 11, last6: [] },
+  { name: "Virgil van Dijk", short: "Van Dijk", pos: "DEF", no: 4, you: 8.0, fans: 7.8, apps: 13, low: 6.8, lowAt: "@ Man City, 9 Nov", high: 8.9, highAt: "@ Arsenal, 31 Jan", usualLow: 7.6, usualHigh: 8.4, myMotm: 3, top3: 9, last6: [] },
+  { name: "Alexis Mac Allister", short: "Mac Allister", pos: "MID", no: 10, you: 7.7, fans: 7.7, apps: 12, low: 6.4, lowAt: "@ Betis, 24 Oct", high: 8.7, highAt: "vs Newcastle, 7 Feb", usualLow: 7.3, usualHigh: 8.1, myMotm: 2, top3: 9, last6: [] },
+  { name: "Darwin Núñez", short: "Núñez", pos: "FWD", no: 9, you: 6.2, fans: 6.9, apps: 11, low: 4.2, lowAt: "@ Arsenal, 31 Jan", high: 8.1, highAt: "vs Austria Wien, 18 Oct", usualLow: 5.6, usualHigh: 6.8, myMotm: 0, top3: 2, last6: [] },
+  { name: "Trent Alexander-Arnold", short: "Alexander-Arnold", pos: "DEF", no: 66, you: 5.9, fans: 6.4, apps: 12, low: 3.5, lowAt: "@ Man City, 9 Nov", high: 7.8, highAt: "vs Inter, 1 Mar", usualLow: 5.2, usualHigh: 6.6, myMotm: 0, top3: 1, last6: [] },
+  { name: "Alisson Becker", short: "Alisson", pos: "GK", no: 1, you: 7.6, fans: 7.5, apps: 13, low: 6.6, lowAt: "@ Betis, 24 Oct", high: 8.8, highAt: "@ Man City, 9 Nov", usualLow: 7.2, usualHigh: 8.0, myMotm: 1, top3: 4, last6: [] },
 ];
 
 /**
@@ -750,7 +749,8 @@ const PLAYER_SEASON_RAW: Record<string, (number | null)[]> = {
   Salah:             [8.9, 7.6, 8.2, 7.4, 8.6, 9.5, 8.3, 9.2, 7.8, 8.4, 6.5, 9.1, 9.0],
   "Van Dijk":        [7.7, 8.4, 7.8, 8.9, 7.9, 8.1, 7.3, 8.6, 6.8, 8.2, 7.5, 8.5, 8.0],
   "Mac Allister":    [7.9, 7.4, 8.7, 7.1, 7.6, 7.8, 7.5, 8.2, 7.2, 8.0, 6.4, 8.3, null],
-  "Núñez":           [5.8, 5.4, 6.1, 4.2, 6.0, 6.9, null, 6.8, null, 6.5, 6.2, 8.1, 6.3],
+  // D-63: he missed Newcastle (7 Feb), so his last 6 reach back to Gladbach, one sample of a skipped match.
+  "Núñez":           [5.8, 5.4, null, 4.2, 6.0, 6.9, 6.1, 6.8, null, 6.5, 6.2, 8.1, 6.3],
   "Alexander-Arnold": [7.8, 6.9, 6.4, 5.0, 6.2, 5.4, 5.6, 6.0, 3.5, 6.8, 4.8, null, 5.8],
   Alisson:           [7.6, 7.2, 7.5, 7.9, 7.7, 7.4, 7.0, 8.0, 8.8, 8.1, 6.6, 8.3, 7.1],
 };
@@ -763,6 +763,16 @@ export function playerSeason(short: string) {
     return m && raw[i] != null ? [{ m, v: raw[i] as number }] : [];
   });
 }
+
+/**
+ * D-63: a player's last `n` rated appearances, oldest first, from his own season. Matches he missed (or you didn't
+ * rate him in) are skipped, so every marker is a real rating in a real match. `from` skips the newest ones (review).
+ */
+export function lastRated(short: string, n = 6, from = 0): PlayerRating[] {
+  return playerSeason(short).slice(from, from + n).reverse()
+    .map(({ m, v }) => ({ id: m.id, label: `${m.venue} ${m.code}`, date: m.date, v }));
+}
+for (const p of MY_PLAYERS) p.last6 = lastRated(p.short);
 
 /** One-point rating bands, as in the original "How You Rate Salah" chart. */
 export const RATING_BANDS = [

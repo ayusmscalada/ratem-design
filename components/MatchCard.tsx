@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import { CLUB, MANAGER, SQUAD, fansUnlocked, type Fixture, type Rating } from "@/lib/data";
 import { fanMatchFor, shortLabel } from "@/lib/fanMatch";
 import { lineupFor } from "@/lib/journal";
@@ -8,11 +8,11 @@ import { PicksCompare, Stat, picksFrom, type Picks } from "./Picks";
 import { useJournalMatches } from "./Journal";
 import { usePrototype } from "./Provider";
 import { AgreeMarker, MATCH_BADGE, MatchBadge, agreementOf, type MatchState } from "./MatchState";
-import { PitchField } from "./PitchField";
+import { LineupPitch, PitchManager, PitchPlayer, SubsList } from "./LineupPitch";
 import { CrestHint, StoryCrest } from "./StoryCrest";
 import { useStatusStyle } from "./StatusStyle";
 import { useReviewValue } from "./SwipeSet";
-import { Img, Kit, PendingPill, RatingPill, TeamLogo } from "./ui";
+import { Img, PendingPill, RatingPill, TeamLogo } from "./ui";
 
 export type RatingsSheet = { mode: "all" | "top" | "lowest"; scope: "season" | "match"; title?: string };
 
@@ -23,7 +23,8 @@ export type RatingsSheet = { mode: "all" | "top" | "lowest"; scope: "season" | "
 // "tight" = three across with room at the sides. Review links: ?formation=4-2-3-1 and ?formation=3-5-2.
 type Row = { ids: number[]; style?: "inner" | "tight" };
 const FORMATIONS: Record<string, Row[]> = {
-  "4-3-3": [[10], [9, 8], [7, 6], [5], [4, 3], [2, 1], [0]].map((ids) => ({ ids })),
+  // D-62: the same 4-3-3 as My Journal (three forwards, three midfielders, four defenders, keeper), not seven staggered rows.
+  "4-3-3": [[10, 9, 8], [7, 6, 5], [4, 3, 2, 1], [0]].map((ids) => ({ ids })),
   "4-2-3-1": [{ ids: [9] }, { ids: [10, 7, 8] }, { ids: [5, 6], style: "inner" }, { ids: [4, 2, 3, 1] }, { ids: [0] }],
   "3-5-2": [{ ids: [9, 8], style: "inner" }, { ids: [4, 7, 6, 1] }, { ids: [5] }, { ids: [2, 3, 11], style: "tight" }, { ids: [0] }],
 };
@@ -56,26 +57,15 @@ export function result(f: Fixture): "W" | "D" | "L" | null {
   return us > them ? "W" : us < them ? "L" : "D";
 }
 
-/** The fans' rating under a player on the pitch. 27 Nov (client, across the app): just the number in fan yellow, no pill. */
-function FanXs({ value }: { value: string }) {
-  return <span className="xs-pill fan" aria-label={`Fans' rating ${value}`}>{value}</span>;
-}
-
 /**
- * Line-up player: the RATEM kit with his number, his name, and the fans' rating. 26 Nov: kits a little bigger on the
- * pitch (40, was 34), and the bench uses the same card with a smaller kit (it was a name only).
+ * D-62: the Club Hub line-up is the shared LineupPitch with the fans' numbers only (Club Hub is fanbase-only, so no
+ * personal number is ever passed in). Subs are names only, like My Journal (no bench kits); kits stay on the pitch.
  */
-function PlayerCard({ no, name, fan, keeper, bench }: { no: number; name: string; fan: string; keeper?: boolean; bench?: boolean }) {
-  return (
-    <div className={`player-card${bench ? " bench-card" : ""}`}>
-      <Kit no={no} size={bench ? 32 : 40} keeper={keeper} />
-      <span className="player-name">{name}</span>
-      <FanXs value={fan} />
-    </div>
-  );
-}
+const fanNum = (v: string, motm = false) => [{ who: "fan" as const, value: parseFloat(v), label: "Fans' rating", motm }];
 
-function Lineup() {
+/** `fanMotm` = the fans' MOTM pick as the card shows it ("M. Salah"); its player gets the yellow trophy after his name. */
+function Lineup({ fanMotm }: { fanMotm?: string }) {
+  const isMotm = (name: string) => Boolean(fanMotm && fanMotm.split(" ").pop() === name.split(" ").pop());
   const asked = useReviewValue("formation");
   const shape = asked && FORMATIONS[asked] ? asked : "4-3-3";
   // D-45: blue background options to judge at real size (?pitch=a|b|c). Review only; not the default.
@@ -86,24 +76,10 @@ function Lineup() {
   const bench = shape === "3-5-2" ? BENCH.map((n, i) => (n === "Gomez" ? { name: "Díaz", no: 7, i } : { name: n, no: BENCH_NO[i], i })) : BENCH.map((n, i) => ({ name: n, no: BENCH_NO[i], i }));
   return (
     <>
-      <div className="manager-row">
-        <span className="manager-name"><Img src="tie-xs.svg" w={3.2} h={7.8} />{MANAGER.name}</span>
-        <span className="tiny-rating fan" aria-label={`Fans' rating ${MANAGER.fan.toFixed(1)}`}>{MANAGER.fan.toFixed(1)}</span>
-      </div>
-      <div className="pitch hub-pitch" data-bg={bg} aria-label={`Starting XI, ${shape}`}>
-        <PitchField />
-        {rows.map((row, i) => (
-          <div className={`pitch-row${row.ids.length === 1 ? " solo" : ""}${row.style ? ` ${row.style}` : ""}`} key={i} style={{ "--f": i / (rows.length - 1) } as CSSProperties}>
-            {row.ids.map((p) => <PlayerCard key={p} no={NUMBERS[p]} name={SHORT[p]} fan={FANS[p]} keeper={p === 0} />)}
-          </div>
-        ))}
-      </div>
-      <div className="bench">
-        <h3>On Bench</h3>
-        <div className="bench-grid kits">
-          {bench.map((b) => <PlayerCard bench key={b.name} no={b.no} name={b.name} fan={(6.9 + b.i / 20).toFixed(1)} keeper={b.i === 0} />)}
-        </div>
-      </div>
+      <PitchManager name={MANAGER.name} nums={fanNum(MANAGER.fan.toFixed(1))} />
+      <LineupPitch bg={bg} label={`Starting XI, ${shape}: the fans' rating per player`}
+        rows={rows.map((row) => ({ style: row.style, players: row.ids.map((p) => <PitchPlayer key={p} no={NUMBERS[p]} name={SHORT[p]} keeper={p === 0} nums={fanNum(FANS[p], isMotm(SHORT[p]))} />) }))} />
+      <SubsList title="On Bench" subs={bench.map((b) => ({ name: b.name, nums: fanNum((6.9 + b.i / 20).toFixed(1)) }))} />
     </>
   );
 }
@@ -260,7 +236,7 @@ export function MatchCard({ fixture, focused, openRatings }: { fixture: Fixture;
       )}
       {unlocked && (
         <div id={`lineup-${fixture.id}`} className={`expand${open ? " open" : ""}`}>
-          <div>{open && <Lineup />}</div>
+          <div>{open && <Lineup fanMotm={fanPicks.motm} />}</div>
         </div>
       )}
     </article>
