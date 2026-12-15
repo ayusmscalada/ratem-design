@@ -17,7 +17,8 @@ import { useState, type ReactNode } from "react";
 import { CLUB } from "@/lib/data";
 import { JOURNAL_MATCHES, lineupFor, subsFor, type JournalMatch } from "@/lib/journal";
 import { ME, PEERS, PEER_RULE, type Peer } from "@/lib/p1";
-import { LineupPitch, PitchPlayer, SubsList } from "../LineupPitch";
+import { LineupPitch, PitchLegend, PitchPlayer, SubsList } from "../LineupPitch";
+import { AgreementScore } from "../MatchState";
 import { useReviewValue } from "../SwipeSet";
 import { InfoSheet, Kit } from "../ui";
 import { Avatar, Icon } from "./kit";
@@ -64,19 +65,21 @@ export function PeerGap({ you, them, first }: { you: number; them: number; first
   );
 }
 
+/** D-69: plain numbers in the list, no boxes: yours 20, theirs 17. */
 const Pill = ({ who, v, label }: { who: "you" | "peer"; v?: number; label: string }) =>
   v === undefined
-    ? <span className="xs-pill none" aria-label={`${label}: not rated`}>–</span>
-    : <span className={`xs-pill ${who}`} aria-label={`${label}: ${f1(v)}`}>{f1(v)}</span>;
+    ? <span className="jl-n none" aria-label={`${label}: not rated`}>–</span>
+    : <span className={`jl-n ${who}`} aria-label={`${label}: ${f1(v)}`}>{f1(v)}</span>;
 
-/** The small agreement block on a feed card: two avatars, the person's name, the count, and the way in. */
+/** The small agreement block on a feed card: two avatars, the person's name, the Agreement Score, and the way in. */
 function PeerAgree({ peer, close, of, onOpen }: { peer: Peer; close: number; of: number; onOpen: () => void }) {
   return (
     <div className="peer-agree">
       <span className="peer-pair" aria-hidden><Avatar initials={ME.initials} size="s" /><Avatar initials={peer.initials} size="s" /></span>
       <span className="peer-agree-txt">
-        <small>You &amp; {peer.first} · shared players</small>
-        <b><span className="num">{close}</span> of {of} close</b>
+        <small>You &amp; {peer.first}</small>
+        {/* Agreement Score (14 Dec): one format everywhere, for another fan too. */}
+        <AgreementScore n={close} of={of} />
       </span>
       <Link href={compareHref(peer)} scroll={false} className="p1-btn secondary small peer-cta" onClick={onOpen}>Compare ratings<Icon name="chevron-right" size={14} /></Link>
     </div>
@@ -139,15 +142,16 @@ const GROUPS: { pos: Pos; label: string }[] = [
 /**
  * Compare ratings: you and one followed fan, player by player, for one match. Opened from the Following feed; Back
  * returns to the same feed card (Home keeps the tab and scroll). Review links: /compare?with=sam|lena|tom|marco,
- * &view=pitch, &state=loading|error.
+ * &view=list, &state=loading|error.
+ * D-68 (14 Dec, decided by the client): it opens on Pitch, List one tap away; the choice isn't remembered.
  */
 export function PeerCompare() {
   const id = useReviewValue("with") ?? "sam";
   const matchId = useReviewValue("m") ?? "rated";
   const st = useReviewValue("state");
-  const pitchLink = useReviewValue("view") === "pitch";
+  const listLink = useReviewValue("view") === "list";
   const [picked, setView] = useState<"list" | "pitch" | null>(null);
-  const view = picked ?? (pitchLink ? "pitch" : "list");
+  const view = picked ?? (listLink ? "list" : "pitch");
   const [info, setInfo] = useState(false);
   const [retried, setRetried] = useState(false);
   const peer = PEERS.find((p) => p.id === id && p.match === matchId) ?? PEERS.find((p) => p.id === id) ?? PEERS[0];
@@ -212,8 +216,8 @@ export function PeerCompare() {
       </div>
     );
     const pitch = (
-      <>
-        {/* D-62: the shared LineupPitch: your number (green) and theirs (violet), same field and subs as everywhere. */}
+      // D-62 + D-69: the shared LineupPitch on one navy surface: your number (green, leads) and theirs (violet).
+      <div className="lp-surface">
         <LineupPitch label={`Line-up: your rating and ${peer.first}'s per player`}
           rows={PITCH_ROWS.map((row) => ({ players: row.map((idx) => {
             const p = data.rows[idx];
@@ -221,7 +225,7 @@ export function PeerCompare() {
               nums={[{ who: "you", value: p.you, label: "You" }, { who: "peer", value: p.them, label: peer.first }]} />;
           }) }))} />
         <SubsList subs={data.subs.map((s) => ({ name: s.short, off: s.them === undefined, nums: [{ who: "you" as const, value: s.you, label: "You" }, { who: "peer" as const, value: s.them, label: peer.first }] }))} />
-      </>
+      </div>
     );
     body = (
       <>
@@ -233,7 +237,7 @@ export function PeerCompare() {
           </div>
           <div className="pc-agree">
             <span className="peer-pair" aria-hidden><Avatar initials={ME.initials} size="s" /><Avatar initials={peer.initials} size="s" /></span>
-            <span className="peer-agree-txt"><small>You &amp; {peer.first}</small><b><span className="num">{data.close}</span> of {data.of} shared players close</b></span>
+            <span className="peer-agree-txt"><small>You &amp; {peer.first}</small><AgreementScore n={data.close} of={data.of} /></span>
             <button type="button" className="moment-info-btn" aria-haspopup="dialog" aria-label={`How this works: You and ${peer.first}`} onClick={() => setInfo(true)}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="12" cy="12" r="9.5" /><path d="M12 11v5.5" /><circle cx="12" cy="7.6" r=".6" fill="currentColor" /></svg>
             </button>
@@ -251,11 +255,13 @@ export function PeerCompare() {
             <button role="tab" aria-selected={view === "pitch"} className={view === "pitch" ? "on" : ""} onClick={() => setView("pitch")}>Pitch</button>
           </div>
         </div>
+        {/* D-69: the legend sits above the pitch (and the list), centred. */}
+        <PitchLegend items={[{ who: "you", label: "You" }, { who: "peer", label: peer.first }]} />
         {view === "list" ? list : pitch}
         {(data.onlyYou.length > 0 || data.onlyThem.length > 0) && (
           <p className="pc-skip"><b>Not compared:</b> {[...data.onlyYou.map((r) => `${r.short} (only you rated him)`), ...data.onlyThem.map((r) => `${r.short} (only ${peer.first} rated him)`)].join(" · ")}</p>
         )}
-        <p className="jl-key pc-key"><span><i className="you" />You</span><span><i className="peer" />{peer.first}</span><span>Gap = You − {peer.first}</span><span><b className="pk-up">↑</b> you rated higher</span><span><b className="pk-down">↓</b> {peer.first} rated higher</span></p>
+        <p className="jl-key pc-key"><span>Gap = You − {peer.first}</span><span><b className="pk-up">↑</b> you rated higher</span><span><b className="pk-down">↓</b> {peer.first} rated higher</span></p>
       </>
     );
   }

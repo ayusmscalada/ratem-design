@@ -503,13 +503,15 @@ export type FilterOption = { id: string; label: string; short?: string; meta?: s
 /**
  * In-card player filter ("All ↓"). Lists only players eligible for this card,
  * keeps the fan inside the insight, and defaults to All.
+ * D-71 (14 Dec): `noAll` = a card that is always about one player (Results and Your Players): no All option, the pill
+ * shows the picked player's surname and grows to fit it, and `foot` says who's listed.
  */
-export function PlayerFilter({ options, value, onChange, label }: { options: FilterOption[]; value: string; onChange: (id: string) => void; label: string }) {
+export function PlayerFilter({ options, value, onChange, label, noAll, foot }: { options: FilterOption[]; value: string; onChange: (id: string) => void; label: string; noAll?: boolean; foot?: string }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const picked = options.find((o) => o.id === value);
-  const current = value === "all" || !picked ? "All" : picked.short ?? picked.label;
+  const current = (value === "all" && !noAll) || !picked ? "All" : picked.short ?? picked.label;
 
   useEffect(() => {
     if (!open) return;
@@ -539,7 +541,7 @@ export function PlayerFilter({ options, value, onChange, label }: { options: Fil
 
   return (
     <div className="pfilter" ref={wrap}>
-      <button className={`pfilter-btn${value !== "all" ? " on" : ""}`} aria-haspopup="listbox" aria-expanded={open} aria-label={`${label}: ${current}. Change player`} onClick={() => setOpen(!open)}>
+      <button className={`pfilter-btn${value !== "all" || noAll ? " on" : ""}`} aria-haspopup="listbox" aria-expanded={open} aria-label={`${label}: ${current}. Change player`} onClick={() => setOpen(!open)}>
         <span>{current}</span>
         <Img src="dropdown.svg" size={12} style={{ transform: open ? "rotate(180deg)" : undefined }} />
       </button>
@@ -548,7 +550,7 @@ export function PlayerFilter({ options, value, onChange, label }: { options: Fil
         // line and the count under it; the picked one is ticked. No names or counts break across lines.
         <ul className="pfilter-list" role="listbox" aria-label={label} ref={list}>
           <li className="pfilter-head" aria-hidden>Show this card for</li>
-          {([{ id: "all", label: "All players", meta: "Everyone on this card" }, ...options] as FilterOption[]).map((o) => (
+          {(noAll ? options : [{ id: "all", label: "All players", meta: "Everyone on this card" }, ...options] as FilterOption[]).map((o) => (
             <li key={o.id}>
               <button role="option" aria-selected={o.id === value} onClick={() => pick(o.id)}>
                 <span className="pf-ico" aria-hidden>
@@ -563,7 +565,7 @@ export function PlayerFilter({ options, value, onChange, label }: { options: Fil
               </button>
             </li>
           ))}
-          <li className="pfilter-foot">Only players with enough data for this card are listed.</li>
+          <li className="pfilter-foot">{foot ?? "Only players with enough data for this card are listed."}</li>
         </ul>
       )}
     </div>

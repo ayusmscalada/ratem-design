@@ -456,13 +456,12 @@ function MotmByPosition() {
             : <><b className="num">{lead.n} of {total}</b> fan MOTM awards{contrast ? <>, though fans rate {rated.label.toLowerCase()} highest</> : " this season"}</>}
         </span>
       </div>
-      <ul className="pos-list fans" aria-label="Fan MOTM awards by position">
+      {/* 14 Dec (client, staging review): counts only, no bars or shares: "7 awards". */}
+      <ul className="pos-list counts fans" aria-label="Fan MOTM awards by position">
         {rows.map((r) => (
           <li key={r.pos} className={r.n === most ? "is-top" : undefined}>
             <span className="pos-name"><PosIcon label={r.label} />{r.label}</span>
-            <b className="num">{r.n}</b>
-            <span className="pos-share num">{Math.round((r.n / Math.max(1, total)) * 100)}%</span>
-            <span className="pos-bar" aria-hidden><i style={{ width: `${(r.n / Math.max(1, most)) * 100}%` }} /></span>
+            <span className="pos-count"><b className="num">{r.n}</b><small>{r.n === 1 ? "award" : "awards"}</small></span>
           </li>
         ))}
       </ul>

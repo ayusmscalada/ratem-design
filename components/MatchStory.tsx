@@ -10,6 +10,7 @@ import { PosIcon } from "./Insights";
 import { ManagerScene } from "./ManagerScene";
 import { MotmScene } from "./MotmScene";
 import { VsScene } from "./VsScene";
+import { agreePct } from "./MatchState";
 import { SEASON_RECORDS_SHOWN, SeasonRecordsCard, type SeasonRecordRow } from "./SeasonRecords";
 import { StandoutScene } from "./StandoutScene";
 import { RopeScene } from "./RopeScene";
@@ -618,11 +619,12 @@ function buildMoments(m: JournalMatch, lineup: LineupRating[], matches: JournalM
       key: "agreement", group: "fans", tone: "gold",
       body: (
         <>
-          <Eyebrow>Agreement with the fans</Eyebrow>
+          {/* Agreement Score (14 Dec): the same format as everywhere else, the percentage as the hero. */}
+          <Eyebrow>Agreement Score</Eyebrow>
           {/* Michel's mock (18 Nov); moved under the eyebrow on his 19 Nov comment, consistent with cards 5 and 6. */}
           <VsScene />
-          <strong className="sm-hero num"><span className="you">{aligned.length}</span><small> of 11</small></strong>
-          <p className="sm-sub">ratings within {ALIGNED_WITHIN} of the fans{soFar}</p>
+          <strong className="sm-hero num"><span className="you">{agreePct(aligned.length, lineup.length)}%</span></strong>
+          <p className="sm-sub">Agreed on {aligned.length}/{lineup.length} ratings{soFar}</p>
           <ul className="sm-chips" aria-label="Player by player">
             {lineup.map((p) => {
               const ok = Math.abs(p.you - p.fans) <= ALIGNED_WITHIN + 1e-9;

@@ -12,8 +12,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { MY_TAKE, RATE_LIST, REPORT_TAKE, TAKES, type Take } from "@/lib/p1";
 import { CompetitionArt } from "../CompetitionSkin";
-import { LineupPitch, PitchPlayer } from "../LineupPitch";
-import { MatchBadge } from "../MatchState";
+import { LineupPitch, PitchLegend, PitchPlayer } from "../LineupPitch";
+import { AgreementScore, MatchBadge } from "../MatchState";
 import { usePrototype } from "../Provider";
 import { useReviewParam, useReviewValue } from "../SwipeSet";
 import { Kit, ManagerShirt, TeamLogo } from "../ui";
@@ -135,7 +135,8 @@ function RatingsTab({ s }: { s: Submitted }) {
             );
           })}
         </div>
-        <p className="p1-rules-line">You agreed with the fans on {within} of {rows.length} (within 0.5). Biggest gaps: {sorted.slice(0, 2).map((p) => `${p.short} ${gapText(s.ratings[p.key] - p.fans)}`).join(", ")}.</p>
+        {/* Agreement Score (14 Dec): one format everywhere. This older screen still counts "agreed" as within 0.5 (open: 0.3 everywhere is recommended). */}
+        <p className="p1-rules-line"><AgreementScore n={within} of={rows.length} third={<>Biggest gaps: {sorted.slice(0, 2).map((p) => `${p.short} ${gapText(s.ratings[p.key] - p.fans)}`).join(", ")}</>} /></p>
       </section>
       <Link href="/fans" className="p1-entry" scroll={false}>
         <span className="p1-stack">{["SK", "LM", "TB"].map((i) => <Avatar key={i} initials={i} size="s" />)}</span>
@@ -151,8 +152,10 @@ function LineupTab({ s, none, fans = true }: { s: Submitted; none: boolean; fans
   return (
     // D-62: the shared LineupPitch (same field, player block and numbers as Club Hub and My Journal). The fans'
     // numbers only once the window has closed (fans = false while you can still edit).
-    <section className="p1-lineup" aria-label={fans ? "Line-up: your rating and the fans' per player" : "Line-up: your rating per player"}>
+    <section className="p1-lineup lp-surface" aria-label={fans ? "Line-up: your rating and the fans' per player" : "Line-up: your rating per player"}>
       <h2 className="sr-only">Line-up</h2>
+      {/* D-69: the legend above a dual line-up; your number leads (24 vs 20). */}
+      {fans && <PitchLegend items={[{ who: "you", label: "You" }, { who: "fan", label: "Fans" }]} />}
       <LineupPitch label={fans ? "Line-up: your rating and the fans' per player" : "Line-up: your rating per player"}
         rows={FORMATION.map((row) => ({ players: row.map((k) => {
           const p = BY_KEY[k];
@@ -246,7 +249,7 @@ function Compare({ take, s, onClose }: { take: Take | null; s: Submitted | null;
             <b style={{ fontFamily: "var(--display)", fontStyle: "italic", fontSize: 26, color: "var(--text-meta)" }}>VS</b>
             <span style={{ display: "grid", justifyItems: "center", gap: 6, color: "var(--fan-text)", fontSize: 12, fontWeight: 600 }}><Avatar initials={take.initials} />{take.name}</span>
           </div>
-          <p className="p1-note plain"><span><b className="num" style={{ fontSize: 22, color: "#fff" }}>9 of 12</b> players within 0.5 of each other. MOTM: <b style={{ color: "var(--you-text)" }}>you Salah</b> · <b style={{ color: "var(--fan-text)" }}>{take.name.split(" ")[0]} {take.motm}</b></span></p>
+          <p className="p1-note plain"><span><AgreementScore n={9} of={12} third={<>MOTM: <b style={{ color: "var(--you-text)" }}>you Salah</b> · <b style={{ color: "var(--fan-text)" }}>{take.name.split(" ")[0]} {take.motm}</b></>} /></span></p>
           <div className="p1-table" role="table" aria-label="Biggest gaps first">
             <div className="p1-tr head" role="row"><span>Biggest gaps first</span><span>You</span><span style={{ color: "var(--fan-text)" }}>{take.name.split(" ")[0]}</span><span>Gap</span></div>
             {Object.entries(theirs).map(([k, v]) => { const y = s.ratings[k] ?? 6.5; return <div className="p1-tr" role="row" key={k}><span className="p1-tr-who" role="rowheader"><span>{BY_KEY[k].name}</span></span><span className="p1-n you">{y.toFixed(1)}</span><span className="p1-n fan">{v.toFixed(1)}</span><span className="p1-gap big">{gapText(y - v)}</span></div>; })}

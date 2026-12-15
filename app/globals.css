@@ -300,8 +300,10 @@ button:disabled { cursor: default; }
 .moment { position: relative; scroll-margin-top: 130px; display: flex; flex-direction: column; gap: 18px; padding: 22px 18px 18px; border-radius: 26px;
   background: radial-gradient(110% 70% at 100% 0%, color-mix(in srgb, var(--a) 30%, transparent), transparent 60%), linear-gradient(180deg, var(--a2) -40%, #061036 70%);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--a) 35%, transparent); }
-.moment-top { display: flex; align-items: flex-start; gap: 10px; }
-.moment-top > div:first-child { flex: 1; min-width: 0; }
+.moment-top { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; }
+/* D-71: a long name in the pill (Alexander-Arnold) drops the pill under the title instead of squeezing the title into a thin column. */
+.moment-top > div:first-child { flex: 1 1 150px; min-width: 0; }
+.moment-top > .moment-tools { margin-left: auto; }
 .moment-q { font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--a); margin-bottom: 4px; }
 .moment h2 { font-family: var(--head); font-size: 22px; line-height: 1.15; font-weight: 800; }
 .moment-context { margin-top: 4px; font-size: 12px; line-height: 17px; color: var(--text-meta); }
@@ -3369,56 +3371,69 @@ a.fm-note::after { inset: -14px -4px; }
 .j-ga-pair { grid-template-rows: auto auto auto; }
 .j-ga-pair > div { grid-row: span 3; grid-template-rows: subgrid; }
 
-/* ---------- D-62 (10 Dec): one line-up pitch everywhere (LineupPitch.tsx) ----------
-   Club Hub, My Journal / Home rated match, Compare and the open match share one field shape (390:656, the D-44 Club
-   Hub size), one player block and one subs list. Rows sit at their formation slot (--f), so the field never changes
-   with the formation. Rating numbers are the biggest thing under the kit: 20 in the display face (18 at 360). */
-.pitch.lp { display: block; height: auto; min-height: 0; padding: 0; gap: 0; }
+/* ---------- D-62 (10 Dec) + D-68 / D-69 (14 Dec): one line-up pitch everywhere (LineupPitch.tsx) ----------
+   One field shape (width × 1.682), one player block, one subs list, one navy surface. D-68: every block sits at its
+   formation row and lane (--y, --x = the block's centre as a share of the pitch), the same numbers at every width.
+   D-69: your number leads (24 ExtraBold), the other side's is 20 Bold, with a thin divider; two-line names grow
+   upward, so a row's numbers stay level (the slot is anchored at the bottom of a one-line block). */
+.pitch.lp { display: block; height: auto; min-height: 0; padding: 0; gap: 0; container-type: inline-size; --half: 45.5px; }
 .pitch.lp::before { content: ""; display: block; padding-top: 168.2%; }
-.lp-row { position: absolute; left: 6px; right: 6px; top: calc(10px + (100% - 124px) * var(--f)); display: flex; justify-content: space-evenly; align-items: flex-start; }
-.lp-row.solo { justify-content: center; }
-.lp-row.inner { justify-content: center; gap: 22px; }
-.lp-row.tight { justify-content: space-evenly; padding-inline: 18px; }
-.lp-card { display: grid; justify-items: center; align-content: start; gap: 3px; width: 80px; padding: 2px 0 4px; border-radius: 12px; }
+.pitch.lp:not([data-bg]) { background: linear-gradient(177deg, #0a1a5c, #0e1b2c 52%, #0a1a5c); }
+.lp-row { position: absolute; left: 0; right: 0; top: calc(var(--y) * 100%); height: 0; }
+.lp-slot { position: absolute; left: calc(var(--x) * 100%); top: var(--half); transform: translate(-50%, -100%); }
+.lp-card { display: grid; justify-items: center; align-content: end; gap: 3px; width: 80px; padding: 0 0 2px; border-radius: 12px; }
 .lp-kit { display: grid; place-items: center; width: 50px; height: 46px; border-radius: 12px; }
 .lp-kit .kit { filter: drop-shadow(0 0 7px rgba(190,210,255,.32)) drop-shadow(0 6px 8px rgba(0,0,12,.55)); }
 .lp-name { max-width: 80px; font-size: 11px; font-weight: 600; line-height: 13px; text-align: center; overflow-wrap: break-word; text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 8px rgba(0,0,0,.55); }
-.lp-nums { display: flex; align-items: center; justify-content: center; gap: 8px; }
-.lp-num { display: inline-flex; align-items: center; gap: 2px; font-family: var(--display); font-size: 20px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .2px; text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 0 6px rgba(0,0,0,.6); }
-.lp-num.you { color: var(--you-text); }
+.lp-nums { display: flex; align-items: center; justify-content: center; height: 24px; }
+.lp-num { display: inline-flex; align-items: center; gap: 2px; font-family: var(--display); font-size: 20px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .2px; text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 0 6px rgba(0,0,0,.6); }
+.lp-num.you { font-size: 24px; font-weight: 800; color: var(--you-text); }
 .lp-num.fan { color: var(--fan-text); }
 .lp-num.peer { color: var(--peer-text, #cfc6ff); }
 .lp-num.live { opacity: .85; }
 .lp-num.none { color: var(--text-meta); font-weight: 600; }
 .lp-num img { flex: none; width: 13px; height: 13px; }
+/* The divider between two numbers (and between the legend's two names): 1 × 16, #C9D4F2 at 28%, 6 either side. */
+.lp-div { flex: none; display: inline-block; width: 1px; height: 16px; margin: 0 6px; background: rgba(201,212,242,.28); vertical-align: middle; }
 /* My Journal's analytical mark (more than 0.3 apart): red outline on the kit only, the numbers stay clean. */
 .lp-card.gap .lp-kit { background: rgba(255,138,128,.14); box-shadow: inset 0 0 0 1.5px var(--status-negative); }
 .lp-card.focus { outline: 1.5px solid var(--you); outline-offset: 2px; }
 .lp-card.off, .lp-sub.off { opacity: .45; }
-.lp-manager { gap: 10px; }
-.lp-manager .lp-num { font-size: 20px; }
-/* Subs: names only (no kits), three a row, numbers beside the name */
+/* 72 × 89 blocks on any pitch narrower than 358 (a 360 screen, or a card on a 375 screen). */
+@container (max-width: 357.98px) {
+  .lp-row { --half: 44.5px; }
+  .lp-slot { top: 44.5px; }
+  .lp-card { width: 72px; }
+  .lp-kit { width: 46px; height: 44px; }
+  .lp-name { max-width: 72px; }
+}
+/* Legend above a dual line-up, centred. */
+.lp-legend { display: flex; align-items: center; justify-content: center; padding: 12px 16px 0; font-size: 12px; font-weight: 600; color: #fff; }
+.lp-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.lp-dot { width: 8px; height: 8px; border-radius: 50%; }
+.lp-dot.you { background: var(--you-text); }
+.lp-dot.fan { background: var(--fan-text); }
+.lp-dot.peer { background: var(--peer-text, #cfc6ff); }
+/* Manager: 12 above, 6 below, the name in its dark tag, the numbers beside it. */
+.lp-manager { gap: 10px; padding: 12px 16px 6px; }
+.lp-manager .manager-name { border-radius: 6px; }
+/* Subs: 12 above, 8 at the sides, 16 below. Names only, three a row with one number, two a row with two. */
 .lp-subs { padding: 12px 8px 16px; }
 .lp-subs h3 { font-size: 12px; font-weight: 600; margin-bottom: 8px; }
 .lp-subs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 4px; }
+.lp-subs-grid.pair { grid-template-columns: repeat(2, 1fr); gap: 10px 8px; }
 .lp-sub { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; }
-.lp-sub-name { width: 56px; min-height: 44px; display: grid; place-items: center; text-align: center; padding: 4px 3px; border-radius: 8px; background: rgba(0,0,0,.32); font-size: 11px; font-weight: 600; line-height: 13px; overflow-wrap: anywhere; }
+.lp-sub-name { width: auto; min-width: 52px; max-width: 72px; min-height: 44px; display: grid; place-items: center; text-align: center; padding: 4px 6px; border-radius: 8px; background: rgba(0,0,0,.32); font-size: 11px; font-weight: 600; line-height: 13px; overflow-wrap: normal; word-break: normal; }
 .lp-sub.gap .lp-sub-name { box-shadow: inset 0 0 0 1.5px var(--status-negative); }
-.lp-sub-nums { display: grid; gap: 6px; justify-items: start; }
+.lp-sub-nums { display: flex; align-items: center; }
 .lp-subs-none { font-size: 12px; color: var(--text-meta); }
-@media (max-width: 380px) {
-  .lp-card { width: 72px; }
-  .lp-name { max-width: 72px; }
-  .lp-num { font-size: 18px; }
-  .lp-nums { gap: 6px; }
-  .lp-sub-name { width: 50px; }
-}
+@media (max-width: 380px) { .lp-sub-name { min-width: 48px; padding: 4px 5px; font-size: 10.5px; } .lp-sub { gap: 4px; } }
 .lp-marks { display: inline-flex; gap: 2px; margin-left: 3px; vertical-align: -1px; }
 .lp-marks img { width: 12px; height: 12px; }
 .lp-sub-name .lp-marks { display: flex; justify-content: center; margin: 2px 0 0; }
-/* Sub names never break mid-word: the tile grows to the name (min 52) instead. */
-.lp-sub-name { width: auto; min-width: 52px; max-width: 72px; padding: 4px 6px; overflow-wrap: normal; word-break: normal; }
-@media (max-width: 380px) { .lp-sub-name { width: auto; min-width: 48px; padding: 4px 5px; font-size: 10.5px; } .lp-sub { gap: 4px; } }
+/* D-69: one continuous navy surface under the legend, manager, pitch and subs. No fills or lines between the parts. */
+.lp-surface { background: #0a1a5c; }
+.lp-surface > .lp-manager, .lp-surface > .lp-subs, .lp-surface > .lp-legend { background: none; border: 0; }
 
 /* ---------- D-63 (RAT-170): Player Pattern timeline. Big tappable circles, a fixture label under each, tap = sheet ---------- */
 /* Six fixed slots whatever the count, so circles keep one size; fewer ratings sit left, oldest first. */
@@ -3478,3 +3493,74 @@ a.fm-note::after { inset: -14px -4px; }
     linear-gradient(180deg, rgba(3,11,44,0) 55%, rgba(3,11,44,.75) 88%, #030b2c),
     linear-gradient(90deg, rgba(3,11,44,.82) 0%, rgba(3,11,44,.6) 45%, rgba(3,11,44,.12) 78%, rgba(3,11,44,0) 100%);
 }
+
+/* ---------- Agreement Score (client, 14 Dec): one format everywhere ----------
+   "Agreement Score: 77%" (label Inter Bold 13, the % in the display face Bold 21, both white), "Agreed on 10/13 ratings"
+   underneath (Inter Regular 12, #C9D3F2). A third line only on the line-up summary (Biggest gap). lg = the season
+   card and other big cards: 18 / 34 / 14. */
+.ag-score, .jl-sum > .ag-score { display: grid; gap: 1px; min-width: 0; font-size: 12px; line-height: 16px; font-weight: 400; color: #c9d3f2; text-align: left; }
+.ag-l1 { font-size: 13px; line-height: 22px; font-weight: 700; color: #fff; }
+.ag-l1 b { font-family: var(--display); font-size: 21px; font-weight: 700; color: #fff; letter-spacing: .2px; vertical-align: -1px; }
+.ag-l2 .num-plain, .ag-l3 { font-variant-numeric: tabular-nums; }
+.ag-l3 { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.ag-score.lg { gap: 2px; font-size: 14px; line-height: 19px; }
+.ag-score.lg .ag-l1 { font-size: 18px; line-height: 36px; }
+.ag-score.lg .ag-l1 b { font-size: 34px; vertical-align: -3px; }
+/* Match cards: the coloured dot, then the score. The words are gone. */
+.agree-marker { grid-template-columns: auto 1fr; gap: 10px; padding: 10px 12px; }
+.agree-marker > .ag-score { color: #c9d3f2; justify-self: start; text-align: left; }
+.agree-marker .ag-score span { justify-self: start; text-align: left; }
+
+/* ---------- D-68 / D-69 (14 Dec) in My Journal, Home and Compare ----------
+   Pitch first; the summary (Agreement Score + biggest gap) on the left of the List | Pitch pill (105 × 34, selected =
+   white pill, navy text); the legend centred above the pitch or list; plain numbers in the list (yours 20, theirs 17). */
+.jl-top { align-items: flex-start; }
+.jl-top .jl-sum { color: #c9d3f2; }
+.jl-view { padding: 2px; }
+.jl-view button { min-width: 50px; min-height: 30px; }
+.jl-top + .lp-legend { padding-top: 4px; padding-bottom: 8px; }
+.jl-n { font-family: var(--display); font-variant-numeric: tabular-nums; letter-spacing: .2px; line-height: 1; }
+.jl-n.you { font-size: 20px; font-weight: 800; color: var(--you-text); }
+.jl-n.fan { font-size: 17px; font-weight: 700; color: var(--fan-text); }
+.jl-n.peer { font-size: 17px; font-weight: 700; color: var(--peer-text, #cfc6ff); }
+.jl-n.live { opacity: .85; }
+.jl-n.none { font-size: 15px; color: var(--text-meta); }
+.jl-key > .pill-live:first-child, .jl-key > .pill-final:first-child { margin-left: 0; }
+
+/* ---------- D-70 (14 Dec): MOTM Picks by Position, counts only (My Journal "7 picks", Club Hub "7 awards") ---------- */
+.pos-list.counts li, #bypos .pos-list.counts li { grid-template-columns: minmax(0, 1fr) auto; min-height: 44px; padding: 0 14px 0 10px; }
+.pos-count { display: inline-flex; align-items: baseline; gap: 4px; justify-self: end; }
+.pos-list.counts .pos-count b { font-size: 21px; line-height: 1; font-weight: 700; text-align: right; }
+.pos-count small { font-size: 12px; color: var(--text-meta); }
+
+/* ---------- D-70 (14 Dec): Your MOTM Picks context chips (Premium) and the free fan's sheet ----------
+   32 high in a 44 tap area; the row scrolls sideways and the last chip is cut at the edge so it reads as more.
+   Selected = white, navy text. Free fan = the gold mark; a tap opens the sheet, the card stays on All matches. */
+.ctx-chips { display: flex; gap: 8px; margin: -4px -18px 0; padding: 6px 18px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.ctx-chips::-webkit-scrollbar { display: none; }
+.ctx-chip { position: relative; flex: none; display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 13px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #fff; background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); white-space: nowrap; }
+.ctx-chip::before { content: ""; position: absolute; inset: -6px 0; }
+.ctx-chip.on { background: #fff; color: #061036; box-shadow: none; }
+.ctx-chip.locked svg { color: var(--gold); }
+.ctx-chip:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 380px) { .ctx-chips { margin-inline: -14px; padding-inline: 14px; } }
+.ctx-sheet { display: grid; gap: 10px; padding: 0 16px 12px; }
+.ctx-sheet section { display: grid; gap: 4px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.06); }
+.ctx-sheet small { font-size: 12px; font-weight: 600; color: var(--text-meta); }
+.ctx-sheet p { margin: 0; font-size: 15px; line-height: 21px; color: #fff; }
+.ctx-sheet .prem-cta { margin-top: 6px; }
+.ctx-later { min-height: 44px; font-size: 15px; font-weight: 600; color: #fff; background: none; }
+.sheet-header .prem-badge + h2 { margin-top: 6px; }
+
+/* ---------- 14 Dec (staging review): Player Pattern, All players = the same big circles, per player ---------- */
+.pt-all { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.pt-all-card { padding: 6px 8px 2px; border-radius: 18px; background: rgba(0,0,0,.24); box-shadow: inset 0 0 0 1px rgba(255,255,255,.05); }
+.pt-all-head { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 4px; text-align: left; color: inherit; background: none; border-radius: 12px; }
+.pt-all-head .mv-name { display: grid; font-size: 15px; font-weight: 700; }
+.pt-all-head .mv-name small { font-size: 12px; font-weight: 400; color: var(--text-meta); }
+.pt-all-head:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.pt-all .pt-line { margin-top: 2px; }
+
+/* ---------- Agreement Score inside the Phase 1 blocks ---------- */
+.peer-agree-txt .ag-score { gap: 0; }
+.p1-rules-line .ag-score, .p1-note .ag-score { color: #c9d3f2; }

@@ -106,8 +106,14 @@ export const STREAK = 6;
 export const BASELINE = { you: 6.8, fans: 7.0, ratings: 143 };
 /** Your usual (median) manager rating. Shown once, inside Manager vs Team (handbook P2-BASE-01). */
 export const MANAGER_BASELINE = 6.4;
-/** Share of your player ratings within ALIGNED_WITHIN of the fans' average. */
-export const AGREEMENT = { season: 58, seasonN: 136, last5: 64, last5N: 45, prev5: 51, prev5N: 42 };
+/**
+ * Your player ratings within ALIGNED_WITHIN of the fans' average: agreed / compared, per period. Agreement Score (14 Dec)
+ * = agreed ÷ compared, rounded to a whole percent, so the percentages are worked out from the counts and always match
+ * the "Agreed on X/Y ratings" line under them (79/136 = 58%, 29/45 = 64%, 21/42 = 50%).
+ */
+const AGREED = { seasonAgreed: 79, seasonN: 136, last5Agreed: 29, last5N: 45, prev5Agreed: 21, prev5N: 42 };
+const pctOf = (a: number, n: number) => (n ? Math.round((a / n) * 100) : 0);
+export const AGREEMENT = { ...AGREED, season: pctOf(AGREED.seasonAgreed, AGREED.seasonN), last5: pctOf(AGREED.last5Agreed, AGREED.last5N), prev5: pctOf(AGREED.prev5Agreed, AGREED.prev5N) };
 /**
  * A you-vs-fans comparison only counts once this many fans rated that player in that match (Warren, 10 Nov).
  * The user's own rating is never part of the fan average.

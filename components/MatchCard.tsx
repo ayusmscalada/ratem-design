@@ -18,15 +18,21 @@ export type RatingsSheet = { mode: "all" | "top" | "lowest"; scope: "season" | "
 
 // 26 Nov: the team attacks up the pitch, like the Journal line-up: forwards at the top, the keeper at the bottom. The
 // rows are mirrored too (the pitch turned round), so right-sided players such as Salah and Trent sit on the right.
-// D-44: the pitch is one fixed field (PitchField); a formation only says where the players stand on it. Each row is a
-// slot line from the top (forwards) to the keeper, spread evenly over the same pitch. "inner" = a central pair,
-// "tight" = three across with room at the sides. Review links: ?formation=4-2-3-1 and ?formation=3-5-2.
-type Row = { ids: number[]; style?: "inner" | "tight" };
+// D-44: the pitch is one fixed field (PitchField); a formation only says where the players stand on it.
+// D-68 (14 Dec): rows and lanes come from the shared formation board (LineupPitch). Rows run from the forwards to the
+// keeper, left to right as the team attacks up the screen. Five never share a row: a back five is three centre-backs
+// with the wing-backs one row up on the wide lanes; a midfield five is four across with the holding player one row
+// back. `wide` = the wide lanes (wing-backs, or the three behind a lone striker).
+// Review links: ?formation=4-2-3-1 | 4-4-2 | 3-4-3 | 3-5-2 | 5-3-2.
+type Row = { ids: number[]; wide?: boolean };
 const FORMATIONS: Record<string, Row[]> = {
   // D-62: the same 4-3-3 as My Journal (three forwards, three midfielders, four defenders, keeper), not seven staggered rows.
   "4-3-3": [[10, 9, 8], [7, 6, 5], [4, 3, 2, 1], [0]].map((ids) => ({ ids })),
-  "4-2-3-1": [{ ids: [9] }, { ids: [10, 7, 8] }, { ids: [5, 6], style: "inner" }, { ids: [4, 2, 3, 1] }, { ids: [0] }],
-  "3-5-2": [{ ids: [9, 8], style: "inner" }, { ids: [4, 7, 6, 1] }, { ids: [5] }, { ids: [2, 3, 11], style: "tight" }, { ids: [0] }],
+  "4-4-2": [[9, 8], [10, 7, 6, 5], [4, 3, 2, 1], [0]].map((ids) => ({ ids })),
+  "3-4-3": [[10, 9, 8], [4, 7, 6, 1], [2, 3, 11], [0]].map((ids) => ({ ids })),
+  "4-2-3-1": [{ ids: [9] }, { ids: [10, 7, 8], wide: true }, { ids: [5, 6] }, { ids: [4, 2, 3, 1] }, { ids: [0] }],
+  "3-5-2": [{ ids: [9, 8] }, { ids: [4, 7, 6, 1] }, { ids: [5] }, { ids: [2, 3, 11] }, { ids: [0] }],
+  "5-3-2": [{ ids: [9, 8] }, { ids: [7, 6, 5] }, { ids: [4, 1], wide: true }, { ids: [2, 3, 11] }, { ids: [0] }],
 };
 const SHORT = ["Alisson", "Trent", "Van Dijk", "Konaté", "Robertson", "Mac Allister", "Gravenberch", "Szoboszlai", "Salah", "Núñez", "Díaz", "Gomez"];
 const NUMBERS = [1, 66, 4, 5, 26, 10, 38, 8, 11, 9, 7, 2];
@@ -72,15 +78,18 @@ function Lineup({ fanMotm }: { fanMotm?: string }) {
   const bgAsked = useReviewValue("pitch");
   const bg = bgAsked === "a" || bgAsked === "b" || bgAsked === "c" ? bgAsked : undefined;
   const rows = FORMATIONS[shape];
-  // In a 3-5-2 Gomez starts and Díaz drops to the bench.
-  const bench = shape === "3-5-2" ? BENCH.map((n, i) => (n === "Gomez" ? { name: "Díaz", no: 7, i } : { name: n, no: BENCH_NO[i], i })) : BENCH.map((n, i) => ({ name: n, no: BENCH_NO[i], i }));
+  // With a back three Gomez (11) starts; whoever of the 4-3-3 eleven isn't in the shape takes his place on the bench.
+  const starts = new Set(rows.flatMap((r) => r.ids));
+  const out = SHORT.slice(0, 11).map((name, i) => ({ name, no: NUMBERS[i], on: starts.has(i) })).find((x) => !x.on);
+  const bench = BENCH.map((n, i) => (n === "Gomez" && out ? { name: out.name, no: out.no, i } : { name: n, no: BENCH_NO[i], i }));
   return (
-    <>
+    // D-69: one navy surface under the manager, the pitch and the subs. Club Hub is fans only: no legend, no You slot.
+    <div className="lp-surface">
       <PitchManager name={MANAGER.name} nums={fanNum(MANAGER.fan.toFixed(1))} />
       <LineupPitch bg={bg} label={`Starting XI, ${shape}: the fans' rating per player`}
-        rows={rows.map((row) => ({ style: row.style, players: row.ids.map((p) => <PitchPlayer key={p} no={NUMBERS[p]} name={SHORT[p]} keeper={p === 0} nums={fanNum(FANS[p], isMotm(SHORT[p]))} />) }))} />
-      <SubsList title="On Bench" subs={bench.map((b) => ({ name: b.name, nums: fanNum((6.9 + b.i / 20).toFixed(1)) }))} />
-    </>
+        rows={rows.map((row) => ({ wide: row.wide, players: row.ids.map((p) => <PitchPlayer key={p} no={NUMBERS[p]} name={SHORT[p]} keeper={p === 0} nums={fanNum(FANS[p], isMotm(SHORT[p]))} />) }))} />
+      <SubsList subs={bench.map((b) => ({ name: b.name, nums: fanNum((6.9 + b.i / 20).toFixed(1)) }))} />
+    </div>
   );
 }
 

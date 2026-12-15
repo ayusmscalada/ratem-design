@@ -165,7 +165,7 @@ export const PRIVACY_CARDS = [
   { id: "vsfans", title: "You vs Fans", on: true },
   { id: "manager", title: "Manager & Team", on: false },
   { id: "players", title: "Player Patterns", on: true },
-  { id: "agreement", title: "Agreement score", on: true },
+  { id: "agreement", title: "Agreement Score", on: true },
   { id: "range", title: "Rating range per player", on: false },
 ];
 

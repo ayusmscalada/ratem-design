@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { PitchField } from "./PitchField";
 import { Img, Kit } from "./ui";
 
@@ -8,15 +8,19 @@ import { Img, Kit } from "./ui";
  * D-62 (10 Dec, client staging review): one line-up pitch for every comparison in the app — Club Hub (fans only),
  * My Journal and Home's rated match (you vs fans), Compare (you vs a fan you follow) and the open match's line-up tab.
  *
- * - One field: the D-44 PitchField at one shape, 390:656 (width × 1.682), whatever the formation or the surface.
- *   A formation only decides the rows; each row sits at its slot (--f: 0 = top, 1 = keeper), so the pitch never
- *   grows or shrinks with the players on it.
- * - One player: kit 40 (clear number), name 11 semibold, then the rating numbers at 20 (18 at 360) in the display
- *   face — the numbers are the point of the screen, so they're the biggest thing under the kit.
- * - One number: green = you, yellow = fans, violet = a fan you follow. That side's MOTM trophy sits right after the
- *   name (yours first), as in the list view (3 Dec), so the numbers stay clean and never grow wider than the player.
- *   Which numbers show is decided by the caller: Club Hub passes the fans' number only, so nothing personal can leak.
- * - One subs list: names only (no kits), the My Journal design, with the same numbers beside each name.
+ * D-68 (14 Dec): one set of formation rows and lanes for every pitch. A row's y and a player's x are the centre of his
+ * block as a share of the pitch (y = 0 at the end the team attacks, the pitch is always width × 1.682), so the same
+ * numbers work at 390, 375, 360 and inside a card:
+ *   - 3 outfield lines (4-3-3, 4-4-2, 3-4-3): .235 / .465 / .690. 4 lines (4-2-3-1, 3-5-2, 5-3-2): .140 / .323 / .507 / .690.
+ *     The keeper is always .895.
+ *   - Lanes: 1 = .50 · 2 = .38 .62 · 2 wide (wing-backs) = .14 .86 · 3 = .21 .50 .79 · 3 wide (behind a lone striker)
+ *     = .14 .50 .86 · 4 = .14 .38 .62 .86. Five never share a row: the caller splits them (see MatchCard FORMATIONS).
+ *   - Block 80 × 91, 72 × 89 when the pitch is narrower than 358 (a container query on the pitch).
+ *
+ * D-69 (14 Dec): your number leads. Yours is 24 ExtraBold, the other side's 20 Bold, at every width, with a thin
+ * divider between them. The legend (You | Fans) sits above the pitch on dual line-ups only. Two-line names grow
+ * upward, so the numbers in a row stay level. Manager, pitch and subs sit on one navy surface (.lp-surface), and the
+ * subs heading is "Subs" everywhere: three a row with one number, two a row with two.
  */
 
 export type PitchWho = "you" | "fan" | "peer";
@@ -32,7 +36,21 @@ export function PitchNum({ who, value, label, motm, live }: PitchNumProps) {
   const v = value.toFixed(1);
   return (
     <span className={`lp-num ${who}${live ? " live" : ""}`} aria-label={`${name}: ${v}${motm ? ", MOTM" : ""}`}>
-{v}
+      {v}
+    </span>
+  );
+}
+
+/** One player's numbers, yours first, with the thin D-69 divider between two of them. */
+function Nums({ nums, className = "lp-nums" }: { nums: PitchNumProps[]; className?: string }) {
+  return (
+    <span className={className}>
+      {nums.map((n, i) => (
+        <Fragment key={n.who}>
+          {i > 0 && <i className="lp-div" aria-hidden />}
+          <PitchNum {...n} />
+        </Fragment>
+      ))}
     </span>
   );
 }
@@ -54,24 +72,65 @@ export function PitchPlayer({ no, name, keeper, nums, gap, focus, off }: PitchPl
     <div role="listitem" className={`lp-card${gap ? " gap" : ""}${focus ? " focus" : ""}${off ? " off" : ""}`}>
       <span className="lp-kit"><Kit no={no} size={40} keeper={keeper} clearNo /></span>
       <span className="lp-name">{name}<Marks nums={nums} /></span>
-      <span className="lp-nums">{nums.map((n) => <PitchNum key={n.who} {...n} />)}</span>
+      <Nums nums={nums} />
     </div>
   );
 }
 
-/** Row styles: inner = a central pair, tight = three across with room at the sides. */
-export type PitchRow = { players: ReactNode[]; style?: "inner" | "tight" };
+/** A row, top (attack) to bottom (keeper). `wide` = the wide lanes: wing-backs (2) or the three behind a lone striker (3). */
+export type PitchRow = { players: ReactNode[]; wide?: boolean };
 
+/** D-68 row centres (y) by number of outfield lines. Other counts spread evenly between the first and last line. */
+const LINES: Record<number, number[]> = { 3: [0.235, 0.465, 0.69], 4: [0.14, 0.323, 0.507, 0.69] };
+const KEEPER_Y = 0.895;
+
+function linesY(n: number) {
+  if (LINES[n]) return LINES[n];
+  if (n <= 1) return [0.465];
+  return Array.from({ length: n }, (_, i) => 0.14 + ((0.69 - 0.14) * i) / (n - 1));
+}
+
+/** D-68 lanes (x, left to right as the team attacks up the screen). */
+export function lanesOf(count: number, wide = false) {
+  switch (count) {
+    case 1: return [0.5];
+    case 2: return wide ? [0.14, 0.86] : [0.38, 0.62];
+    case 3: return wide ? [0.14, 0.5, 0.86] : [0.21, 0.5, 0.79];
+    case 4: return [0.14, 0.38, 0.62, 0.86];
+    default: return Array.from({ length: count }, (_, i) => 0.1 + (0.8 * i) / Math.max(1, count - 1));
+  }
+}
+
+/** The pitch. The last row is the keeper. */
 export function LineupPitch({ rows, label, bg, className }: { rows: PitchRow[]; label: string; bg?: string; className?: string }) {
+  const ys = linesY(rows.length - 1);
   return (
     <div className={`pitch lp${className ? ` ${className}` : ""}`} data-bg={bg} role="list" aria-label={label}>
       <PitchField />
-      {rows.map((r, i) => (
-        <div className={`lp-row${r.players.length === 1 ? " solo" : ""}${r.style ? ` ${r.style}` : ""}`} key={i} style={{ "--f": rows.length > 1 ? i / (rows.length - 1) : 0 } as CSSProperties}>
-          {r.players}
-        </div>
-      ))}
+      {rows.map((r, i) => {
+        const xs = lanesOf(r.players.length, r.wide);
+        const y = i === rows.length - 1 ? KEEPER_Y : ys[i];
+        return (
+          <div className="lp-row" key={i} style={{ "--y": y } as CSSProperties}>
+            {r.players.map((p, j) => <div className="lp-slot" key={j} style={{ "--x": xs[j] } as CSSProperties}>{p}</div>)}
+          </div>
+        );
+      })}
     </div>
+  );
+}
+
+/** D-69: the legend above a dual line-up (You | Fans, You | a fan you follow). Not on Club Hub (fans only). */
+export function PitchLegend({ items }: { items: { who: PitchWho; label: string }[] }) {
+  return (
+    <p className="lp-legend">
+      {items.map((x, i) => (
+        <Fragment key={x.who}>
+          {i > 0 && <i className="lp-div" aria-hidden />}
+          <span><i className={`lp-dot ${x.who}`} aria-hidden />{x.label}</span>
+        </Fragment>
+      ))}
+    </p>
   );
 }
 
@@ -80,24 +139,25 @@ export function PitchManager({ name, nums }: { name: string; nums: PitchNumProps
   return (
     <div className="manager-row lp-manager">
       <span className="manager-name"><Img src="tie-xs.svg" w={3.2} h={7.8} />{name}</span>
-      <span className="lp-nums">{nums.map((n) => <PitchNum key={n.who} {...n} />)}</span>
+      <Nums nums={nums} />
     </div>
   );
 }
 
 export type SubRow = { name: string; nums: PitchNumProps[]; gap?: boolean; off?: boolean };
 
-/** Subs: names only, three a row, the numbers beside each name (My Journal's design, now everywhere). */
-export function SubsList({ subs, title = "Subs" }: { subs: SubRow[]; title?: string }) {
-  if (!subs.length) return <div className="bench lp-subs"><h3>{title}</h3><p className="lp-subs-none">No subs came on</p></div>;
+/** Subs: names only, the numbers beside each name. Three a row with one number, two a row with two (D-69). */
+export function SubsList({ subs }: { subs: SubRow[] }) {
+  if (!subs.length) return <div className="bench lp-subs"><h3>Subs</h3><p className="lp-subs-none">No subs came on</p></div>;
+  const pair = subs.some((s) => s.nums.length > 1);
   return (
     <div className="bench lp-subs">
-      <h3>{title}</h3>
-      <div className="lp-subs-grid" role="list">
+      <h3>Subs</h3>
+      <div className={`lp-subs-grid${pair ? " pair" : ""}`} role="list">
         {subs.map((s) => (
           <div role="listitem" className={`lp-sub${s.gap ? " gap" : ""}${s.off ? " off" : ""}`} key={s.name}>
             <span className="lp-sub-name">{s.name}<Marks nums={s.nums} /></span>
-            <span className="lp-sub-nums">{s.nums.map((n) => <PitchNum key={n.who} {...n} />)}</span>
+            <Nums nums={s.nums} className="lp-sub-nums" />
           </div>
         ))}
       </div>

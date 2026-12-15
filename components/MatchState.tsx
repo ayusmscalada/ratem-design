@@ -9,11 +9,12 @@
  * A finished match you couldn't rate (signed out, or before you joined) is just Full time. Open, Rated and Missed each
  * carry an icon as well as a word, so the state reads without colour.
  *
- * Agreement with the fans shows on final results only: a colour dot plus words, about similarity, never good or bad.
+ * Agreement with the fans shows on final results only: a colour dot plus the Agreement Score (14 Dec: the words went).
  * It counts the players you rated within ALIGNED_WITHIN (0.3) of the fans' average in that match, the same rule as My
  * Journal's Agreement. The cut-off points between the three levels are NOT agreed yet: AGREE_CUTS are placeholders so
  * the prototype can show all three, and must be replaced once they're confirmed.
  */
+import type { ReactNode } from "react";
 import { ALIGNED_WITHIN, type LineupRating } from "@/lib/journal";
 
 export type MatchState = "open" | "live" | "upcoming" | "pending" | "rated" | "final" | "missed" | "played";
@@ -49,6 +50,7 @@ export function MatchBadge({ state, minute, label }: { state: MatchState; minute
   );
 }
 
+/** The dot's meaning, for screen readers only: the words were dropped from the card on 14 Dec (the score says it). */
 export const AGREE_LABEL: Record<AgreeTone, string> = { close: "Close to fans", mixed: "Mixed agreement", apart: "Different view" };
 /** Placeholders, to be agreed: share of your players within 0.3 of the fans at or above which a match is close / mixed. */
 export const AGREE_CUTS = { close: 0.5, mixed: 0.3 };
@@ -58,20 +60,46 @@ export function agreeTone(n: number, of: number): AgreeTone {
   return share >= AGREE_CUTS.close ? "close" : share >= AGREE_CUTS.mixed ? "mixed" : "apart";
 }
 
-/** How many of your player ratings in one match sat within ALIGNED_WITHIN of the fans' average. */
+const one = (v: number) => Math.round(v * 10) / 10;
+
+/** How many of your player ratings in one match sat within ALIGNED_WITHIN of the fans' average (the two numbers shown). */
 export function agreementOf(lineup: LineupRating[]) {
-  const n = lineup.filter((p) => Math.abs(p.you - p.fans) <= ALIGNED_WITHIN + 1e-9).length;
+  const n = lineup.filter((p) => Math.abs(one(one(p.you) - one(p.fans))) <= ALIGNED_WITHIN + 1e-9).length;
   return { n, of: lineup.length };
 }
 
-/** The marker itself: shown on final fan results only. `tone` overrides the placeholder cut-offs for sample cards. */
+/** Agreement Score = agreed ÷ compared, rounded to a whole percent (half up). 10 of 13 = 77%, 4 of 11 = 36%. */
+export const agreePct = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0);
+
+/**
+ * Agreement Score (client, 14 Dec): one format everywhere agreement shows, between you and the fans or you and another
+ * fan. "Agreement Score: 77%" on top with the percentage set large, "Agreed on 10/13 ratings" underneath. Live matches
+ * add "so far"; other context follows a dot ("· 12 shared matches"); the line-up summary adds a third line (Biggest
+ * gap). `size="lg"` = the bigger cards (season card: 18 / 34 / 14). Never "X of Y close" or "% agreed".
+ */
+export function AgreementScore({ n, of, live, extra, third, size, className }: {
+  n: number; of: number; live?: boolean; extra?: ReactNode; third?: ReactNode; size?: "lg"; className?: string;
+}) {
+  return (
+    <span className={`ag-score${size ? ` ${size}` : ""}${className ? ` ${className}` : ""}`}>
+      <span className="ag-l1">Agreement Score: <b className="num">{agreePct(n, of)}%</b></span>
+      <span className="ag-l2">Agreed on <span className="num-plain">{n}/{of}</span> ratings{live ? " so far" : ""}{extra ? <> · {extra}</> : null}</span>
+      {third && <span className="ag-l3">{third}</span>}
+    </span>
+  );
+}
+
+/**
+ * The marker on match cards: shown on final fan results only. The coloured dot stays (green close, yellow mixed, red
+ * different); the words went on 14 Dec, the Agreement Score says it. `tone` overrides the placeholder cut-offs.
+ */
 export function AgreeMarker({ n, of, tone }: { n: number; of: number; tone?: AgreeTone }) {
   const t = tone ?? agreeTone(n, of);
   return (
     <p className={`agree-marker ${t}`}>
       <i aria-hidden />
-      <b>{AGREE_LABEL[t]}</b>
-      <span>{n} of {of} players within {ALIGNED_WITHIN} of the fans</span>
+      <span className="sr-only">{AGREE_LABEL[t]}. </span>
+      <AgreementScore n={n} of={of} />
     </p>
   );
 }
