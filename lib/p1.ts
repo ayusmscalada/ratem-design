@@ -25,10 +25,10 @@ export const MAX_WORDS = 200;
 /** "Match rated" badge tiers (Phase 1 How to earn badges). */
 export const BADGES = [
   { tier: "Rookie", from: 0, to: 25, line: "Your journey starts here." },
-  { tier: "Regular", from: 26, to: 100, line: "You’re becoming a consistent rater." },
-  { tier: "Committed", from: 101, to: 250, line: "Your opinions carry real weight." },
-  { tier: "Supporter", from: 251, to: 500, line: "Among the most active fans." },
-  { tier: "Die Hard", from: 501, to: Infinity, line: "The top tier for the most dedicated fans." },
+  { tier: "Regular", from: 26, to: 50, line: "You’re becoming a consistent rater." },
+  { tier: "Committed", from: 51, to: 75, line: "Your opinions carry real weight." },
+  { tier: "Supporter", from: 76, to: 100, line: "Among the most active fans." },
+  { tier: "Die Hard", from: 101, to: Infinity, line: "The top tier for the most dedicated fans." },
 ] as const;
 export type Tier = (typeof BADGES)[number]["tier"];
 
@@ -178,7 +178,7 @@ export const PRIVACY_CARDS = [
  * number of shared players and the precision are backend/product decisions. It is deliberately not the fans'
  * ALIGNED_WITHIN, and no one else's line-up shows until visibility and consent rules are confirmed.
  */
-export const PEER_RULE = { closeWithin: 0.5, minShared: 5 };
+export const PEER_RULE = { closeWithin: 0.3, minShared: 5 };
 
 export type PeerState = "both" | "they-only" | "few-shared" | "private" | "hidden" | "error";
 export type Peer = {

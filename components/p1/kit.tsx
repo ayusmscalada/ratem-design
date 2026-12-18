@@ -350,6 +350,18 @@ export function Medal({ tier, size = 88, dim }: { tier: Tier; size?: number; dim
   );
 }
 
+/** 18 Dec (Figma "Badge chip"): your badge as one chip everywhere (onboarding, Home, My Journal header). The tier's lit
+ *  medal, the tier name in the display font, a tier-tinted fill with a rim and a soft glow in the medal's colours. */
+export function BadgeChip({ tier, className }: { tier: Tier; className?: string }) {
+  const [l, , d, g] = TIER[tier];
+  return (
+    <span className={`p1-badge${className ? ` ${className}` : ""}`} style={{ "--bl": l, "--bd": d, "--bg": g } as CSSProperties}>
+      <Medal tier={tier} size={23} />
+      {tier}
+    </span>
+  );
+}
+
 /* ---------- sheet (navy glass, 28 top radius, over a navy scrim) ---------- */
 export function P1Sheet({ open, onClose, title, sub, close = true, children }: { open: boolean; onClose: () => void; title: string; sub?: string; close?: boolean; children: ReactNode }) {
   const panel = useRef<HTMLDivElement>(null);

@@ -25,8 +25,8 @@ import { MATCH_BADGE, agreementOf } from "../MatchState";
 import { LineupCompare, useJournalMatches } from "../Journal";
 import { usePrototype } from "../Provider";
 import { useReviewParam, useReviewValue } from "../SwipeSet";
-import { Kit, MoreLine, Photo, TeamLogo } from "../ui";
-import { Avatar, Btn, Icon, Medal, SectionTitle, StatTile, type IconName } from "./kit";
+import { Kit, Photo, TeamLogo } from "../ui";
+import { Avatar, BadgeChip, Btn, Icon, SectionTitle, StatTile, type IconName } from "./kit";
 import { PeerFeedCard, PeerFeedSkeleton } from "./Peer";
 import { GuestHome } from "./Guest";
 import { CompareUnder, LiveNote, RatedAgree, YouVsFans } from "./RatedCard";
@@ -66,23 +66,21 @@ const RECORD: Record<"established" | "first" | "early", { rated: number; of: num
 };
 
 function HomeHeader({ fresh, rated, streak }: { fresh: boolean; rated: number; streak: number }) {
-  const { showToast } = usePrototype();
   const first = fresh;
   const ratedCount = rated;
   const badge = badgeFor(ratedCount);
-  const later = () => showToast("Search and notifications are on the New Phase 1 Figma page for now.");
   return (
     <header className="hub-header">
       <Photo className="hub-photo" src="/photos/floodlight.jpg" priority position="center 28%" />
       <div className="hub-bar">
         <div className="hub-title"><Icon name="home" /><span>Home</span></div>
         <div className="hub-actions">
-          <button type="button" aria-label="Search fans and clubs" onClick={later}><Icon name="search" size={18} /></button>
-          <button type="button" aria-label="Notifications, 2 unread" onClick={later}><Icon name="bell" size={18} /><i className="p1-dot" aria-hidden /></button>
+          <Link href="/search" scroll={false} aria-label="Search fans and clubs"><Icon name="search" size={18} /></Link>
+          <Link href="/notifications" scroll={false} aria-label="Notifications, 2 unread"><Icon name="bell" size={18} /><i className="p1-dot" aria-hidden /></Link>
         </div>
       </div>
       <div className="club-row">
-        <span className="club-crest p1-me"><Avatar initials={ME.initials} size="l" /></span>
+        <Link href="/profile" scroll={false} className="club-crest p1-me" aria-label="My profile"><Avatar initials={ME.initials} size="l" /></Link>
         <div className="club-id">
           <strong className="club-name">{ME.first}</strong>
           <span className="club-season"><TeamLogo name={CLUB} size={16} /> {CLUB} supporter · {first ? "joined today" : SEASON}</span>
@@ -95,7 +93,7 @@ function HomeHeader({ fresh, rated, streak }: { fresh: boolean; rated: number; s
           <span className="p1-hchip flame"><Icon name="flame" size={14} />{streak} match streak</span>
         )}
         <span className="p1-hchip">{ratedCount} rated</span>
-        <span className="p1-hchip"><Medal tier={badge.cur.tier} size={20} />{badge.cur.tier}</span>
+        <BadgeChip tier={badge.cur.tier} />
       </div>
     </header>
   );

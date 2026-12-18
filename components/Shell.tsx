@@ -43,6 +43,23 @@ const SECTIONS: Section[] = [
     ],
   },
   {
+    // 18 Dec: the Phase 1 account screens (Figma section 03): sign up, verify, About you, pick your club, log in, reset.
+    id: "account", title: "Account", tone: "t-hub",
+    screens: [
+      { href: "/account/create", match: "/account/create", label: "Create account", sub: "Email and password, terms and 16+ ticks, then verify, About you and your club.", icon: ICON.reveal },
+      { href: "/account/verify", match: "/account/verify", label: "Verify email", sub: "Six code cells, Verify at 6 digits, resend after 0:45.", icon: ICON.drill },
+      { href: "/account/about", match: "/account/about", label: "About you", meta: "Step 2 of 3", sub: "Name and username, photo optional.", icon: ICON.journal },
+      { href: "/account/about?sheet=photo", label: "Profile photo", meta: "Sheet", sub: "Camera or library; Remove once a photo is set.", icon: ICON.journal },
+      { href: "/account/club", match: "/account/club", label: "Pick your club", meta: "Step 3 of 3", sub: "Search, Austria · Bundesliga, can't change later.", icon: ICON.hub },
+      { href: "/account/club?sheet=confirm", label: "Confirm club", meta: "Sheet", sub: "Second confirm, then the new fan's Home.", icon: ICON.hub },
+      { href: "/account/login", match: "/account/login", label: "Log in", sub: "Forgot password sits under the password field.", icon: ICON.hub },
+      { href: "/account/login?error=password", label: "Log in · wrong password", meta: "Error", sub: "The error sits on the password field; the next try goes through.", icon: ICON.hub },
+      { href: "/account/forgot", match: "/account/forgot", label: "Forgot password", meta: "1 of 3", sub: "Email for a 6-digit code.", icon: ICON.drill },
+      { href: "/account/reset", match: "/account/reset", label: "Reset code", meta: "2 of 3", sub: "Continue at 6 digits.", icon: ICON.drill },
+      { href: "/account/new-password", match: "/account/new-password", label: "New password", meta: "3 of 3", sub: "Strength and rule ticks; saving logs you in.", icon: ICON.drill },
+    ],
+  },
+  {
     // 30 Nov: the Phase 1 main screens, redesigned in the one app style (New Phase 1 Figma page).
     id: "p1", title: "Home & rating", tone: "t-hub",
     screens: [
@@ -63,6 +80,15 @@ const SECTIONS: Section[] = [
     // D-65 (client, 15 Dec): a guest rates one of the 3 latest matches, sees how they compare, then signs up to keep it.
     id: "guest", title: "Guest", tone: "t-hub",
     screens: [
+      { href: "/account/club?guest=1", label: "Guest · pick your club", sub: "Can still switch; locks when the account is made.", icon: ICON.hub, guest: "fresh" },
+      { href: "/account/create?guest=1", label: "Create account · rating kept", sub: "Verify, About you, then Saved to your account.", icon: ICON.reveal, guest: true },
+      { href: "/account/login?guest=1", label: "Log in · rating kept", sub: "The rating moves to the account.", icon: ICON.hub, guest: true },
+      { href: "/account/about?guest=1&saved=open", label: "Saved to your account", meta: "Inside the window", sub: "Stamp, counts with the fans, Pick 2 more matches.", icon: ICON.whistle, guest: true },
+      { href: "/account/about?guest=1&saved=late&m=hartberg", label: "Rating saved", meta: "After the window", sub: "Saved as a late rating; the fans' numbers stay final.", icon: ICON.whistle, guest: true },
+      { href: "/account/create?guest=1&outcome=fail", label: "Sign-up didn't go through", meta: "Error", sub: "Tap Create account: the guest rating stays on the phone.", icon: ICON.drill, guest: true },
+      { href: "/account/create?guest=1&outcome=closed", label: "Window closed during sign-up", sub: "Tap Create account: save as a late rating, or clear it.", icon: ICON.drill, guest: true },
+      { href: "/account/login?guest=1&clash=1", label: "Already rated on this account", sub: "Tap Log in: choose which rating to keep.", icon: ICON.drill, guest: true },
+      { href: "/account/create?guest=1&outcome=season", label: "Rating can't be saved", meta: "New season", sub: "Tap Create account: never a silent drop.", icon: ICON.drill, guest: true },
       { href: "/home?account=guest", label: "Guest Home", meta: "3 to rate", sub: "No account: pick one of the 3 latest matches to rate. Nothing is saved yet.", icon: ICON.reveal, guest: "fresh" },
       { href: "/rate?account=guest&m=rapid", label: "Guest rating", meta: "Window open", sub: "Rate it like anyone else, then Submit rating. Saved on this phone, never with the fans.", icon: ICON.drill, guest: "fresh" },
       { href: "/match?account=guest&guest=rated&m=rapid", label: "Your rating vs the fans", meta: "Fans so far", sub: "Straight after submitting: Agreement Score, the fans' numbers so far, then Keep this rating.", icon: ICON.whistle, guest: true },
@@ -85,6 +111,53 @@ const SECTIONS: Section[] = [
       { href: "/home?state=new&starter=3", label: "All 3 rated", meta: "Record ready", sub: "Said once, then Your record from those 3. New matches open for 48 hours.", icon: ICON.hub, starter: true },
       { href: "/home?state=new&starter=few", label: "Only 1 match played", sub: "Early in the season: one card, 1 to rate.", icon: ICON.hub, starter: true },
       { href: "/rate?m=hartberg&new=1&sheet=review&submit=fail", label: "Couldn't send", meta: "Error", sub: "Tap Submit rating: nothing is used up, try again.", icon: ICON.drill, starter: true },
+    ],
+  },
+  {
+    // 18 Dec: Phase 1 search & social (Figma section 06): search, fan profiles with the compare views, another club.
+    id: "social", title: "Search & social", tone: "t-hub",
+    screens: [
+      { href: "/search", match: "/search", label: "Search", meta: "Recent", sub: "Recent searches and fans popular with your club.", icon: ICON.drill },
+      { href: "/search?q=stu", label: "Search results", sub: "Clubs first, then fans, matching text highlighted.", icon: ICON.drill },
+      { href: "/search?q=xqz", label: "No results", sub: "Quiet card with a spelling hint.", icon: ICON.drill },
+      { href: "/fan/sam", match: "/fan/sam", label: "Fan profile", meta: "Same club", sub: "Opens on You vs Sam; the switch changes the score and everything below.", icon: ICON.hub },
+      { href: "/fan/sam?tab=matches", label: "Fan profile · Matches", sub: "Matches you both rated, 4 + Show all.", icon: ICON.hub },
+      { href: "/fan/sam/match/rated?view=you", match: "/fan/sam/match/rated", label: "Match compare", sub: "One match in each view, Pitch or List, gaps over 0.3 in red.", icon: ICON.reveal },
+      { href: "/fan/ana", match: "/fan/ana", label: "Fan profile", meta: "Other club, private", sub: "Insights private; matches compared with their club's fans.", icon: ICON.hub },
+      { href: "/fan/jonas", match: "/fan/jonas", label: "Fan profile", meta: "No shared match", sub: "Comparisons switched off until you both rate one.", icon: ICON.hub },
+      { href: "/fan/sam?sheet=actions", label: "Profile actions", meta: "Sheet", sub: "Share, Unfollow, Block, Report.", icon: ICON.whistle },
+      { href: "/fan/sam?sheet=report", label: "Report a fan", meta: "Sheet", sub: "Reason required before Send report.", icon: ICON.whistle },
+      { href: "/fan/sam/follows", match: "/fan/sam/follows", label: "Followers & following", sub: "Followers / Following / Clubs tabs with search.", icon: ICON.story },
+      { href: "/fan/me/follows", match: "/fan/me/follows", label: "Your followers", sub: "Your own list: Remove with Undo.", icon: ICON.story },
+      { href: "/club/rapid-wien", match: "/club/rapid-wien", label: "Another club", sub: "Club Hub header, read-only Overview / Ratings / Fixtures.", icon: ICON.hub },
+    ],
+  },
+  {
+    // 18 Dec: Phase 1 profile & settings, notifications and system (Figma sections 07 and 08).
+    id: "profile", title: "Profile & settings", tone: "t-hub",
+    screens: [
+      { href: "/profile", match: "/profile", label: "My profile", sub: "Your header, badge progress, then settings.", icon: ICON.hub },
+      { href: "/profile?sheet=logout", label: "Log out", meta: "Sheet", sub: "A reassuring confirm, then back to the welcome screens.", icon: ICON.hub },
+      { href: "/profile/details", match: "/profile/details", label: "Profile details", sub: "Read-only. Your club can't be changed.", icon: ICON.drill },
+      { href: "/profile/edit", match: "/profile/edit", label: "Edit profile", sub: "Name, username and photo. Email is read-only.", icon: ICON.drill },
+      { href: "/profile/badges", match: "/profile/badges", label: "Badges", meta: "Rookie", sub: "Tiers not reached are dimmed with how many to go.", icon: ICON.reveal },
+      { href: "/profile/notifications", match: "/profile/notifications", label: "Notification settings", sub: "Alerts grouped by what they're for.", icon: ICON.drill },
+      { href: "/profile/privacy", match: "/profile/privacy", label: "Privacy & visibility", sub: "Which insights other fans see, who sees your follows.", icon: ICON.drill },
+      { href: "/profile/about", match: "/profile/about", label: "About & legal", sub: "About, Terms and Privacy under the RATEM logo.", icon: ICON.journal },
+      { href: "/profile/legal?doc=terms", match: "/profile/legal", label: "Legal document", meta: "Terms", sub: "One template for Terms, Privacy and About.", icon: ICON.journal },
+      { href: "/profile/security", match: "/profile/security", label: "Account & security", sub: "Password, devices, blocked fans, export and delete.", icon: ICON.drill },
+      { href: "/profile/devices", match: "/profile/devices", label: "Devices", sub: "Signed-in devices, log out of each.", icon: ICON.drill },
+      { href: "/profile/password", match: "/profile/password", label: "Change password", sub: "Old, new and confirm, with a strength bar.", icon: ICON.drill },
+      { href: "/profile/blocked", match: "/profile/blocked", label: "Blocked fans", sub: "Unblock, and an empty state (?state=empty).", icon: ICON.drill },
+      { href: "/profile/export", match: "/profile/export", label: "Export your data", sub: "Choose what to export, see past requests.", icon: ICON.drill },
+      { href: "/profile/export/requested", match: "/profile/export/requested", label: "Export requested", sub: "When the link arrives.", icon: ICON.drill },
+      { href: "/profile/delete?reason=notifications", match: "/profile/delete", label: "Delete account", meta: "Reason", sub: "Pick a reason; a fix is offered once.", icon: ICON.drill },
+      { href: "/profile/delete/confirm", match: "/profile/delete/confirm", label: "Delete account", meta: "Confirm", sub: "Four plain points, then type DELETE.", icon: ICON.drill },
+      { href: "/profile/help", match: "/profile/help", label: "Help & support", sub: "FAQs in an accordion, then Contact us.", icon: ICON.story },
+      { href: "/profile/contact", match: "/profile/contact", label: "Contact us", sub: "How to reach support.", icon: ICON.story },
+      { href: "/notifications", match: "/notifications", label: "Notifications", meta: "2 unread", sub: "Today, Yesterday, Earlier; swipe left to delete; Clear all in ···.", icon: ICON.reveal },
+      { href: "/notifications?state=empty", label: "Notifications, empty", sub: "You're all caught up.", icon: ICON.reveal },
+      { href: "/offline", match: "/offline", label: "Offline", sub: "No connection, bottom bar kept.", icon: ICON.whistle },
     ],
   },
   {
@@ -178,7 +251,7 @@ function Glyph({ children, size = 16 }: { children: ReactNode; size?: number }) 
 function NowViewing({ pathname }: { pathname: string }) {
   const i = ALL.findIndex((x) => x.screen.match === pathname);
   if (i < 0) {
-    const section = SECTIONS.find((s) => s.id === (pathname.startsWith("/welcome") ? "welcome" : pathname.startsWith("/my-journal") ? "journal" : /^\/(home|rate|match|fans)/.test(pathname) ? "p1" : "hub"))!;
+    const section = SECTIONS.find((s) => s.id === (pathname.startsWith("/welcome") ? "welcome" : pathname.startsWith("/account") ? "account" : /^\/(search|fan|club)\//.test(pathname + "/") ? "social" : /^\/(profile|notifications|offline)/.test(pathname) ? "profile" : pathname.startsWith("/my-journal") ? "journal" : /^\/(home|rate|match|fans)/.test(pathname) ? "p1" : "hub"))!;
     return (
       <div className={`rv-now ${section.tone}`}>
         <div className="rv-now-top"><span className="rv-now-sec"><i />{section.title}</span></div>
@@ -464,8 +537,9 @@ function BottomNav() {
   const pathname = usePathname();
   // Post-match insights are full screen: no bottom nav over the story. Nor over rating a match, the match page or
   // the fans' takes (30 Nov, Phase 1): each has its own back.
-  if (/^\/(my-journal\/match|club-hub\/match|rate|match|fans|welcome)(\/|$)/.test(pathname)) return null;
-  const at = pathname.startsWith("/my-journal") ? 2 : pathname.startsWith("/home") ? 0 : 1;
+  if (/^\/(my-journal\/match|club-hub\/match|rate|match|fans|welcome|account|profile\/(edit|password|export\/requested|delete))(\/|$)/.test(pathname)) return null;
+  // 18 Dec: search, fan profiles, another club, your profile and notifications open from Home, so Home stays lit.
+  const at = pathname.startsWith("/my-journal") ? 2 : /^\/(home|search|fan|club|profile|notifications|offline)(\/|$)/.test(pathname) ? 0 : 1;
   return (
     <div className="nav-dock">
       <nav className="bottom-nav" aria-label="Main" style={{ "--at": at } as CSSProperties}>

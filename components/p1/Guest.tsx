@@ -147,7 +147,7 @@ function RateMoreSheet({ open, onClose, onJoin, onLogin }: { open: boolean; onCl
 /**
  * Create account / Log in, then "Saved to your account". The window is checked once, at this save: inside it the
  * rating counts with the fans from now on; after it, it's a late rating (My Journal and compare only, never the fans).
- * Account creation itself is on the Figma page (section 03); here any button stands in for it.
+ * A social button signs up in one tap; email goes through the account screens (/account/create?guest=1).
  */
 export function GuestSignup({ open, mode, onClose }: { open: boolean; mode: "join" | "login"; onClose: () => void }) {
   const router = useRouter();
@@ -181,8 +181,8 @@ export function GuestSignup({ open, mode, onClose }: { open: boolean; mode: "joi
   return (
     <P1Sheet open={open} onClose={onClose} title={mode === "login" ? "Log in" : "Create your free account"} sub={g ? "Your guest rating comes with you." : "Free. Rate your club's matches and build your season."}>
       <SocialRow onPick={join} />
-      <Btn kind="secondary" icon="mail" onClick={join}>{mode === "login" ? "Log in with email" : "Continue with email"}</Btn>
-      <p className="p1-rules-line">Account screens are on the Figma page. Any button here stands in for them.</p>
+      {/* 18 Dec: email opens the real account screens, with the guest rating kept (Create account · rating kept). */}
+      <Btn kind="secondary" icon="mail" onClick={() => { onClose(); router.push(`/account/${mode === "login" ? "login" : "create"}?guest=1${m ? `&m=${m.id}` : ""}`, { scroll: false }); }}>{mode === "login" ? "Log in with email" : "Continue with email"}</Btn>
     </P1Sheet>
   );
 }

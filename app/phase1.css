@@ -139,7 +139,9 @@
 .p1-medal svg { position: absolute; inset: 0; overflow: visible; }
 .p1-medal-glyph { position: relative; color: #fff; filter: drop-shadow(0 0 4px rgba(255,255,255,.7)); }
 .p1-medal.dim { opacity: .42; }
-
+.p1-medal svg.p1-medal-glyph { position: relative; inset: auto; }
+/* 18 Dec: Badge chip (Figma 845:37234). Tier colours come from the medal: --bl light rim, --bd dark tint, --bg glow. */
+.p1-badge { display: inline-flex; align-items: center; gap: 6px; height: 31px; padding: 0 12px 0 4px; border-radius: 99px; background: linear-gradient(180deg, color-mix(in srgb, var(--bd) 80%, #0a1a5c), #0a1a5c); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bl) 70%, transparent), inset 0 1px 0 rgba(255,255,255,.22), 0 0 12px color-mix(in srgb, var(--bg) 35%, transparent); font-family: var(--font-display), sans-serif; font-style: italic; font-weight: 700; font-size: 16px; line-height: 1; letter-spacing: .4px; text-transform: uppercase; color: #fff; white-space: nowrap; }
 /* sheet */
 .p1-scrim { background: rgba(7,11,28,.64); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 .p1-sheet { width: 100%; max-height: 92%; overflow-y: auto; padding-bottom: 34px; border-radius: 28px 28px 0 0; background: linear-gradient(180deg, #13308f, #0a1a5c); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 -12px 40px rgba(0,0,0,.55); outline: 0; animation: up .26s cubic-bezier(.2,.8,.2,1); scrollbar-width: none; }
@@ -770,8 +772,8 @@
 .p1-vs-cup.you { color: var(--you-text); } .p1-vs-cup.fan { color: var(--fan-text); }
 
 /* ---------- 18 Dec: splash + value-led onboarding (/welcome) ---------- */
-.screen:has(.onb-page, .onb-splash) { padding-top: 0; }
-.phone:has(.onb-page, .onb-splash) .status-bar { background: transparent; }
+.screen:has(.onb-page:not([style*="display: none"]), .onb-splash:not([style*="display: none"])) { padding-top: 0; }
+.phone:has(.onb-page:not([style*="display: none"]), .onb-splash:not([style*="display: none"])) .status-bar { background: transparent; }
 .p1-bg.onb::after { background: linear-gradient(180deg, rgba(3,11,44,.72) 0%, rgba(3,11,44,.5) 30%, rgba(3,11,44,.86) 58%, #030b2c 82%); }
 .p1-bg.splash::after { background: linear-gradient(180deg, rgba(3,11,44,.7) 0%, rgba(3,11,44,.35) 40%, rgba(3,11,44,.55) 70%, #030b2c 100%); }
 .onb:not(.p1-bg) { position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: 100%; overflow: hidden; background: #030b2c; color: #fff; }
@@ -837,17 +839,21 @@
 
 /* 3 · your season */
 .onb-season { gap: 0; }
-.onb-match { position: relative; z-index: 1; width: 290px; padding: 10px 14px 34px; border-radius: 18px 18px 0 0; text-align: center; background: linear-gradient(180deg, #1a3399, #0f2272); box-shadow: inset 0 0 0 1px rgba(143,179,255,.22); }
-.onb-late { position: absolute; top: 10px; left: 12px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border-radius: 6px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #6ee7b0; background: rgba(47,210,138,.16); }
-.onb-comp { margin: 22px 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #a9c2ff; }
-.onb-score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
-.onb-score span { display: grid; justify-items: center; gap: 6px; font-size: 13px; }
-.onb-score strong { font-family: var(--font-display), sans-serif; font-size: 46px; line-height: 1; }
-.onb-match > small { display: inline-block; margin-top: 4px; padding: 2px 10px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-meta); background: rgba(3,11,44,.4); }
-.onb-season .onb-card { position: relative; z-index: 2; width: 296px; margin-top: -24px; }
-.onb-chips { display: flex; gap: 8px; margin: 14px 0 0; }
-.onb-chips span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: rgba(3,11,44,.7); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
-.onb-badge { width: 14px; height: 14px; border-radius: 4px; transform: rotate(45deg) scale(.8); background: linear-gradient(135deg, #e2a46b, #8b4f22); }
+.onb-season .onb-card { position: relative; z-index: 2; width: 296px; }
+/* 18 Dec: two compact rated match cards (Journal match row) instead of the big score card. */
+.onb-rows { display: grid; gap: 8px; width: 296px; margin: 8px 0 0; padding: 0; list-style: none; }
+.onb-rows li { display: grid; grid-template-columns: auto 1fr auto auto auto; align-items: center; gap: 8px; padding: 12px; border-radius: 16px; background: linear-gradient(180deg, #13277c, #0a1a5c); box-shadow: inset 0 0 0 1px rgba(143,179,255,.2), 0 12px 28px rgba(0,6,30,.45); }
+.onb-rows .onb-who b { font-size: 14px; }
+.onb-rows .onb-who small { font-size: 11px; color: var(--text-meta); }
+.onb-res { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; }
+.onb-res i { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; font-style: normal; font-size: 10px; font-weight: 800; color: #1a1300; background: #ffd34d; }
+.onb-pair { display: grid; justify-items: center; gap: 1px; }
+.onb-pair small { font-size: 9px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-meta); }
+.onb-pair b { font-family: var(--font-display), sans-serif; font-size: 22px; line-height: 1; }
+.onb-pair .you { color: var(--you-text); }
+.onb-pair .fans { color: var(--fan-text); }
+.onb-chips { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; }
+.onb-chips > span:not(.p1-badge) { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: rgba(3,11,44,.7); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
 
 /* 4 · the fan you are */
 .onb-you-are { gap: 0; }

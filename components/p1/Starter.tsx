@@ -27,9 +27,8 @@ import { CLUB, SEASON } from "@/lib/data";
 import { ME, RATE_LIST, badgeFor } from "@/lib/p1";
 import { JournalHeader } from "../Journal";
 import { MatchHero } from "../MatchHero";
-import { usePrototype } from "../Provider";
 import { Kit, Photo, TeamLogo } from "../ui";
-import { Avatar, Btn, Icon, Medal, SectionTitle, StatTile } from "./kit";
+import { Avatar, BadgeChip, Btn, Icon, SectionTitle, StatTile } from "./kit";
 import { guestCompare } from "./Guest";
 import { LineupTab } from "./Match";
 import { CompareUnder, LiveNote, RatedAgree, YouVsFans } from "./RatedCard";
@@ -116,21 +115,19 @@ function StarterRatedCard({ e, latest }: { e: StarterEntry; latest: boolean }) {
 }
 
 function StarterHeader({ left, rated }: { left: number; rated: number }) {
-  const { showToast } = usePrototype();
   const badge = badgeFor(rated);
-  const later = () => showToast("Search and notifications are on the New Phase 1 Figma page for now.");
   return (
     <header className="hub-header">
       <Photo className="hub-photo" src="/photos/floodlight.jpg" priority position="center 28%" />
       <div className="hub-bar">
         <div className="hub-title"><Icon name="home" /><span>Home</span></div>
         <div className="hub-actions">
-          <button type="button" aria-label="Search fans and clubs" onClick={later}><Icon name="search" size={18} /></button>
-          <button type="button" aria-label="Notifications" onClick={later}><Icon name="bell" size={18} /></button>
+          <Link href="/search" scroll={false} aria-label="Search fans and clubs"><Icon name="search" size={18} /></Link>
+          <Link href="/notifications" scroll={false} aria-label="Notifications"><Icon name="bell" size={18} /></Link>
         </div>
       </div>
       <div className="club-row">
-        <span className="club-crest p1-me"><Avatar initials={ME.initials} size="l" /></span>
+        <Link href="/profile" scroll={false} className="club-crest p1-me" aria-label="My profile"><Avatar initials={ME.initials} size="l" /></Link>
         <div className="club-id">
           <strong className="club-name">{ME.first}</strong>
           <span className="club-season"><TeamLogo name={CLUB} size={16} /> {CLUB} supporter · joined today</span>
@@ -139,7 +136,7 @@ function StarterHeader({ left, rated }: { left: number; rated: number }) {
       <div className="p1-hero-chips">
         {left > 0 && <span className="p1-hchip p1-st-chip"><Icon name="star" size={14} />{`${left} starter rating${left === 1 ? "" : "s"}`}</span>}
         <span className="p1-hchip">{rated} rated</span>
-        <span className="p1-hchip"><Medal tier={badge.cur.tier} size={20} />{badge.cur.tier}</span>
+        <BadgeChip tier={badge.cur.tier} />
       </div>
     </header>
   );

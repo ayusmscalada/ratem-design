@@ -3582,3 +3582,7 @@ a.fm-note::after { inset: -14px -4px; }
 .wl-gap small { font-size: 10.5px; color: var(--text-meta); white-space: nowrap; }
 .wl-sub { margin: 18px 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-meta); }
 .wl-rank.wait button { grid-template-columns: 18px 36px 1fr 14px; }
+
+/* 18 Dec: the badge chip sits to the right of Matches rated in the Journal header (Figma: Journal home header stats). */
+.j-stats .j-stat-badge { position: relative; }
+.j-stat-badge .p1-badge { position: absolute; right: 12px; bottom: 10px; }

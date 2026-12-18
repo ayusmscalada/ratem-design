@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { badgeFor } from "@/lib/p1";
+import { BadgeChip } from "./p1/kit";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import {
@@ -158,7 +160,8 @@ export function JournalHeader({ rated, streak }: { rated: number; streak?: numbe
       </div>
       <dl className="j-stats two">
         <div><dt>Match streak</dt><dd className="num">{streak ?? Math.min(STREAK, rated)}<small>{streak === 0 ? " so far" : " in a row"}</small></dd></div>
-        <div><dt>Matches rated</dt><dd className="num">{rated}<small> of {RATED_FIXTURES + 1}</small></dd></div>
+        {/* 18 Dec (thread): the same badge chip as onboarding and Home, next to Matches rated. */}
+        <div className="j-stat-badge"><dt>Matches rated</dt><dd className="num">{rated}<small> of {RATED_FIXTURES + 1}</small><BadgeChip tier={badgeFor(rated).cur.tier} /></dd></div>
       </dl>
       <p className="j-fresh"><i aria-hidden />Your Journal updates as soon as you rate</p>
     </header>

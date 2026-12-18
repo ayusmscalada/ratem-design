@@ -4,11 +4,11 @@
  * 18 Dec: splash + value-led onboarding (Figma Phase 1 section 02/03, "Onboarding 1–5 of 5").
  *
  * One clear benefit per page, each shown with a real launch screen (no Match insights, no advanced Club Hub, no Premium):
- *   1 One club. One perspective.      your club, every season
- *   2 Same game. Different conclusions. a two-way line-up (You | Fans, more than 0.3 apart marked), Agreement Score, a friend
- *   3 Your season, documented.         a rated match card, your top players, streak and badge
- *   4 Discover the fan you are.        Rating Identity, MOTM Profile, You vs Fans
- *   5 Understand your fanbase.         Club Hub fan ratings and the fans' MOTM race
+ *   1 Same game. Different conclusions. a two-way line-up (You | Fans, more than 0.3 apart marked), Agreement Score, a friend
+ *   2 Your season, documented.         your top players, two compact rated match cards, streak and badge chip
+ *   3 Discover the fan you are.        Rating Identity, MOTM Profile, You vs Fans
+ *   4 Understand your fanbase.         Club Hub fan ratings and the fans' MOTM race
+ *   5 One club. One perspective.      your club, every season (last, so the story ends on sign-up)
  * Skip on pages 1 to 4 jumps to page 5, which ends in one clear action: create an account, pick your club, rate your first
  * match. The 48-hour window and the 3 starter ratings are explained when the fan first rates (How rating works sheet).
  *
@@ -23,7 +23,7 @@ import { DnaArt, OverlapArt, TrophyArt } from "../JournalArt";
 import { usePrototype } from "../Provider";
 import { useReviewParam, useReviewValue } from "../SwipeSet";
 import { Img, Kit, ManagerShirt, TeamLogo } from "../ui";
-import { Btn, Icon, Logo, PhotoBg } from "./kit";
+import { BadgeChip, Btn, Logo, PhotoBg } from "./kit";
 import { clearGuestRating, clearRulesSeen, clearStarter } from "./store";
 
 type Page = { photo: string; position?: string; kicker: string; title: string; body: string; hero: ReactNode; label: string };
@@ -64,19 +64,16 @@ const TOP = [
   { no: 8, name: "Stefan Hierländer", pos: "MID", motm: 2, v: 7.7 },
 ];
 
+/* 18 Dec (thread): no big match score here any more. Two compact rated match cards (the Journal match row) sit under the
+   player ratings, so the page is about your record rather than one result. */
+const ROWS = [
+  { opp: "Hartberg", at: "vs", date: "28 Feb", score: "1–0", you: 7.2, fans: 6.9 },
+  { opp: "Rapid Wien", at: "@", date: "4 Mar", score: "2–0", you: 7.4, fans: 7.1 },
+];
+
 function YourSeason() {
   return (
     <div className="onb-hero onb-season">
-      <div className="onb-match">
-        <span className="onb-late"><Icon name="check" size={12} />Rated late</span>
-        <p className="onb-comp">Bundesliga</p>
-        <div className="onb-score">
-          <span><TeamLogo name="Sturm Graz" size={44} /><b>Sturm Graz</b></span>
-          <strong className="num">1–0</strong>
-          <span><TeamLogo name="Hartberg" size={44} /><b>Hartberg</b></span>
-        </div>
-        <small>Full time</small>
-      </div>
       <div className="onb-card">
         <header><h3>Your player ratings</h3><small>Your season average · 13 matches · 2025/26</small></header>
         <ol>
@@ -90,7 +87,18 @@ function YourSeason() {
           ))}
         </ol>
       </div>
-      <p className="onb-chips"><span>13 rated</span><span>5 in a row</span><span><i aria-hidden className="onb-badge" />Rookie</span></p>
+      <ul className="onb-rows">
+        {ROWS.map((r) => (
+          <li key={r.opp}>
+            <TeamLogo name={r.opp} size={34} />
+            <span className="onb-who"><b>{r.at} {r.opp}</b><small>{r.date} · Bundesliga</small></span>
+            <span className="onb-res num">{r.score}<i>W</i></span>
+            <span className="onb-pair"><small>You</small><b className="num you">{r.you.toFixed(1)}</b></span>
+            <span className="onb-pair"><small>Fans</small><b className="num fans">{r.fans.toFixed(1)}</b></span>
+          </li>
+        ))}
+      </ul>
+      <p className="onb-chips"><span>13 rated</span><span>5 in a row</span><BadgeChip tier="Rookie" /></p>
     </div>
   );
 }
@@ -162,12 +170,13 @@ function OneClub() {
   );
 }
 
+/* 18 Dec (thread): One club moved to the end, so the story builds up to picking your club and signing up. */
 const PAGES: Page[] = [
-  { photo: "/photos/onboarding-goal-night.jpg", kicker: "One club", title: "One club. One perspective.", body: "Follow one team, so your ratings tell a consistent story across the season.", hero: <OneClub />, label: "one club" },
   { photo: "/photos/onboarding-net-dusk.jpg", kicker: "Rate and compare", title: "Same game. Different conclusions.", body: "Rate every player your way, then see where you agree with the fans and your friends, and where you don’t.", hero: <SameGame />, label: "same game" },
   { photo: "/photos/onboarding-lone-fan.jpg", kicker: "Your season", title: "Your season, documented.", body: "Every match you rate goes into your record: your top players, your MOTM picks, your streak and the badges you earn.", hero: <YourSeason />, label: "your season" },
   { photo: "/photos/onboarding-worn-ball.jpg", kicker: "My Journal", title: "Discover the fan you are.", body: "Your Journal turns your ratings into insights about you: how tough you rate, who you back for MOTM and where you see it differently from the fans.", hero: <FanYouAre />, label: "the fan you are" },
   { photo: "/photos/onboarding-pitch-above.jpg", kicker: "Club Hub", title: "Understand your fanbase.", body: "See how your club’s fans rate every player across the season, and who’s leading the fans’ MOTM race.", hero: <YourFanbase />, label: "your fanbase" },
+  { photo: "/photos/onboarding-goal-night.jpg", kicker: "One club", title: "One club. One perspective.", body: "Follow one team, so your ratings tell a consistent story across the season.", hero: <OneClub />, label: "one club" },
 ];
 const LAST = PAGES.length - 1;
 
@@ -209,11 +218,11 @@ function WelcomeScreen() {
   const start = useRef<{ x: number; y: number } | null>(null);
   const go = (i: number) => setPicked(Math.max(0, Math.min(LAST, i)));
 
-  // The one action at the end: a new account goes to club pick and the first rating (the prototype's new-fan Home with
-  // its 3 starter ratings); a returning fan logs in; a guest looks around and tries one rating (D-65).
-  const create = () => { clearStarter(); clearRulesSeen(); setEdges({ account: "in" }); router.push("/home?state=new"); };
-  const logIn = () => { clearStarter(); setEdges({ account: "in" }); router.push("/home"); };
-  const asGuest = () => { clearGuestRating(); clearRulesSeen(); clearStarter(); setEdges({ account: "guest" }); router.push("/home?account=guest"); };
+  // The one action at the end: Create account (verify, About you, pick your club, then the new fan's Home with its 3
+  // starter ratings), Log in, or (three ways in) look around as a guest: pick a club, then try one rating (D-65).
+  const create = () => router.push("/account/create");
+  const logIn = () => router.push("/account/login");
+  const asGuest = () => { clearGuestRating(); clearRulesSeen(); clearStarter(); setEdges({ account: "guest" }); router.push("/account/club?guest=1"); };
 
   if (showSplash) return <Splash onDone={() => setSplashDone(true)} />;
 
