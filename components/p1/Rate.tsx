@@ -13,7 +13,7 @@
  */
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { MIN_PLAYERS, RATE_FILL, RATE_LIST, RATE_SAMPLE, type RatePerson } from "@/lib/p1";
 import { MatchHero } from "../MatchHero";
@@ -22,7 +22,12 @@ import { usePrototype } from "../Provider";
 import { useReviewParam, useReviewValue } from "../SwipeSet";
 import { Kit, ManagerShirt } from "../ui";
 import { Btn, Icon, IconBtn, P1Sheet, PageBar, StatTile, TextArea } from "./kit";
-import { saveSubmitted, useMounted, useOpenRated, useSubmitted, useWindowClosed, type Submitted } from "./store";
+import { GuestNote, matchName } from "./Guest";
+import { starterName } from "./Starter";
+import { guestMatch, markRulesSeen, saveGuestRating, saveStarter, saveSubmitted, starterMatch, useGuest, useGuestRating, useMounted, useOpenRated, useRulesSeen, useStarter, useSubmitted, useWindowClosed, type GuestMatch, type StarterMatch, type Submitted } from "./store";
+
+/** D-65: a guest has no rating history, so no "Last rated" lines. */
+const NoHistory = createContext(false);
 
 const BY_KEY = Object.fromEntries(RATE_LIST.map((p) => [p.key, p])) as Record<string, RatePerson>;
 /** The team attacks up the pitch, as in the Club Hub and Journal line-ups (right-sided players on the right). */
@@ -30,12 +35,28 @@ const FORMATION = [["diaz", "nunez", "salah"], ["macca", "grav", "szobo"], ["rob
 const clamp = (v: number) => Math.min(10, Math.max(1, Math.round(v * 10) / 10));
 const fmt = (v: number | undefined) => (v === undefined ? "–" : v.toFixed(1));
 
-function Matchday({ state = "open" }: { state?: "open" | "rated" | "final" }) {
+function Matchday({ state = "open", gm, past, closes = "23h 15m" }: { state?: "open" | "rated" | "final"; gm?: GuestMatch; past?: StarterMatch; closes?: string }) {
+  // D-66: a starter rating on a past match. The fans' numbers are final and there's no time limit.
+  if (past) {
+    return (
+      <MatchHero compact state="played" badge="Fans' numbers final" competition={past.competition} home={past.home} away={past.away} hs={past.hs} as={past.as}
+        label={`${starterName(past)}, fans' numbers final, open to rate`} clock={<>No time limit</>} meta={`${past.when} · ${past.fans} fans rated`} />
+    );
+  }
+  // D-65: a guest rates one of the 3 latest matches; the two older ones are past their window (rated late).
+  if (gm) {
+    return (
+      <MatchHero compact state={gm.open ? "open" : "played"} badge={gm.open ? undefined : "Fans' numbers final"} competition={gm.competition} home={gm.home} away={gm.away} hs={gm.hs} as={gm.as}
+        label={`${matchName(gm)}, ${gm.open ? "rating open" : "fans' numbers final, open to rate as a guest"}`}
+        clock={gm.open ? <>Closes in <b className="num">{gm.closes}</b></> : undefined}
+        meta={gm.open ? `${gm.when} · ${gm.fans} fans have rated so far` : `${gm.when} · the fans' numbers are final`} />
+    );
+  }
   return (
     // 2 Dec (client): the same match card as Club Hub and Home, compact so the player list keeps its room.
     <MatchHero compact state={state} competition="Bundesliga" home="Rapid Wien" away="Sturm Graz" hs={0} as={2}
       label={`Rapid Wien 0–2 Sturm Graz, ${state === "open" ? "rating open" : state === "rated" ? "rated, editable" : "ratings final"}`}
-      clock={state === "final" ? undefined : <>{state === "rated" ? "Editable for" : "Closes in"} <b className="num">23h 15m</b></>}
+      clock={state === "final" ? undefined : <>{state === "rated" ? "Editable for" : "Closes in"} <b className="num">{closes}</b></>}
       meta={state === "final" ? "Wed 4 Mar · window closed Fri 6 Mar" : "Wed 4 Mar · 666 fans have rated so far"} />
   );
 }
@@ -103,6 +124,7 @@ function RatingBox({ p, value, onChange, onNext, autoFocus, onError, compact }: 
 /** The open player: a box you can type in, the slider, − / + in 0.1 steps, Make MOTM. */
 function RatingControl({ p, value, onChange, isMotm, onMotm, onNext, autoFocus }: { p: RatePerson; value: number | undefined; onChange: (v: number) => void; isMotm: boolean; onMotm: () => void; onNext?: (el: HTMLInputElement) => void; autoFocus?: boolean }) {
   const v = value ?? 5.5;
+  const noHistory = useContext(NoHistory);
   const [bad, setBad] = useState(false);
   return (
     <div className={`p1-active${isMotm ? " motm" : ""}`}>
@@ -111,7 +133,7 @@ function RatingControl({ p, value, onChange, isMotm, onMotm, onNext, autoFocus }
         <span className="p1-prow-who">
           <b style={{ fontSize: 15 }}>{p.name}</b>
           <small>{p.group === "manager" ? "Manager" : `${p.pos} · ${p.mins}`}</small>
-          <small>{p.last ? <span className="p1-last">Last rated <b className="num">{parseFloat(p.last).toFixed(1)}</b>{p.last.slice(p.last.indexOf(" "))}</span> : "First time rating this player"}</small>
+          <small hidden={noHistory}>{p.last ? <span className="p1-last">Last rated <b className="num">{parseFloat(p.last).toFixed(1)}</b>{p.last.slice(p.last.indexOf(" "))}</span> : "First time rating this player"}</small>
         </span>
         <RatingBox p={p} value={value} onChange={onChange} onNext={onNext} autoFocus={autoFocus} onError={setBad} />
       </div>
@@ -142,6 +164,7 @@ function RatingControl({ p, value, onChange, isMotm, onMotm, onNext, autoFocus }
  */
 function PlayerRow({ p, value, isMotm, onOpen, onChange, was }: { p: RatePerson; value: number | undefined; isMotm: boolean; onOpen: () => void; onChange: (v: number) => void; was?: number }) {
   const changed = was !== undefined && value !== was;
+  const noHistory = useContext(NoHistory);
   const [bad, setBad] = useState(false);
   return (
     <div className="p1-prow-wrap">
@@ -149,7 +172,7 @@ function PlayerRow({ p, value, isMotm, onOpen, onChange, was }: { p: RatePerson;
         <button type="button" className="p1-prow-open" onClick={onOpen}
           aria-label={`${p.name}, ${value === undefined ? "not rated" : `your rating ${value.toFixed(1)}`}${changed ? `, changed from ${was.toFixed(1)}` : ""}${isMotm ? ", your MOTM" : ""}. Open for the slider and MOTM`}>
           <Who p={p} />
-          <span className="p1-prow-who"><b>{p.name}</b><small>{p.group === "manager" ? "Manager" : `${p.pos} · ${p.mins}`} · <LastLine p={p} /></small></span>
+          <span className="p1-prow-who"><b>{p.name}</b><small>{p.group === "manager" ? "Manager" : `${p.pos} · ${p.mins}`}{!noHistory && <> · <LastLine p={p} /></>}</small></span>
           {isMotm && <Icon name="trophy" size={16} style={{ color: "var(--gold)" }} />}
         </button>
         <span className="p1-prow-val">
@@ -164,7 +187,9 @@ function PlayerRow({ p, value, isMotm, onOpen, onChange, was }: { p: RatePerson;
 
 /** 10 Dec (client): bring back "Last rated" on every row, so you see what you gave each player last time while you rate. */
 function LastLine({ p }: { p: RatePerson }) {
+  const none = useContext(NoHistory);
   const n = p.last ? parseFloat(p.last) : NaN;
+  if (none) return null;
   return Number.isNaN(n)
     ? <span className="p1-last none">First time</span>
     : <span className="p1-last">Last <b className="num">{n.toFixed(1)}</b></span>;
@@ -174,12 +199,12 @@ function LastLine({ p }: { p: RatePerson }) {
  * 10 Dec (client): no generic checkmark. A RATEM "MATCH RATED" stamp lands on the sheet with a small thump,
  * a dust ring and a haptic tap (navigator.vibrate where the phone allows it; native apps use their own haptics).
  */
-function MatchStamp({ label = "Rated" }: { label?: string }) {
+function MatchStamp({ label = "Rated", ring: ringText }: { label?: string; ring?: string }) {
   useEffect(() => {
     const t = window.setTimeout(() => { try { navigator.vibrate?.([18, 40, 28]); } catch { /* no haptics */ } }, 330);
     return () => window.clearTimeout(t);
   }, []);
-  const ring = "RATEM · RAPID WIEN 0–2 STURM GRAZ · 04.03.26 · ";
+  const ring = ringText ?? "RATEM · RAPID WIEN 0–2 STURM GRAZ · 04.03.26 · ";
   return (
     <span className="p1-stamp" role="img" aria-label={`Match ${label.toLowerCase()}`}>
       <i className="p1-stamp-dust" />
@@ -237,6 +262,13 @@ function YourRatings({ s }: { s: Submitted }) {
   );
 }
 
+/** How rating works (the ⓘ sheet). */
+/** 18 Dec: five rules, as the Figma quick guide. The 48-hour window and the 3 starter ratings are explained here, the
+ *  first time a fan rates (the sheet opens by itself), then from the i. */
+const RULES = [["users", "Rate at least 11 players who played most of the match. Rate the manager too."], ["sliders", "Type your rating in the box next to each player, or open them and use the slider. The full scale is 1.0 to 10.0, in steps of 0.1."], ["trophy", "Pick one Man of the Match."], ["clock", "Each match is open for 48 hours from full time. As a new fan you also get 3 starter ratings for recent matches, even closed ones."], ["check", "Changed your mind? Edit your ratings and MOTM until the window closes. Then they’re final, and the fans’ numbers show."]] as const;
+/** D-65: the same sheet for a guest: one match, on this phone, fans straight after submit, no edit window. */
+const GUEST_RULES = [["users", "Rate at least 11 players who played most of the match. Rate the manager too."], ["sliders", "Type your rating in the box next to each player, or open them and use the slider. The full scale is 1.0 to 10.0, in steps of 0.1."], ["trophy", "Pick one Man of the Match."], ["phone", "As a guest you rate one of the 3 latest matches. It’s saved on this phone and doesn’t count with the fans."], ["eye", "Once you submit, you see the fans’ numbers and your Agreement Score straight away."], ["user-plus", "A free account keeps it and gives you 2 more to rate."]] as const;
+
 const GUIDE = [
   ["Tap a player to start", "Every row (or kit, on the pitch) opens its rating."],
   ["Type or slide", "Tap any box and type your rating, like 7.4. Next jumps to the next player. Tap a name for the slider and MOTM."],
@@ -264,7 +296,17 @@ function Guide({ step, onNext, onSkip }: { step: number; onNext: () => void; onS
   );
 }
 
+/**
+ * cacheComponents keeps a visited page's state (React Activity). Each match gets its own Rate screen (keyed by ?m= and
+ * ?new=), so a starter rating on one match never starts with the ratings typed for another.
+ */
 export function Rate() {
+  const m = useReviewValue("m");
+  const n = useReviewValue("new");
+  return <RateScreen key={`${m ?? ""}|${n ?? ""}`} />;
+}
+
+function RateScreen() {
   const router = useRouter();
   const { rateFixture } = usePrototype();
   const fresh = useReviewParam("rate", "fresh");
@@ -279,16 +321,32 @@ export function Rate() {
   const ratedNow = useOpenRated();
   const closed = useWindowClosed();
   const submitted = useSubmitted();
+  // D-65: a guest rates one of the 3 latest matches (?m=), submits it to this phone and goes straight to the compare.
+  const guest = useGuest();
+  const guestRating = useGuestRating();
+  const mLink = useReviewValue("m");
+  const gm = guest ? guestMatch(mLink) : undefined;
+  // D-66: a new fan's starter rating (?new=1, with ?m= for a past match). The open match keeps the usual flow and
+  // counts with the fans; a past one (pm) is a late rating: My Journal and the compare only, final once sent.
+  const starterLink = useReviewParam("new", "1");
+  const st = useStarter();
+  const sm = !guest && starterLink ? starterMatch(mLink ?? "rapid") : undefined;
+  const pm = sm && !sm.open ? sm : undefined;
+  const pmDone = pm ? st.entries.find((e) => e.m === pm.id) : undefined;
+  const [leftAfter, setLeftAfter] = useState<number | null>(null);
+  const left1 = leftAfter ?? Math.max(0, st.left - 1);
+  const closesIn = sm?.open ? sm.closes ?? "23h 15m" : "23h 15m";
+  const home = sm ? "/home?state=new" : "/home";
 
   // Review links set where the screen starts: ?rate=fresh (nothing rated yet), ?rate=full (ready to submit),
   // ?guide=1 (first-time guide), ?sheet=rules|review|saved, ?view=pitch, ?edit=1 (editing what you submitted).
   // Once you act, your own state takes over.
-  const alreadyRated = ratedNow || editLink;
+  const alreadyRated = !guest && !pm && (ratedNow || editLink);
   const [editingPicked, setEditing] = useState<boolean | null>(null);
   const editing = alreadyRated && !closed && (editingPicked ?? editLink);
   const base: Submitted | null = editing ? submitted : null;
-  const start = !editing && (fresh || guideLink);
   const linkSheet = sheetLink === "rules" || sheetLink === "review" || sheetLink === "saved" ? sheetLink : null;
+  const start = !editing && (fresh || guideLink || ((guest || sm) && !full && !linkSheet));
   const filled = full || linkSheet === "review" || linkSheet === "saved";
   // The review link for "your changes" moves two ratings and the MOTM, so the sheet has something to show.
   const changedLink = useReviewParam("changed", "1");
@@ -298,8 +356,10 @@ export function Rate() {
   const [activePicked, setActive] = useState<string | null | undefined>(undefined);
   const [commentPicked, setComment] = useState<string | null>(null);
   const [pickedView, setView] = useState<"list" | "pitch" | null>(null);
-  const [sheetPicked, setSheet] = useState<null | "rules" | "review" | "saved" | "rate" | "discard" | undefined>(undefined);
+  const [sheetPicked, setSheet] = useState<null | "rules" | "review" | "saved" | "rate" | "discard" | "leave" | undefined>(undefined);
   const [guidePicked, setGuide] = useState<number | null | undefined>(undefined);
+  // The saved sheet is a moment, not a place: leaving the page closes it, so coming back shows the page as it is now.
+  useLayoutEffect(() => () => setSheet((s) => (s === "saved" ? undefined : s)), []);
   // Typing flow: after Enter / Next on the keypad, the next player opens with the keypad already up.
   const [typeFlow, setTypeFlow] = useState(false);
   // What the last save changed, kept because the saved ratings become the new baseline the moment they are stored.
@@ -308,8 +368,12 @@ export function Rate() {
   const motm = motmPicked !== undefined ? motmPicked : base ? base.motm : start ? null : "salah";
   const comment = commentPicked ?? (base ? base.comment : "");
   const active = activePicked !== undefined ? activePicked : start ? "coach" : base ? null : "salah";
-  const sheet = sheetPicked !== undefined ? sheetPicked : linkSheet;
-  const guide = guidePicked !== undefined ? guidePicked : guideLink && !editing ? 0 : null;
+  // 18 Dec: How rating works opens by itself the first time a fan rates (the first-time guide link, a starter rating or a
+  // guest rating), once per session here; after that it opens from the i. The four coach steps follow it on ?guide=1.
+  const rulesSeen = useRulesSeen();
+  const autoRules = !editing && !linkSheet && (guideLink || ((Boolean(sm) || guest) && !rulesSeen));
+  const sheet = sheetPicked !== undefined ? sheetPicked : linkSheet ?? (autoRules ? "rules" : null);
+  const guide = sheet === "rules" ? null : guidePicked !== undefined ? guidePicked : guideLink && !editing && !guest ? 0 : null;
   const view = pickedView ?? (pitchLink ? "pitch" : "list");
 
   const players = RATE_LIST.filter((p) => p.group !== "manager");
@@ -323,7 +387,7 @@ export function Rate() {
   const dirty = changes.length > 0 || motmChanged || commentChanged;
   const helper = left > 0 ? `Rate ${left} more player${left === 1 ? "" : "s"} to ${editing ? "save" : "submit"}` : !managerRated ? `Rate the manager to ${editing ? "save" : "submit"}` : !motm ? `Pick your MOTM to ${editing ? "save" : "submit"}`
     : editing ? (dirty ? `${changes.length + (motmChanged ? 1 : 0)} change${changes.length + (motmChanged ? 1 : 0) === 1 ? "" : "s"} · you can edit until the window closes` : "Change what you need, then save")
-    : "Ready when you are. You can edit until the window closes.";
+    : guest ? "Ready when you are." : "Ready when you are. You can edit until the window closes.";
   const values = Object.values(ratings);
   const average = values.length ? (values.reduce((a, b) => a + b, 0) / values.length).toFixed(1) : "–";
 
@@ -336,6 +400,22 @@ export function Rate() {
   const stopEditing = () => { setSavedInfo(null); setRatings(null); setMotm(undefined); setComment(null); setActive(undefined); setSheet(null); setEditing(false); };
 
   const submit = () => {
+    if (pm) {
+      if (failLink && !failed) { setFailed(true); return; }
+      setLeftAfter(Math.max(0, st.left - 1));
+      saveStarter(st.entries, { m: pm.id, late: true, ratings, motm: motm ?? "salah", comment });
+      setSheet("saved");
+      return;
+    }
+    if (sm && !editing) {
+      setLeftAfter(Math.max(0, st.left - 1));
+      saveStarter(st.entries, { m: sm.id, late: false, ratings, motm: motm ?? "salah", comment });
+    }
+    if (gm) {
+      saveGuestRating({ m: gm.id, ratings, motm: motm ?? "salah", comment });
+      router.push(`/match?m=${gm.id}`, { scroll: false });
+      return;
+    }
     if (failLink && !editing && !failed) { setFailed(true); return; }
     if (editing) setSavedInfo({ n: changes.length, motm: motmChanged ? motm : null });
     saveSubmitted({ ratings, motm: motm ?? "salah", comment });
@@ -343,11 +423,49 @@ export function Rate() {
     setSheet("saved");
   };
 
+  // D-65: a guest who has rated already gets their one rating, not a second form.
+  if (guest && guestRating && sheet !== "review") {
+    const rated = guestMatch(guestRating.m);
+    return (
+      <div className="p1 p1-rate page-in">
+        <PageBar title="Rate the match" back="/home" />
+        <div className="p1-content">
+          <Matchday gm={rated} />
+          <div className="p1-editable">
+            <div className="p1-editable-top">
+              <span className="p1-editable-ico" aria-hidden><Icon name="check" size={18} /></span>
+              <span><b>You&apos;ve rated your guest match</b><small>Guests rate one match. A free account keeps it and gives you 2 more to rate.</small></span>
+            </div>
+            <Btn href={`/match?m=${rated.id}`}>See your rating vs the fans</Btn>
+          </div>
+          <GuestNote />
+        </div>
+      </div>
+    );
+  }
+
+  // D-66: a late starter rating is final once sent.
+  if (pmDone && pm && sheet !== "saved") {
+    return (
+      <div className="p1 p1-rate page-in">
+        <PageBar title="Your ratings" back={home} />
+        <div className="p1-content">
+          <Matchday past={pm} />
+          <div className="state-panel p1-final-panel">
+            <strong><Icon name="check" size={16} />Rated late · final</strong>
+            <span>Starter ratings on a past match are final once sent. Yours is in My Journal and the compare; the fans&apos; numbers stay as they are.</span>
+          </div>
+          <div className="p1-row2"><Btn kind="secondary" href="/fans">Fans&apos; story</Btn><Btn href={home}>Back to Home</Btn></div>
+        </div>
+      </div>
+    );
+  }
+
   // After you submit: your ratings, read-only, with Edit ratings while the window is open; final once it closes.
   if (alreadyRated && !editing && sheet !== "saved" && submitted) {
     return (
       <div className="p1 p1-rate page-in">
-        <PageBar title={closed ? "Your ratings" : "Rate the match"} back="/home" />
+        <PageBar title={closed ? "Your ratings" : "Rate the match"} back={home} />
         <div className="p1-content">
           <Matchday state={closed ? "final" : "rated"} />
           {closed ? (
@@ -372,7 +490,7 @@ export function Rate() {
           {closed ? (
             <div className="p1-row2"><Btn kind="secondary" href="/fans">What fans think</Btn><Btn href="/match">See how you compare</Btn></div>
           ) : (
-            <p className="p1-note plain p1-fans-wait"><Icon name="users" size={16} /><span>The fans&apos; numbers show when the window closes in <b className="num">23h 15m</b>, so nobody changes their ratings to match the crowd.</span></p>
+            <p className="p1-note plain p1-fans-wait"><Icon name="users" size={16} /><span>The fans&apos; numbers so far and your Agreement Score show now and update as more fans rate. They&apos;re final when the window closes in <b className="num">23h 15m</b>.</span></p>
           )}
         </div>
       </div>
@@ -393,9 +511,10 @@ export function Rate() {
   );
 
   const activeP = active ? BY_KEY[active] : null;
-  const leave = () => (editing ? (dirty ? setSheet("discard") : stopEditing()) : router.push("/home", { scroll: false }));
+  const leave = () => (editing ? (dirty ? setSheet("discard") : stopEditing()) : (guest || pm) && values.length > 0 ? setSheet("leave") : router.push(home, { scroll: false }));
 
   return (
+    <NoHistory.Provider value={guest || !!sm}>
     <div className="p1 p1-rate page-in">
       <header className="p1-bar">
         <button type="button" className="p1-ibtn" aria-label={editing ? "Stop editing" : "Back"} onClick={leave}><Icon name={editing ? "x" : "arrow-left"} /></button>
@@ -403,7 +522,7 @@ export function Rate() {
         <button type="button" className="p1-ibtn" aria-label="How rating works" onClick={() => setSheet("rules")}><Icon name="info" /></button>
       </header>
       <div className="p1-content">
-        <Matchday state={editing ? "rated" : "open"} />
+        <Matchday state={editing ? "rated" : "open"} gm={gm} past={pm} closes={closesIn} />
         {editing ? (
           <section className="p1-edit-banner" aria-label="Editing">
             <span className="p1-edit-ico" aria-hidden><Icon name="pencil" size={16} /></span>
@@ -416,9 +535,10 @@ export function Rate() {
               <span className={`p1-motm-chip${motm ? " on" : ""}`}><Icon name="trophy" size={13} />{motm ? `MOTM · ${BY_KEY[motm].short}` : "No MOTM yet"}</span>
             </div>
             <div className="p1-bar-track" aria-hidden><i style={{ width: `${Math.min(1, ratedPlayers / MIN_PLAYERS) * 100}%` }} /></div>
-            <p className="p1-rules-line">Rate at least 11 players who played most of the match, plus the manager. You can edit until the window closes.</p>
+            <p className="p1-rules-line">{guest ? "Rate at least 11 players who played most of the match, plus the manager, and pick your MOTM." : "Rate at least 11 players who played most of the match, plus the manager. You can edit until the window closes."}</p>
           </section>
         )}
+        {guest && <GuestNote />}
 
         <div className="p1-viewrow">
           <h2 className="p1-sec" style={{ alignItems: "center" }}><span style={{ fontFamily: "var(--display)", fontSize: 22, textTransform: "uppercase", letterSpacing: ".6px" }}>Your ratings</span></h2>
@@ -481,11 +601,11 @@ export function Rate() {
         </div>
       </P1Sheet>
 
-      <P1Sheet open={sheet === "rules"} onClose={() => setSheet(null)} title="How rating works">
-        {([["users", "Rate at least 11 players who played most of the match. Rate the manager too."], ["sliders", "Type your rating in the box next to each player, or open them and use the slider. The full scale is 1.0 to 10.0, in steps of 0.1."], ["trophy", "Pick one Man of the Match."], ["clock", "You have 48 hours from full time. New fans get 48 hours from sign-up for their first match."], ["pencil", "Changed your mind? Edit your ratings and MOTM any time until the window closes. Then they’re final."], ["eye", "The fans’ numbers show when the window closes, so nobody rates to match the crowd."]] as const).map(([icon, text]) => (
+      <P1Sheet open={sheet === "rules"} onClose={() => { markRulesSeen(); setSheet(null); }} title="How rating works">
+        {(guest ? GUEST_RULES : RULES).map(([icon, text]) => (
           <div key={text} className="p1-rule"><span><Icon name={icon} size={16} /></span>{text}</div>
         ))}
-        <Btn onClick={() => setSheet(null)}>Got it</Btn>
+        <Btn onClick={() => { markRulesSeen(); setSheet(null); }}>Got it</Btn>
       </P1Sheet>
 
       {editing && base ? (
@@ -513,7 +633,7 @@ export function Rate() {
           <div className="p1-row2"><Btn kind="secondary" onClick={() => setSheet(null)}>Keep editing</Btn><Btn onClick={submit}>Save changes</Btn></div>
         </P1Sheet>
       ) : (
-        <P1Sheet open={sheet === "review"} onClose={() => setSheet(null)} title="Check your ratings" sub="You can edit them until the window closes in 23h 15m.">
+        <P1Sheet open={sheet === "review"} onClose={() => setSheet(null)} title={gm || pm ? "Submit your rating" : "Check your ratings"} sub={gm ? `${matchName(gm)} · saved on this phone` : pm ? `${starterName(pm)} · ${pm.when}` : `You can edit them until the window closes in ${closesIn}.`}>
           {motm && (
             <div className="p1-motm-card">
               <Kit no={BY_KEY[motm].no} size={40} />
@@ -526,8 +646,15 @@ export function Rate() {
           </div>
           {comment.trim() && <p className="p1-note plain">{comment}</p>}
           <p className="p1-rules-line">Your match average <b className="p1-you" style={{ fontSize: 19 }}>{average}</b> · {values.length} rated, MOTM picked</p>
+          {pm && <p className="p1-rules-line">The fans&apos; numbers for this match are final. Yours goes to My Journal and the compare, and won&apos;t change theirs. Once sent, it&apos;s final.</p>}
+          {sm && <p className="p1-note sky"><Icon name="star" size={16} /><span>Uses 1 of your {st.total} starter ratings. {left1 === 0 ? (st.total === 1 ? "That's your only one so far." : `That's all ${st.total}.`) : `${left1} left after this.`}</span></p>}
+          {gm && <p className="p1-note sky"><Icon name="sparkle" size={16} /><span>Once it&apos;s in, your Agreement Score and the fans&apos; numbers{gm.open ? " so far" : ""} show straight away. Guests rate one match.</span></p>}
           {failed && <p className="p1-submit-err" role="alert"><Icon name="alert" size={16} /><span>Couldn&apos;t send your ratings. Nothing was saved, so Home hasn&apos;t changed. Check your connection, then try again.</span></p>}
-          <div className="p1-row2"><Btn kind="secondary" onClick={() => setSheet(null)}>Back</Btn><Btn onClick={submit}>{failed ? "Try again" : "Submit ratings"}</Btn></div>
+          {gm || pm ? (
+            <><Btn onClick={submit}>{failed ? "Try again" : "Submit rating"}</Btn><Btn kind="ghost" onClick={() => setSheet(null)}>Keep editing</Btn></>
+          ) : (
+            <div className="p1-row2"><Btn kind="secondary" onClick={() => setSheet(null)}>Back</Btn><Btn onClick={submit}>{failed ? "Try again" : "Submit ratings"}</Btn></div>
+          )}
         </P1Sheet>
       )}
 
@@ -537,15 +664,39 @@ export function Rate() {
         <Btn kind="ghost" onClick={() => setSheet(null)}>Keep editing</Btn>
       </P1Sheet>
 
-      <P1Sheet open={sheet === "saved"} onClose={() => (editing ? stopEditing() : router.push("/home?arrive=1", { scroll: false }))} title={editing ? "Changes saved" : "Ratings saved"} sub="Rapid Wien 0–2 Sturm Graz · Wed 4 Mar" close={false}>
+      {/* D-65: leaving a guest rating half done. Nothing was submitted, so nothing is kept. */}
+      <P1Sheet open={sheet === "leave"} onClose={() => setSheet(null)} title="Leave without submitting?" close={false}>
+        <p className="p1-sheet-p">Your ratings aren&apos;t saved until you submit. You can come back and rate this match, or pick one of the other two.</p>
+        <Btn kind="danger" onClick={() => router.push(home, { scroll: false })}>Leave</Btn>
+        <Btn kind="ghost" onClick={() => setSheet(null)}>Keep rating</Btn>
+      </P1Sheet>
+
+      <P1Sheet open={sheet === "saved"} onClose={() => (editing ? stopEditing() : router.push(sm ? home : "/home?arrive=1", { scroll: false }))} title={editing ? "Changes saved" : sm ? "Rating saved" : "Ratings saved"} sub={pm ? `${starterName(pm)} · ${pm.when}` : "Rapid Wien 0–2 Sturm Graz · Wed 4 Mar"} close={false}>
         <div className="p1-saved-art" aria-hidden>
           <i className="p1-glow" style={{ "--c": "rgba(7,74,255,.7)", "--s": "240px", left: "50%", top: "50%" } as CSSProperties} />
-          <MatchStamp key={editing ? "upd" : "rated"} label={editing ? "Updated" : "Rated"} />
+          <MatchStamp key={editing ? "upd" : "rated"} label={editing ? "Updated" : "Rated"} ring={pm ? `RATEM · ${starterName(pm).toUpperCase()} · ${pm.stamp} · ` : undefined} />
           {[[22, 18, 16, "#ffd34d"], [70, 30, 12, "#4fc3ff"], [76, 66, 16, "#ffd34d"], [18, 70, 12, "#9b8cff"]].map(([x, y, s, c], i) => (
             <span key={i} className="p1-spark" style={{ left: `${x}%`, top: `${y}%`, color: c as string, animationDelay: `${i * 0.4}s` }}><Icon name="sparkle" size={s as number} /></span>
           ))}
         </div>
-        {editing ? (
+        {pm ? (
+          // D-66: saved after the window. It never moves the fans' numbers. 16 Dec: no Match Insights on any card for now.
+          <>
+            <p className="p1-st-saved-p">Saved to My Journal. The fans&apos; numbers for this match were already final, so they stay as they are.</p>
+            {([["check", "In My Journal and your record", "Counts toward your season, your MOTM picks and your highs and lows."], ["check", "Compared with the final fans", "Line-up compare and Agreement Score use the fans' final numbers."], ["info", "Final once sent", "It was rated after the window, so it never moves the fans' numbers."]] as const).map(([icon, title, text]) => (
+              <div key={title} className={`p1-rule p1-fact p1-st-fact${icon === "info" ? " muted" : ""}`}><span><Icon name={icon} size={16} /></span><span><b>{title}</b><small>{text}</small></span></div>
+            ))}
+            <Btn href="/fans">See how the fans saw it</Btn>
+            <Btn kind="ghost" href={home}>{left1 > 0 ? `Pick your next match · ${left1} left` : "Back to Home"}</Btn>
+          </>
+        ) : sm && !editing ? (
+          // D-66: the open match, inside the fans' window: it counts with the fans like any rating.
+          <>
+            <p className="p1-st-saved-p">It counts with this match&apos;s fans.{left1 > 0 ? ` ${left1} starter rating${left1 === 1 ? "" : "s"} left, on Home or in My Journal.` : " That was your last starter rating."}</p>
+            <div className="p1-rule p1-fact p1-st-fact"><span><Icon name="clock" size={16} /></span><span><b>Editable until the fans close in {closesIn}</b><small>The fans&apos; numbers so far and your Agreement Score show now, and go final when the window closes.</small></span></div>
+            <Btn href={home}>Back to Home</Btn>
+          </>
+        ) : editing ? (
           <p style={{ textAlign: "center", fontSize: 15, lineHeight: "21px", color: "var(--text-secondary)" }}>
             {(() => { const n = savedInfo?.n ?? changes.length; const m = savedInfo ? savedInfo.motm : motmChanged ? motm : null; return <>{n} rating{n === 1 ? "" : "s"} updated{m ? ` · MOTM now ${BY_KEY[m].short}` : ""}. Your season numbers use your latest ratings.</>; })()}
           </p>
@@ -559,12 +710,15 @@ export function Rate() {
             </div>
           </>
         )}
-        <p className="p1-note plain p1-fans-wait"><Icon name="clock" size={16} /><span>You can still edit until the window closes in <b className="num">23h 15m</b>. The fans&apos; numbers show then.</span></p>
-        {editing ? <Btn onClick={stopEditing}>Done</Btn> : <Btn href="/home?arrive=1">Done</Btn>}
-        {!editing && <Btn kind="ghost" onClick={() => { setSheet(null); startEditing(); }}>Edit ratings</Btn>}
+        {!(sm && !editing) && <>
+          <p className="p1-note plain p1-fans-wait"><Icon name="clock" size={16} /><span>You can still edit until the window closes in <b className="num">{closesIn}</b>. The fans&apos; numbers so far show now, final then.</span></p>
+          {editing ? <Btn onClick={stopEditing}>Done</Btn> : <Btn href="/home?arrive=1">Done</Btn>}
+          {!editing && <Btn kind="ghost" onClick={() => { setSheet(null); startEditing(); }}>Edit ratings</Btn>}
+        </>}
       </P1Sheet>
 
       {guide !== null && <Guide step={guide} onSkip={() => setGuide(null)} onNext={() => setGuide(guide >= 3 ? null : guide + 1)} />}
     </div>
+    </NoHistory.Provider>
   );
 }

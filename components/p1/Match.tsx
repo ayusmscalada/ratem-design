@@ -18,7 +18,8 @@ import { usePrototype } from "../Provider";
 import { useReviewParam, useReviewValue } from "../SwipeSet";
 import { Kit, ManagerShirt, TeamLogo } from "../ui";
 import { Avatar, Btn, Chips, Choices, FanTake, Group, Icon, IconBtn, P1Sheet, PageBar, PhotoBg, Row, SectionTitle, TextArea } from "./kit";
-import { useOpenRated, useSubmitted, useWindowClosed, type Submitted } from "./store";
+import { GuestNote, GuestSignup, guestCompare } from "./Guest";
+import { guestMatch, useGuest, useGuestRating, useOpenRated, useSubmitted, useWindowClosed, type Submitted } from "./store";
 
 const FORMATION = [["diaz", "nunez", "salah"], ["macca", "grav", "szobo"], ["robertson", "vvd", "konate", "trent"], ["alisson"]];
 const BY_KEY = Object.fromEntries(RATE_LIST.map((p) => [p.key, p]));
@@ -105,7 +106,8 @@ function YourRatingsTab({ s }: { s: Submitted }) {
   );
 }
 
-function RatingsTab({ s }: { s: Submitted }) {
+/** guest (D-65): a guest's one rating; fans "so far" while the window is open, Agreement Score sits on top instead. */
+function RatingsTab({ s, guest }: { s: Submitted; guest?: { live: boolean } }) {
   const rows = RATE_LIST.filter((p) => s.ratings[p.key] !== undefined);
   const within = rows.filter((p) => Math.abs(s.ratings[p.key] - p.fans) <= 0.5).length;
   const sorted = [...rows].sort((a, b) => Math.abs(s.ratings[b.key] - b.fans) - Math.abs(s.ratings[a.key] - a.fans));
@@ -115,11 +117,11 @@ function RatingsTab({ s }: { s: Submitted }) {
         <small><Icon name="trophy" size={14} />Man of the match</small>
         <div className="p1-picks">
           <div className="p1-pick"><Kit no={BY_KEY[s.motm]?.no} size={40} /><span><small style={{ color: "var(--you-text)" }}>YOU</small><b style={{ color: "var(--you-text)" }}>{BY_KEY[s.motm]?.short}</b><em>Your pick</em></span></div>
-          <div className="p1-pick"><Kit no={4} size={40} /><span><small style={{ color: "var(--fan-text)" }}>FANS</small><b style={{ color: "var(--fan-text)" }}>Van Dijk</b><em>24% of fans</em></span></div>
+          <div className="p1-pick"><Kit no={4} size={40} /><span><small style={{ color: "var(--fan-text)" }}>{guest?.live ? "FANS SO FAR" : "FANS"}</small><b style={{ color: "var(--fan-text)" }}>Van Dijk</b><em>24% of fans</em></span></div>
         </div>
       </section>
       <section className="p1-stackgap" aria-labelledby="pr-title">
-        <SectionTitle title="Player ratings" caption="Final: the window has closed" />
+        <SectionTitle title="Player ratings" caption={guest?.live ? "Fans so far. Final when the window closes." : "Final: the window has closed"} />
         <h2 id="pr-title" className="sr-only">Player ratings</h2>
         <div className="p1-table" role="table" aria-label="Your rating, the fans' rating and the gap, per player">
           <div className="p1-tr head" role="row"><span role="columnheader">Player</span><span role="columnheader">You</span><span role="columnheader">Fans</span><span role="columnheader">Gap</span></div>
@@ -136,18 +138,18 @@ function RatingsTab({ s }: { s: Submitted }) {
           })}
         </div>
         {/* Agreement Score (14 Dec): one format everywhere. This older screen still counts "agreed" as within 0.5 (open: 0.3 everywhere is recommended). */}
-        <p className="p1-rules-line"><AgreementScore n={within} of={rows.length} third={<>Biggest gaps: {sorted.slice(0, 2).map((p) => `${p.short} ${gapText(s.ratings[p.key] - p.fans)}`).join(", ")}</>} /></p>
+        {!guest && <p className="p1-rules-line"><AgreementScore n={within} of={rows.length} third={<>Biggest gaps: {sorted.slice(0, 2).map((p) => `${p.short} ${gapText(s.ratings[p.key] - p.fans)}`).join(", ")}</>} /></p>}
       </section>
-      <Link href="/fans" className="p1-entry" scroll={false}>
+      {!guest && <Link href="/fans" className="p1-entry" scroll={false}>
         <span className="p1-stack">{["SK", "LM", "TB"].map((i) => <Avatar key={i} initials={i} size="s" />)}</span>
         <span><b>See what fans think</b><small>666 ratings · 212 takes</small></span>
         <Icon name="chevron-right" size={18} className="p1-chev" />
-      </Link>
+      </Link>}
     </>
   );
 }
 
-function LineupTab({ s, none, fans = true }: { s: Submitted; none: boolean; fans?: boolean }) {
+export function LineupTab({ s, none, fans = true, live }: { s: Submitted; none: boolean; fans?: boolean; live?: boolean }) {
   if (none) return <div className="state-panel"><strong>Line-up unavailable</strong><span>We don&apos;t get line-ups for this competition yet, so players can&apos;t be rated for this match.</span></div>;
   return (
     // D-62: the shared LineupPitch (same field, player block and numbers as Club Hub and My Journal). The fans'
@@ -155,12 +157,12 @@ function LineupTab({ s, none, fans = true }: { s: Submitted; none: boolean; fans
     <section className="p1-lineup lp-surface" aria-label={fans ? "Line-up: your rating and the fans' per player" : "Line-up: your rating per player"}>
       <h2 className="sr-only">Line-up</h2>
       {/* D-69: the legend above a dual line-up; your number leads (24 vs 20). */}
-      {fans && <PitchLegend items={[{ who: "you", label: "You" }, { who: "fan", label: "Fans" }]} />}
+      {fans && <PitchLegend items={[{ who: "you", label: "You" }, { who: "fan", label: live ? "Fans so far" : "Fans" }]} />}
       <LineupPitch label={fans ? "Line-up: your rating and the fans' per player" : "Line-up: your rating per player"}
         rows={FORMATION.map((row) => ({ players: row.map((k) => {
           const p = BY_KEY[k];
           return <PitchPlayer key={k} no={p.no ?? 0} name={p.short} keeper={p.pos === "GK"}
-            nums={[{ who: "you", value: s.ratings[k], motm: s.motm === k }, ...(fans ? [{ who: "fan" as const, value: p.fans }] : [])]} />;
+            nums={[{ who: "you", value: s.ratings[k], motm: s.motm === k }, ...(fans ? [{ who: "fan" as const, value: p.fans, live }] : [])]} />;
         }) }))} />
     </section>
   );
@@ -213,6 +215,8 @@ export function MatchPage() {
   const [picked, setTab] = useState<"ratings" | "lineup" | "takes" | null>(null);
   const tab = picked ?? (tabLink === "lineup" || lineupNone ? "lineup" : tabLink === "takes" ? "takes" : "ratings");
   const TABS = [["ratings", "Ratings", "star"], ["lineup", "Line-up", "users"], ["takes", "Takes", "message"]] as const;
+  const guest = useGuest();
+  if (guest) return <GuestCompare />;
   return (
     <div className="p1 page-in">
       <Hero rated={rated} closed={closed} />
@@ -224,6 +228,81 @@ export function MatchPage() {
       <div className="p1-content" style={{ gap: 20 }}>
         {!rated && !(tab === "lineup" && lineupNone) ? <Gate /> : s && (tab === "ratings" ? (holding ? <YourRatingsTab s={s} /> : <RatingsTab s={s} />) : tab === "lineup" ? <LineupTab s={s} none={lineupNone} fans={!holding} /> : <TakesTab holding={holding} />)}
       </div>
+    </div>
+  );
+}
+
+/**
+ * D-65 · Your rating vs the fans, a guest's screen right after submitting. Agreement Score on top ("so far" while the
+ * window is open), the guest note, Ratings or Line-up (no Takes, no share), then Keep this rating: sign up to save it.
+ */
+function GuestCompare() {
+  const g = useGuestRating();
+  const tabLink = useReviewValue("tab");
+  const [picked, setTab] = useState<"ratings" | "lineup" | null>(null);
+  const [sheet, setSheet] = useState<null | "join" | "login">(null);
+  const tab = picked ?? (tabLink === "lineup" ? "lineup" : "ratings");
+  if (!g) {
+    return (
+      <div className="p1 page-in">
+        <PageBar title="Your rating vs the fans" back="/home" />
+        <div className="p1-content">
+          <div className="state-panel"><strong>Nothing rated yet</strong><span>Pick one of the 3 latest matches on Home and rate it. Then you&apos;ll see how you compare with the fans.</span></div>
+          <Btn href="/home">Rate one match</Btn>
+        </div>
+      </div>
+    );
+  }
+  const m = guestMatch(g.m);
+  const c = guestCompare(g);
+  const live = m.open;
+  return (
+    <div className="p1 page-in">
+      <header className="p1-mhero">
+        <PhotoBg src="/photos/match-stadium-night.jpg" fade="head" position="center 60%" />
+        <CompetitionArt kind="league" />
+        <div className="p1-mhero-top">
+          <IconBtn icon="arrow-left" label="Back" href="/home" />
+          <span>{m.competition} · {m.when}</span>
+          <span className="p1-mhero-gap" aria-hidden />
+        </div>
+        <div className="p1-md-score">
+          <span className="p1-md-side"><TeamLogo name={m.home} size={60} />{m.home}</span>
+          <span style={{ display: "grid", justifyItems: "center", gap: 6 }}><strong className="num">{m.hs}<i>–</i>{m.as}</strong><span className="badge muted">Full time</span></span>
+          <span className="p1-md-side"><TeamLogo name={m.away} size={60} />{m.away}</span>
+        </div>
+        <div className="p1-pills">
+          <MatchBadge state={live ? "rated" : "final"} label="Rated as a guest" />
+          <span className={`p1-pill${live ? " gold" : ""}`}><Icon name={live ? "clock" : "check"} size={13} />{live ? "Fans so far" : "Fans final"}</span>
+        </div>
+      </header>
+      <nav className="p1-tabs" aria-label="Match">
+        <div className="seg-pill" role="tablist">
+          {([["ratings", "Ratings", "star"], ["lineup", "Line-up", "users"]] as const).map(([id, label, icon]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? "on" : undefined} onClick={() => setTab(id)}><Icon name={icon} size={16} />{label}</button>)}
+        </div>
+      </nav>
+      <div className="p1-content" style={{ gap: 20 }}>
+        <section className="p1-guest-score" aria-label="Your rating vs the fans">
+          <small>Your rating vs the fans</small>
+          <AgreementScore n={c.n} of={c.of} live={live} size="lg" />
+          <div className="p1-mc-nums">
+            <span><small>You</small><b className="num you">{c.you.toFixed(1)}</b></span>
+            <span><small>{live ? "Fans so far" : "Fans"}</small><b className="num fan">{c.fans.toFixed(1)}</b></span>
+            <span><small>Your MOTM</small><b>{BY_KEY[g.motm]?.short}</b></span>
+          </div>
+        </section>
+        <GuestNote />
+        {tab === "ratings" ? <RatingsTab s={g} guest={{ live }} /> : <LineupTab s={g} none={false} />}
+        <section className="p1-editable p1-keep" aria-label="Keep this rating">
+          <div className="p1-editable-top">
+            <span className="p1-keep-ico" aria-hidden><Icon name="user-plus" size={18} /></span>
+            <span><b>Keep this rating</b><small>A free account saves it, opens My Journal and gives you 2 more starter ratings.</small></span>
+          </div>
+          <Btn icon="user-plus" onClick={() => setSheet("join")}>Create free account</Btn>
+          <Btn kind="secondary" onClick={() => setSheet("login")}>Log in</Btn>
+        </section>
+      </div>
+      <GuestSignup open={!!sheet} mode={sheet === "login" ? "login" : "join"} onClose={() => setSheet(null)} />
     </div>
   );
 }

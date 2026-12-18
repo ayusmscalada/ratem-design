@@ -20,7 +20,7 @@ export type StoryCrestInfo = { state: "new" | "seen"; href: string; label: strin
 export function useStoryCrest(id: string): StoryCrestInfo | null {
   const { storySeen, fixtures, edges } = usePrototype();
   const matches = useJournalMatches();
-  const m = edges.account !== "out" ? matches.find((x) => x.id === id) : undefined;
+  const m = edges.account !== "out" && edges.account !== "guest" ? matches.find((x) => x.id === id) : undefined;
   if (m) {
     const live = id === "open" && fixtures.find((f) => f.id === "open")?.status === "open";
     const seen = storySeen[id] ?? (id === "open" ? 0 : 2);

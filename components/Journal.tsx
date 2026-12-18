@@ -140,7 +140,7 @@ export const label = (m: Pick<JournalMatch, "venue" | "opp">) => `${m.venue} ${m
  * 1 Dec (client): a slightly shorter header with two stats only, Match streak and Matches rated. MOTM with the fans
  * left the header: it repeated the MOTM Profile tile in Your season insights.
  */
-function JournalHeader({ rated }: { rated: number }) {
+export function JournalHeader({ rated, streak }: { rated: number; streak?: number }) {
   return (
     <header className="hub-header j-header j-header-compact">
       <Photo className="hub-photo" src={JOURNAL_PHOTOS.home.src} position={JOURNAL_PHOTOS.home.pos} priority />
@@ -157,7 +157,7 @@ function JournalHeader({ rated }: { rated: number }) {
         </div>
       </div>
       <dl className="j-stats two">
-        <div><dt>Match streak</dt><dd className="num">{Math.min(STREAK, rated)}<small> in a row</small></dd></div>
+        <div><dt>Match streak</dt><dd className="num">{streak ?? Math.min(STREAK, rated)}<small>{streak === 0 ? " so far" : " in a row"}</small></dd></div>
         <div><dt>Matches rated</dt><dd className="num">{rated}<small> of {RATED_FIXTURES + 1}</small></dd></div>
       </dl>
       <p className="j-fresh"><i aria-hidden />Your Journal updates as soon as you rate</p>
@@ -293,7 +293,7 @@ const POS_GROUPS: { pos: LineupRating["pos"]; label: string }[] = [
  * this card stays open; closing and reopening it shows Pitch again (it isn't remembered across cards or sessions).
  * Review link ?lineup=list opens on List.
  */
-function LineupCompare({ m, focus, cmp = true }: { m: JournalMatch; focus?: DrillFocus | null; cmp?: boolean }) {
+export function LineupCompare({ m, focus, cmp = true, picks = true }: { m: JournalMatch; focus?: DrillFocus | null; cmp?: boolean; picks?: boolean }) {
   const listLink = useReviewParam("lineup", "list");
   // 3 Dec (view modes): the "v Fans adds the fans' numbers" hint only makes sense once the switch exists (5+ rated).
   const hasSwitch = season(useJournalMatches()).rated >= MIN_MATCHES;
@@ -339,7 +339,8 @@ function LineupCompare({ m, focus, cmp = true }: { m: JournalMatch; focus?: Dril
   );
   return (
     <div className="jl">
-      <PicksCompare you={yourPicks} fans={cmp ? fanPicks : undefined} className="jl-picks" />
+      {/* 16 Dec: off under a Home card, which already shows the same picks in its You vs Fans table. */}
+      {picks && <PicksCompare you={yourPicks} fans={cmp ? fanPicks : undefined} className="jl-picks" />}
       <div className={`jl-top${cmp ? "" : " solo"}`}>
         {/* Agreement Score (14 Dec): the line-up summary has the third line, the biggest gap. */}
         {cmp && <p className="jl-sum"><AgreementScore n={aligned} of={lineup.length} live={prov} third={<>Biggest gap {big.short} <RatingGap you={big.you} fans={big.fans} /></>} /></p>}
@@ -3385,7 +3386,12 @@ function PatternSheet({ p, seq, at, noMeta, onPick, onClose }: { p: MyPlayer; se
  * player after a win, a draw and a loss. The whole-team version is Rating by Result in Manager & Team.
  * D-71 (14 Dec, client): always one player, no All option (in the pill, the list or any link into the card; an old
  * link with All opens the default player).
- *   - Default player: the biggest win-loss gap among the players who can be compared; nobody yet = the one you've rated most.
+ *   - Default player: the biggest win-loss gap among the players who can be compared (2+ wins and 2+ losses with your
+ *     rating, so the gap never rests on one match); a tie goes to the player you've rated more. Nobody yet = the one
+ *     you've rated most (15 Dec, PM + client: the largest *meaningful* gap, not the most-rated player).
+ *   - View all players (15 Dec, PM + client): the ranking by gap, biggest first, stays one tap away under the card. Tap
+ *     a player and the card shows him; the card's player is marked Showing in the list. Players who can't be compared
+ *     yet are listed underneath with what's missing. Review link ?wlall=1 opens it.
  *   - The picker lists players with 5+ of your ratings, most-rated first, each with his ratings, wins and losses.
  *   - Compare rule (approved minimum, unchanged): 2+ wins and 2+ losses for him. Under that the headline says what's
  *     missing ("Only 1 loss so far for Núñez") and the rows stay as facts.
@@ -3399,8 +3405,11 @@ const resultRows = eligible.map((p) => {
   const ok = w !== null && l !== null && rs[0].n >= RESULT_MIN && rs[2].n >= RESULT_MIN;
   return { p, rs, swing: ok ? Math.round((w! - l!) * 10) / 10 : null };
 });
-const RESULT_DEFAULT = [...resultRows].filter((x) => x.swing !== null).sort((a, b) => Math.abs(b.swing!) - Math.abs(a.swing!))[0]
-  ?? [...resultRows].sort((a, b) => b.p.apps - a.p.apps)[0];
+/** Everyone who can be compared, biggest gap first (either way round); a tie goes to the player you've rated more. */
+const RESULT_RANKED = resultRows.filter((x) => x.swing !== null).sort((a, b) => Math.abs(b.swing!) - Math.abs(a.swing!) || b.p.apps - a.p.apps);
+/** Not enough wins or losses yet, most-rated first. */
+const RESULT_WAITING = resultRows.filter((x) => x.swing === null).sort((a, b) => b.p.apps - a.p.apps);
+const RESULT_DEFAULT = RESULT_RANKED[0] ?? RESULT_WAITING[0];
 const RESULT_OPTIONS = [...resultRows].sort((a, b) => b.p.apps - a.p.apps).map((x) => ({
   id: x.p.short, label: x.p.name, short: x.p.short, no: x.p.no, keeper: x.p.pos === "GK",
   meta: `${x.p.apps} ratings · ${x.rs[0].n} ${x.rs[0].n === 1 ? "win" : "wins"}, ${x.rs[2].n} ${x.rs[2].n === 1 ? "loss" : "losses"}`,
@@ -3415,8 +3424,88 @@ function resultsShort(short: string, w: number, l: number) {
   return `Not enough wins and losses yet for ${short}`;
 }
 
+/** "1.5 lower in losses" / "0.4 higher in losses" / "the same in wins and losses". */
+function swingWords(s: number) {
+  return Math.abs(s) < ALIGNED_WITHIN ? "about the same" : s > 0 ? "lower in losses" : "higher in losses";
+}
+
+/**
+ * View all players (15 Dec): every player you can compare, ranked by the gap between your average after wins and after
+ * losses, biggest first. Same sheet style as every list sheet. Tapping a row closes the sheet and the card shows him.
+ */
+function ResultsAllSheet({ open, showing, onPick, onClose }: { open: boolean; showing: string; onPick: (short: string) => void; onClose: () => void }) {
+  return (
+    <Sheet open={open} onClose={onClose} label="All players, by wins and losses gap">
+      <div className="sheet-header">
+        <div>
+          <h2>All players by gap</h2>
+          <p>Your average after wins vs after losses · biggest gap first</p>
+        </div>
+        <button aria-label="Close" onClick={onClose}><Img src="close.svg" size={24} /></button>
+      </div>
+      <div className="jd">
+        {RESULT_RANKED.length > 0 ? (
+          <ol className="wl-rank" aria-label="Players ranked by gap">
+            {RESULT_RANKED.map((x, i) => {
+              const s = x.swing!;
+              const on = x.p.short === showing;
+              return (
+                <li key={x.p.short}>
+                  <button type="button" aria-current={on ? "true" : undefined} className={on ? "on" : undefined} onClick={() => onPick(x.p.short)}
+                    aria-label={`${i + 1}. ${x.p.name}: ${f1(x.rs[0].avg!)} after wins, ${f1(x.rs[2].avg!)} after losses, ${Math.abs(s) < ALIGNED_WITHIN ? "about the same" : `${f1(Math.abs(s))} ${swingWords(s)}`}${on ? ". Showing on the card" : ". Show on the card"}`}>
+                    <span className="wl-n num" aria-hidden>{i + 1}</span>
+                    <Kit no={x.p.no} size={36} keeper={x.p.pos === "GK"} />
+                    <span className="wl-who" aria-hidden>
+                      {on && <em className="wl-on">Showing</em>}<b>{x.p.name}</b>
+                      <small><b className="num">{f1(x.rs[0].avg!)}</b> after wins · <b className="num">{f1(x.rs[2].avg!)}</b> after losses</small>
+                    </span>
+                    <span className="wl-gap" aria-hidden>
+                      {Math.abs(s) < ALIGNED_WITHIN ? <b className="num">=</b> : <b className="num">{f1(Math.abs(s))}</b>}
+                      <small>{swingWords(s)}</small>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <p className="answer-line">Nobody to rank yet. A player joins once he has {RESULT_MIN} wins and {RESULT_MIN} losses with your rating.</p>
+        )}
+        {RESULT_WAITING.length > 0 && (
+          <>
+            <h3 className="wl-sub">Not enough results yet</h3>
+            <ul className="wl-rank wait" aria-label="Players without enough wins and losses yet">
+              {RESULT_WAITING.map((x) => {
+                const on = x.p.short === showing;
+                const miss = resultsShort(x.p.short, x.rs[0].n, x.rs[2].n).replace(` for ${x.p.short}`, "");
+                return (
+                  <li key={x.p.short}>
+                    <button type="button" aria-current={on ? "true" : undefined} className={on ? "on" : undefined} onClick={() => onPick(x.p.short)}
+                      aria-label={`${x.p.name}: ${miss}${on ? ". Showing on the card" : ". Show on the card"}`}>
+                      <span className="wl-n" aria-hidden />
+                      <Kit no={x.p.no} size={36} keeper={x.p.pos === "GK"} />
+                      <span className="wl-who" aria-hidden>
+                        {on && <em className="wl-on">Showing</em>}<b>{x.p.name}</b>
+                        <small>{miss}</small>
+                      </span>
+                      <Img src="chevron-right.svg" size={14} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+        <p className="moment-note"><Img src="info.svg" size={12} />Players with {MIN_MATCHES}+ of your ratings. A player is ranked once he has {RESULT_MIN}+ wins and {RESULT_MIN}+ losses with your rating. Tap a player to see him on the card.</p>
+      </div>
+    </Sheet>
+  );
+}
+
 function ResultsPlayers() {
   const { playerFilter, setPlayerFilter } = usePrototype();
+  const [allOpen, setAllOpen] = useUrlParam("wlall");
+  const closeAll = useCallback(() => setAllOpen(null), [setAllOpen]);
   const linked = useReviewValue("resultsof");
   const asked = playerFilter.jresult ?? linked;
   const value = asked && resultRows.some((x) => x.p.short === asked) ? asked : RESULT_DEFAULT?.p.short ?? "";
@@ -3434,7 +3523,8 @@ function ResultsPlayers() {
       context={`${picked.p.name} · your ${picked.p.apps} ratings by result · ${SEASON}`}
       filter={<PlayerFilter label="Player" noAll options={RESULT_OPTIONS} value={value} onChange={(id) => setPlayerFilter("jresult", id)}
         foot={`Players with ${MIN_MATCHES}+ of your ratings. The whole team is in Manager & Team.`} />}
-      note={<>Your average rating for the player in each result. The swing = in wins minus in losses. It compares once he has {RESULT_MIN}+ wins and {RESULT_MIN}+ losses with your rating; until then the rows are just the facts. It shows a pattern in your ratings, not the reason for it. The whole team is in Rating by Result (Manager &amp; Team). Players need {MIN_MATCHES}+ of your ratings.</>}>
+      action={<button type="button" className="j-see-all wl-all-btn" aria-haspopup="dialog" onClick={() => setAllOpen("1")}>View all players<Img src="chevron-right.svg" size={12} /></button>}
+      note={<>Your average rating for the player in each result. The swing = in wins minus in losses. It opens on the player with the biggest swing; View all players ranks everyone by it. It compares once he has {RESULT_MIN}+ wins and {RESULT_MIN}+ losses with your rating; until then the rows are just the facts. It shows a pattern in your ratings, not the reason for it. The whole team is in Rating by Result (Manager &amp; Team). Players need {MIN_MATCHES}+ of your ratings.</>}>
       {loading ? <Skeleton rows={4} /> : (
         <div className="swap-in j-stack">
           <div className="answer">
@@ -3462,6 +3552,8 @@ function ResultsPlayers() {
           </ul>
         </div>
       )}
+      <ResultsAllSheet open={allOpen === "1"} showing={value} onClose={closeAll}
+        onPick={(short) => { setPlayerFilter("jresult", short); setAllOpen(null); }} />
     </Moment>
   );
 }

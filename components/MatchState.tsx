@@ -93,13 +93,13 @@ export function AgreementScore({ n, of, live, extra, third, size, className }: {
  * The marker on match cards: shown on final fan results only. The coloured dot stays (green close, yellow mixed, red
  * different); the words went on 14 Dec, the Agreement Score says it. `tone` overrides the placeholder cut-offs.
  */
-export function AgreeMarker({ n, of, tone }: { n: number; of: number; tone?: AgreeTone }) {
+export function AgreeMarker({ n, of, tone, live }: { n: number; of: number; tone?: AgreeTone; live?: boolean }) {
   const t = tone ?? agreeTone(n, of);
   return (
     <p className={`agree-marker ${t}`}>
       <i aria-hidden />
       <span className="sr-only">{AGREE_LABEL[t]}. </span>
-      <AgreementScore n={n} of={of} />
+      <AgreementScore n={n} of={of} live={live} />
     </p>
   );
 }

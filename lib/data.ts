@@ -103,7 +103,7 @@ export type EdgeStates = {
   managerTrend: "many" | "one" | "none";
   draws: boolean;
   /** Who is looking: signed in, signed out (Club Hub stays public), or an account that can't follow. */
-  account: "in" | "out" | "restricted";
+  account: "in" | "out" | "restricted" | "guest";
   /** Whether the next Follow / Unfollow request succeeds, to show the error path. */
   followResult: "ok" | "fail";
   /** Current season, or a past season whose standings are final. */

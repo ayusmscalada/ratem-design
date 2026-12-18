@@ -3564,3 +3564,21 @@ a.fm-note::after { inset: -14px -4px; }
 /* ---------- Agreement Score inside the Phase 1 blocks ---------- */
 .peer-agree-txt .ag-score { gap: 0; }
 .p1-rules-line .ag-score, .p1-note .ag-score { color: #c9d3f2; }
+
+/* Wins and Losses · View all players (15 Dec, PM + client): the ranking by gap, one tap from the one-player card. */
+.wl-all-btn { gap: 6px; }
+.wl-rank { list-style: none; display: grid; gap: 6px; }
+.wl-rank button { display: grid; grid-template-columns: 18px 36px 1fr auto; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 12px 8px 8px; border-radius: 14px; text-align: left; color: #fff; background: rgba(255,255,255,.04); }
+.wl-rank button.on { background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); }
+.wl-rank button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.wl-n { font-size: 13px; font-weight: 800; color: var(--text-meta); text-align: center; }
+.wl-who { display: grid; min-width: 0; gap: 2px; }
+.wl-who > b { font-size: 14px; font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.wl-who small { font-size: 11.5px; color: var(--text-meta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wl-who small b { color: #fff; font-weight: 700; }
+.wl-on { justify-self: start; margin-bottom: 1px; padding: 1px 7px; border-radius: 99px; font-style: normal; font-size: 10.5px; font-weight: 700; color: #0b1640; background: #fff; }
+.wl-gap { display: grid; justify-items: end; line-height: 1.1; }
+.wl-gap b { font-size: 18px; font-weight: 800; color: var(--gap-neutral); }
+.wl-gap small { font-size: 10.5px; color: var(--text-meta); white-space: nowrap; }
+.wl-sub { margin: 18px 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-meta); }
+.wl-rank.wait button { grid-template-columns: 18px 36px 1fr 14px; }

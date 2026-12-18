@@ -8,6 +8,9 @@ import { Img } from "./ui";
 import { HUB_TAB_ICON, JOURNAL_TAB_ICON } from "./TabIcons";
 import { TABS, type EdgeStates, type ShiftCase } from "@/lib/data";
 import { JOURNAL_TABS } from "@/lib/journal";
+import { GuestJournal } from "./p1/Guest";
+import { StarterJournal } from "./p1/Starter";
+import { clearGuestRating, clearRulesSeen, clearStarter, useStarter } from "./p1/store";
 
 /* ---------- review panel (outside the app) ----------
    25 Nov: a card as tall as the phone. The head (brand, title, "Now viewing" with previous / next) stays put and only
@@ -15,7 +18,8 @@ import { JOURNAL_TABS } from "@/lib/journal";
    switches in collapsible groups, each change marked, with one reset. */
 
 type Tone = "t-hub" | "t-you" | "t-fan";
-type Screen = { href: string; match?: string; label: string; meta?: string; sub: string; icon: ReactNode };
+/** guest (D-65): the link opens as a guest ("fresh" also clears the guest's rating on this phone). */
+type Screen = { href: string; match?: string; label: string; meta?: string; sub: string; icon: ReactNode; guest?: true | "fresh"; starter?: true };
 type Section = { id: string; title: string; tone: Tone; screens: Screen[] };
 
 const ICON = {
@@ -29,20 +33,58 @@ const ICON = {
 
 const SECTIONS: Section[] = [
   {
+    // 18 Dec: the new logo on the splash, then five value-led pages (one benefit each, launch features only).
+    id: "welcome", title: "Welcome", tone: "t-hub",
+    screens: [
+      { href: "/welcome", match: "/welcome", label: "Splash + onboarding", meta: "New logo", sub: "The new logo, then five pages: one club, same game, your season, the fan you are, your fanbase. Skip jumps to the last.", icon: ICON.reveal },
+      { href: "/welcome?page=2", label: "Same game", meta: "2 of 5", sub: "Your ratings vs the fans on the line-up, more than 0.3 apart marked, Agreement Score and a friend.", icon: ICON.whistle },
+      { href: "/welcome?page=5", label: "Your fanbase, sign up", meta: "5 of 5", sub: "Create your account, pick your club, then rate your first match.", icon: ICON.hub },
+      { href: "/welcome?page=5&ways=3", label: "Three ways in", meta: "Guest", sub: "Create account, Log in, or look around as a guest and try one rating.", icon: ICON.hub },
+    ],
+  },
+  {
     // 30 Nov: the Phase 1 main screens, redesigned in the one app style (New Phase 1 Figma page).
     id: "p1", title: "Home & rating", tone: "t-hub",
     screens: [
       { href: "/home", match: "/home", label: "Home", sub: "Your matches, the match to rate and your season, with fans rating live.", icon: <path d="M4 10.3 12 4l8 6.3V19a1.4 1.4 0 0 1-1.4 1.4H15v-5.2a1.1 1.1 0 0 0-1.1-1.1h-3.8A1.1 1.1 0 0 0 9 15.2v5.2H5.4A1.4 1.4 0 0 1 4 19z" /> },
-      { href: "/home?first=1", label: "First match", meta: "New fan", sub: "A new fan's first match: 48 hours from sign-up.", icon: ICON.reveal },
+      { href: "/home?first=1", label: "First match", meta: "New fan", sub: "A new fan's Home: 3 starter ratings on this season's matches (D-66).", icon: ICON.reveal },
       { href: "/home?tab=following", label: "Following", sub: "Takes from fans you follow, once you've rated or the window closed.", icon: <><circle cx="9" cy="8" r="3.5" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .8 3 2.8 3 6" /></> },
       { href: "/home?life=final", label: "Rated match", meta: "Compare ready", sub: "The rated card keeps Match insights and Compare line-ups (D-53 lifecycle: ?life=).", icon: ICON.whistle },
       { href: "/compare?with=sam&m=rated", match: "/compare", label: "Compare ratings", meta: "You vs Sam", sub: "You and a fan you follow, player by player, List or Pitch.", icon: <><circle cx="8" cy="8" r="3.2" /><circle cx="16" cy="8" r="3.2" /><path d="M2.5 19c0-3 2.5-5.4 5.5-5.4s5.5 2.4 5.5 5.4M10.5 19c0-3 2.5-5.4 5.5-5.4s5.5 2.4 5.5 5.4" /></> },
       { href: "/match-states?status=b", match: "/match-states", label: "Card status styles", meta: "Open · Rated · Missed", sub: "The match card status candidates side by side, on Home and Club Hub.", icon: <><rect x="3" y="4" width="18" height="7" rx="2" /><rect x="3" y="13" width="18" height="7" rx="2" strokeDasharray="2.5 2" /></> },
       { href: "/rate", match: "/rate", label: "Rate the match", meta: "List", sub: "Rate the open match player by player, then pick your MOTM.", icon: ICON.reveal },
       { href: "/rate?view=pitch", label: "Rate on the pitch", meta: "Pitch", sub: "The same rating, on the line-up: tap a kit to rate.", icon: <><rect x="4" y="3.5" width="16" height="17" rx="2" /><path d="M4 12h16" /><circle cx="12" cy="12" r="2.6" /></> },
-      { href: "/rate?guide=1", label: "First-time guide", sub: "Four steps the first time you rate.", icon: ICON.drill },
+      { href: "/rate?guide=1", label: "First-time guide", sub: "How rating works opens by itself (48 hours, 3 starter ratings), then four steps.", icon: ICON.drill },
       { href: "/match", match: "/match", label: "Match", meta: "@ Rapid Wien", sub: "You vs the fans, player by player, once you've rated.", icon: ICON.whistle },
       { href: "/fans", match: "/fans", label: "What fans think", sub: "Fans' takes: most similar to you, biggest disagreement, everyone.", icon: <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /> },
+    ],
+  },
+  {
+    // D-65 (client, 15 Dec): a guest rates one of the 3 latest matches, sees how they compare, then signs up to keep it.
+    id: "guest", title: "Guest", tone: "t-hub",
+    screens: [
+      { href: "/home?account=guest", label: "Guest Home", meta: "3 to rate", sub: "No account: pick one of the 3 latest matches to rate. Nothing is saved yet.", icon: ICON.reveal, guest: "fresh" },
+      { href: "/rate?account=guest&m=rapid", label: "Guest rating", meta: "Window open", sub: "Rate it like anyone else, then Submit rating. Saved on this phone, never with the fans.", icon: ICON.drill, guest: "fresh" },
+      { href: "/match?account=guest&guest=rated&m=rapid", label: "Your rating vs the fans", meta: "Fans so far", sub: "Straight after submitting: Agreement Score, the fans' numbers so far, then Keep this rating.", icon: ICON.whistle, guest: true },
+      { href: "/match?account=guest&guest=rated&m=hartberg", label: "Rated a closed match", meta: "Fans final", sub: "A guest rating on one of the two older matches: the fans' numbers are final. Signing up saves it as a late rating.", icon: ICON.whistle, guest: true },
+      { href: "/home?account=guest&guest=rated", label: "Guest Home, rated", meta: "Rated on top", sub: "The rated card on top with the Agreement Score; the other two say Sign up to rate.", icon: ICON.hub, guest: true },
+      { href: "/my-journal?account=guest", label: "My Journal, closed", meta: "Guest", sub: "My Journal and match stories open with a free account.", icon: ICON.journal, guest: true },
+    ],
+  },
+  {
+    // D-66 (15 Dec): a new fan's 3 starter ratings, on any of this season's matches. Each link starts fresh.
+    id: "starter", title: "New fan · starter ratings", tone: "t-hub",
+    screens: [
+      { href: "/home?state=new", label: "3 starter ratings", meta: "Just signed up", sub: "Home offers the 3 latest matches: the open one with the fans' deadline, the older two with the fans' numbers final.", icon: ICON.reveal, starter: true },
+      { href: "/rate?m=hartberg&new=1&sheet=review", label: "Submit a past match", meta: "Fans final", sub: "Uses 1 of the 3. It goes to My Journal and the compare, never the fans' numbers. Final once sent.", icon: ICON.drill, starter: true },
+      { href: "/rate?m=hartberg&new=1&sheet=saved", label: "Saved after the window", meta: "Rated late", sub: "See how the fans saw it, or pick the next match.", icon: ICON.drill, starter: true },
+      { href: "/rate?new=1&sheet=saved", label: "Saved inside the window", meta: "Counts with fans", sub: "The open match counts with the fans and stays editable until they close.", icon: ICON.drill, starter: true },
+      { href: "/home?state=new&starter=1", label: "1 rated, 2 left", meta: "Rated late", sub: "The rated card moves to the top: You, Fans, Agreement Score, Fans' story and Compare line-ups.", icon: ICON.hub, starter: true },
+      { href: "/my-journal?starter=1", label: "My Journal, pick any match", meta: "Rate now", sub: "Every other match this season with Rate now. No line-up: Can't be rated.", icon: ICON.journal, starter: true },
+      { href: "/home?state=new&starter=2", label: "2 rated, 1 left", sub: "Newest rating first, then the latest match still to rate.", icon: ICON.hub, starter: true },
+      { href: "/home?state=new&starter=3", label: "All 3 rated", meta: "Record ready", sub: "Said once, then Your record from those 3. New matches open for 48 hours.", icon: ICON.hub, starter: true },
+      { href: "/home?state=new&starter=few", label: "Only 1 match played", sub: "Early in the season: one card, 1 to rate.", icon: ICON.hub, starter: true },
+      { href: "/rate?m=hartberg&new=1&sheet=review&submit=fail", label: "Couldn't send", meta: "Error", sub: "Tap Submit rating: nothing is used up, try again.", icon: ICON.drill, starter: true },
     ],
   },
   {
@@ -118,7 +160,7 @@ const GROUPS: Group[] = [
   {
     id: "account", title: "Account & season",
     items: [
-      { id: "account", label: "Viewer", opts: [{ v: "in", short: "Signed in" }, { v: "out", short: "Signed out" }, { v: "restricted", short: "Restricted" }], get: (e) => e.account, set: (v) => ({ account: v as EdgeStates["account"] }) },
+      { id: "account", label: "Viewer", opts: [{ v: "in", short: "Signed in" }, { v: "out", short: "Signed out" }, { v: "restricted", short: "Restricted" }, { v: "guest", short: "Guest", hint: "No account: rates 1 of the 3 latest matches (D-65)" }], get: (e) => e.account, set: (v) => ({ account: v as EdgeStates["account"] }) },
       { id: "followResult", label: "Follow request", opts: [{ v: "ok", short: "Succeeds" }, { v: "fail", short: "Fails", hint: "Connection error" }], get: (e) => e.followResult, set: (v) => ({ followResult: v as EdgeStates["followResult"] }) },
       { id: "season", label: "Season", opts: [{ v: "current", short: "Current" }, { v: "archived", short: "Ended", hint: "Season archived" }], get: (e) => e.season, set: (v) => ({ season: v as EdgeStates["season"] }) },
       { id: "sample", label: "Sample size", opts: [{ v: "full", short: "Full", hint: "16 rated matches" }, { v: "low", short: "Early", hint: "Early season, 3 matches" }], get: (e) => e.sample, set: (v) => ({ sample: v as EdgeStates["sample"] }) },
@@ -136,7 +178,7 @@ function Glyph({ children, size = 16 }: { children: ReactNode; size?: number }) 
 function NowViewing({ pathname }: { pathname: string }) {
   const i = ALL.findIndex((x) => x.screen.match === pathname);
   if (i < 0) {
-    const section = SECTIONS.find((s) => s.id === (pathname.startsWith("/my-journal") ? "journal" : /^\/(home|rate|match|fans)/.test(pathname) ? "p1" : "hub"))!;
+    const section = SECTIONS.find((s) => s.id === (pathname.startsWith("/welcome") ? "welcome" : pathname.startsWith("/my-journal") ? "journal" : /^\/(home|rate|match|fans)/.test(pathname) ? "p1" : "hub"))!;
     return (
       <div className={`rv-now ${section.tone}`}>
         <div className="rv-now-top"><span className="rv-now-sec"><i />{section.title}</span></div>
@@ -173,6 +215,15 @@ function ReviewPanel() {
   const body = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<Record<string, boolean>>({ journal: true });
   const changed = ALL_SETTINGS.filter((s) => isChanged(s, edges)).length;
+  // D-65: guest links open as a guest; any other link leaves guest mode (signed in again).
+  const viewAs = (x: Screen) => {
+    if (x.guest === "fresh") { clearGuestRating(); clearRulesSeen(); }
+    if (x.starter) clearRulesSeen();
+    // D-66: starter links start fresh; any other link ends starter mode.
+    clearStarter();
+    if (x.guest) setEdges({ account: "guest" });
+    else if (edges.account === "guest") setEdges({ account: "in" });
+  };
 
   // Keep the current screen's link in view. Scrolls only the panel body (scrollIntoView could also move the stage).
   useEffect(() => {
@@ -201,7 +252,7 @@ function ReviewPanel() {
               {s.screens.map((x) => {
                 const on = x.match === pathname;
                 return (
-                  <Link key={x.href} href={x.href} scroll={false} className={on ? "on" : undefined} aria-current={on ? "page" : undefined}>
+                  <Link key={x.href} href={x.href} scroll={false} className={on ? "on" : undefined} aria-current={on ? "page" : undefined} onClick={() => viewAs(x)}>
                     <span className="rv-ico"><Glyph>{x.icon}</Glyph></span>
                     <span className="rv-label">{x.label}{x.meta && <small>{x.meta}</small>}</span>
                   </Link>
@@ -413,7 +464,7 @@ function BottomNav() {
   const pathname = usePathname();
   // Post-match insights are full screen: no bottom nav over the story. Nor over rating a match, the match page or
   // the fans' takes (30 Nov, Phase 1): each has its own back.
-  if (/^\/(my-journal\/match|club-hub\/match|rate|match|fans)(\/|$)/.test(pathname)) return null;
+  if (/^\/(my-journal\/match|club-hub\/match|rate|match|fans|welcome)(\/|$)/.test(pathname)) return null;
   const at = pathname.startsWith("/my-journal") ? 2 : pathname.startsWith("/home") ? 0 : 1;
   return (
     <div className="nav-dock">
@@ -438,7 +489,12 @@ function BottomNav() {
 
 export function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { toast, dismissToast } = usePrototype();
+  const { toast, dismissToast, edges } = usePrototype();
+  // D-65: My Journal and match stories are closed to guests, on every Journal route.
+  const guestJournal = edges.account === "guest" && pathname.startsWith("/my-journal");
+  // D-66: a new fan's My Journal lists this season's matches with Rate now while starter ratings are in play.
+  const starter = useStarter();
+  const starterJournal = !guestJournal && edges.account === "in" && pathname === "/my-journal" && starter.active;
   const scroller = useRef<HTMLDivElement>(null);
   const offsets = useRef<Record<string, number>>({});
 
@@ -461,7 +517,7 @@ export function Shell({ children }: { children: ReactNode }) {
             offsets.current[pathname] = e.currentTarget.scrollTop;
           }}
         >
-          {children}
+          {guestJournal ? <GuestJournal /> : starterJournal ? <StarterJournal /> : children}
         </div>
         <BottomNav />
         <div className="toast-zone" role="status" aria-live="polite">

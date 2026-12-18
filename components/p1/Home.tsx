@@ -21,14 +21,17 @@ import { CLUB, SEASON } from "@/lib/data";
 import { BASELINE, JOURNAL_MATCHES, MIN_MATCHES, OPEN_MATCH, lineupFor, ratingRecords, type JournalMatch, type RatingRecord } from "@/lib/journal";
 import { ME, PEERS, badgeFor } from "@/lib/p1";
 import { MatchHero } from "../MatchHero";
-import { AgreeMarker, MATCH_BADGE, agreementOf } from "../MatchState";
-import { useJournalMatches } from "../Journal";
+import { MATCH_BADGE, agreementOf } from "../MatchState";
+import { LineupCompare, useJournalMatches } from "../Journal";
 import { usePrototype } from "../Provider";
 import { useReviewParam, useReviewValue } from "../SwipeSet";
 import { Kit, MoreLine, Photo, TeamLogo } from "../ui";
 import { Avatar, Btn, Icon, Medal, SectionTitle, StatTile, type IconName } from "./kit";
 import { PeerFeedCard, PeerFeedSkeleton } from "./Peer";
-import { rememberHome, takeHomeReturn, useOpenRated, useSessionHomeTab } from "./store";
+import { GuestHome } from "./Guest";
+import { CompareUnder, LiveNote, RatedAgree, YouVsFans } from "./RatedCard";
+import { StarterHome } from "./Starter";
+import { rememberHome, takeHomeReturn, useGuest, useOpenRated, useSessionHomeTab, useStarter } from "./store";
 
 type Tab = "mine" | "following";
 
@@ -118,7 +121,10 @@ function Tabs({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
  * - closed (D-53): the window has closed but the fans' final numbers aren't in yet: ratings final, fans still pending;
  * - final: your average next to the fans' final one, with an agreement marker: a colour dot plus words, about
  *   similarity, never good or bad. The bands aren't agreed yet, so each sample match carries its marker as data;
- * - missed: the window closed without your rating; the fans' final number.
+ * - missed: the window closed without your rating; the fans' final number. 16 Dec (D-67): no longer on Home, only on
+ *   the status board (/match-states).
+ * D-67 feedback (16 Dec): rated, closed and final cards share RatedBody: You vs Fans (so far while live), the Agreement
+ * Score and Compare line-ups under the card. Match insights is off the cards (kept in Figma for later).
  *
  * D-53 (4 Dec) · the rated card stays useful after rating.
  * - Every rated card (rated, closed, final) has two actions: Match insights (that match's insights, straight from Home)
@@ -126,8 +132,8 @@ function Tabs({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
  *   that it says when it will open, and never suggests the fans' numbers are ready just because you submitted.
  * - Retention, inside D-46's two-card cap: open to rate > your latest rated match ("retained") > live > upcoming (24h)
  *   > other recent. So the rated card stays above a live or upcoming match, but never above a match you can rate.
- * - It is replaced when (1) you rate a newer match (that one becomes the retained card), or (2) a newer match's window
- *   closes without your rating (the missed card takes over). (3) If two matches are open to rate at once, both slots go
+ * - It is replaced when (1) you rate a newer match (that one becomes the retained card). (2) 16 Dec (client): a missed
+ *   match never replaces it; missed matches are in My Journal only. (3) If two matches are open to rate at once, both slots go
  *   to rating; the rated card steps aside into Your latest ratings and comes back when a slot frees up.
  * - Back from Match insights or Compare line-ups returns to Home on the same tab and scroll position.
  * Review links: ?life=open | draft | just | rated | closed | final | next | two-open | no-lineup | missed, and the D-46
@@ -191,52 +197,42 @@ const SCENARIOS: Record<string, HomeMatch[]> = {
   "life-next": [{ ...M.lask, home: "Sturm Graz", away: "LASK", when: "Sat 7 Mar", closes: "47h 10m", closesMin: 2830 }, L.final, M.austria],
   "life-two-open": [M.lask, { ...M.rapid, closes: "30h 05m", closesMin: 1805 }, L.interKept],
   "life-no-lineup": [{ ...L.final, noLineup: true }, M.austria],
-  "life-missed": [{ ...M.hartberg, retained: true }, M.austria],
+  // 16 Dec (client): missed matches stay off Home, even 2 or 3 in a row. Your last rated match keeps its card.
+  "life-missed": [{ ...M.hartberg, retained: true }, { ...M.hartberg, id: "tirol", when: "Sat 7 Mar", recency: 0 }, M.austria, L.interKept],
 };
 /** D-54: identical sample cards for the status board (/match-states). */
 export const STATUS_SAMPLES = { open: M.rapid, just: L.just, rated: L.rated, closed: L.closed, final: L.final, missed: M.hartberg };
 const RANK: Record<CardKind, number> = { open: 0, live: 2, upcoming: 3, pending: 4, rated: 4, closed: 4, final: 4, missed: 4 };
 /** The ranked pick: two cards at most, upcoming only inside 24 hours, your latest rated match right after anything open. */
 function pickCards(ms: HomeMatch[]) {
-  const ok = ms.filter((m) => m.kind !== "upcoming" || (m.kickoffMin ?? Infinity) <= 24 * 60);
+  // D-67 (16 Dec, decision 2 = A): a match that closed without your rating never takes a Home slot.
+  const ok = ms.filter((m) => m.kind !== "missed" && (m.kind !== "upcoming" || (m.kickoffMin ?? Infinity) <= 24 * 60));
   const rank = (m: HomeMatch) => (m.retained && m.kind !== "open" ? 1 : RANK[m.kind]);
   const key = (m: HomeMatch) => (m.kind === "open" ? m.closesMin ?? 0 : m.kind === "upcoming" ? m.kickoffMin ?? 0 : m.recency ?? 0);
   return [...ok].sort((a, b) => rank(a) - rank(b) || key(a) - key(b) || a.id.localeCompare(b.id)).slice(0, 2);
 }
 
 /**
- * D-53: Match insights and Compare line-ups, straight from the rated card. Insights open that match's own insights;
- * Compare opens You vs Fans for that match with its Pitch / List toggle, only once the fans' results are final.
+ * D-67 feedback (16 Dec): the rated card body. You vs Fans (so far while the fans rate, final after), the Agreement
+ * Score, and Compare line-ups as the only action, opening under the card. Match insights is off the cards for now.
  */
-function MatchActions({ m }: { m: HomeMatch }) {
-  const { showToast } = usePrototype();
-  const id = m.journalId ?? "rated";
-  const q = `from=home${m.q ? `&${m.q}` : ""}`;
-  const ready = m.kind === "final" && !m.noLineup;
-  const note = m.noLineup ? "This match has no line-up data, so there's nothing to compare player by player."
-    : m.kind === "closed" ? "The window has closed. Compare line-ups opens as soon as the fans' final numbers are in."
-    : `Compare line-ups opens when the rating window closes, in ${m.closes}. Until then the fans' numbers stay hidden.`;
-  const sub = m.noLineup ? "No line-up for this match" : m.kind === "final" ? "You vs fans · Pitch or List" : m.kind === "closed" ? "Fans' final numbers on the way" : `When the window closes · ${m.closes}`;
+function RatedBody({ m }: { m: HomeMatch }) {
+  const jm = m.journalId === "open" ? OPEN_MATCH : JOURNAL_MATCHES.find((x) => x.id === m.journalId);
+  const live = m.kind === "rated" || m.kind === "closed";
+  const lineup = jm ? lineupFor(jm) : [];
+  const rows = lineup.map((p) => ({ name: p.short, you: p.you, fans: p.fans }));
+  const ag = m.agree ?? (jm ? agreementOf(lineup) : undefined);
   return (
-    <div className="p1-mc-acts">
-      <Link href={`/my-journal/match/${id}?${q}`} scroll={false} className="p1-mc-act" onClick={() => rememberHome("mine", m.id)}>
-        <span className="p1-mc-act-ico ins" aria-hidden><Icon name="sparkle" size={18} /></span>
-        <span className="p1-mc-act-txt"><b>Match insights</b><small>{m.kind === "final" ? "Your story of this match" : "Your picks, ready now"}</small></span>
-        <Icon name="chevron-right" size={16} className="p1-chev" />
-      </Link>
-      {ready ? (
-        <Link href={`/my-journal/rated/${id}?${q}`} scroll={false} className="p1-mc-act" onClick={() => rememberHome("mine", m.id)}>
-          <span className="p1-mc-act-ico cmp" aria-hidden><Icon name="users" size={18} /></span>
-          <span className="p1-mc-act-txt"><b>Compare line-ups</b><small>{sub}</small></span>
-          <Icon name="chevron-right" size={16} className="p1-chev" />
-        </Link>
-      ) : (
-        <button type="button" className={`p1-mc-act wait${m.kind === "closed" ? " counting" : ""}`} aria-disabled="true" onClick={() => showToast(note)}>
-          <span className="p1-mc-act-ico cmp" aria-hidden>{m.kind === "closed" ? <i className="p1-mc-spin" /> : <Icon name="clock" size={18} />}</span>
-          <span className="p1-mc-act-txt"><b>Compare line-ups</b><small>{sub}</small></span>
-        </button>
-      )}
-    </div>
+    <>
+      {jm && !m.noLineup && <YouVsFans rows={rows} youMotm={jm.myMotm} fanMotm={jm.fanMotm} live={live} />}
+      {ag && !m.noLineup && <RatedAgree n={ag.n} of={ag.of} live={live} />}
+      {m.just && <p className="p1-mc-note saved"><Icon name="check" size={15} />Saved to your season journal. It stays here until your next match.</p>}
+      {m.kind === "rated" && <LiveNote />}
+      {m.kind === "closed" && <p className="p1-vs-live">Window closed. The fans&apos; final numbers are being counted, and the card turns final in place.</p>}
+      <CompareUnder live={live} counting={m.kind === "closed"} none={m.noLineup || !jm}>
+        {jm && <LineupCompare m={jm} picks={false} />}
+      </CompareUnder>
+    </>
   );
 }
 
@@ -265,27 +261,11 @@ export function HomeMatchCard({ m, onRate, first }: { m: HomeMatch; onRate: () =
       {m.kind === "pending" && <p className="p1-mc-note"><Icon name="clock" size={15} />Score not confirmed yet. Rating opens once it is.</p>}
       {(m.kind === "rated" || m.kind === "closed") && (
         <>
-          <div className="p1-mc-nums two even">
-            <span><small>You</small><b className="num you">{m.you?.toFixed(1)}</b></span>
-            <span><small>Your MOTM</small><b>{m.motm}</b></span>
-          </div>
-          {m.just && <p className="p1-mc-note saved"><Icon name="check" size={15} />Saved to your season journal. It stays here until your next match.</p>}
-          <p className="p1-mc-note"><Icon name="users" size={15} />{m.kind === "closed" ? "Window closed. The fans' final numbers are being counted." : "The fans' numbers show when the window closes."}</p>
-          <MatchActions m={m} />
+          <RatedBody m={m} />
           {m.kind === "rated" && <Link href="/rate?edit=1" scroll={false} className="btn secondary block rate-cta"><Icon name="pencil" size={16} />Edit ratings</Link>}
         </>
       )}
-      {m.kind === "final" && (
-        <div className="p1-mc-nums">
-          <span><small>You</small><b className="num you">{m.you?.toFixed(1)}</b></span>
-          <span><small>Fans</small><b className="num fan">{m.fansAvg?.toFixed(1)}</b></span>
-          <span><small>Your MOTM</small><b>{m.motm}</b></span>
-        </div>
-      )}
-      {m.kind === "final" && m.agree && (
-        <AgreeMarker n={m.agree.n} of={m.agree.of} />
-      )}
-      {m.kind === "final" && <MatchActions m={m} />}
+      {m.kind === "final" && <RatedBody m={m} />}
       {m.kind === "missed" && <div className="p1-mc-nums two"><span><small>Fans · final</small><b className="num fan">{m.fansAvg?.toFixed(1)}</b></span><span className="p1-mc-missed">You didn&apos;t rate this one.</span></div>}
       {m.kind === "missed" && (
         <Link href="/fans" scroll={false} className="p1-link p1-mc-link" onClick={() => rememberHome("mine", m.id)}>
@@ -625,6 +605,9 @@ export function Home() {
   const tabLink = useReviewValue("tab");
   const loading = useReviewParam("loading", "1");
   const state = useHomeState();
+  const stateLink = useReviewValue("state");
+  const lifeLink = useReviewValue("life");
+  const cardsLink = useReviewValue("cards");
   const [picked, setPicked] = useState<Tab | null>(null);
   // D-53: the tab is kept for the visit, so Back from a Following page (Compare ratings) reopens Following.
   const [sessionTab, setSessionTab] = useSessionHomeTab();
@@ -657,6 +640,14 @@ export function Home() {
   const hasNext = cards.some((c) => c.kind === "live" || c.kind === "upcoming");
   const keptFirst = Boolean(cards[0]?.retained) && cards[0]?.kind !== "open";
   const rateNow = () => router.push(state === "new" ? "/rate?guide=1" : "/rate", { scroll: false });
+  // D-65: a guest gets their own Home (the 3 latest matches to rate one of, then that rating on top).
+  const guest = useGuest();
+  // D-66: a new fan's Home is the starter ratings Home (?state=new, or plain /home while starter mode is on). Any review
+  // panel link outside the starter group ends starter mode (Shell).
+  const starter = useStarter();
+  const plain = !stateLink && !lifeLink && !cardsLink;
+  if (guest) return <GuestHome />;
+  if ((state === "new" || (starter.active && plain)) && !loading && tab === "mine") return <StarterHome />;
   if (loading) return <Skeleton />;
 
   return (

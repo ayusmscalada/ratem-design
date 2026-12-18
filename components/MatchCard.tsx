@@ -178,7 +178,9 @@ export function MatchCard({ fixture, focused, openRatings }: { fixture: Fixture;
   // Signed out = nothing rated, so they get the fans' view as their main view.
   const { edges } = usePrototype();
   const journal = useJournalMatches();
-  const mine = edges.account !== "out" ? journal.find((m) => m.id === fixture.id) : undefined;
+  // D-65: a guest has no account yet, so no journal and no crest ring: the fans' view, like signed out.
+  const noAccount = edges.account === "out" || edges.account === "guest";
+  const mine = !noAccount ? journal.find((m) => m.id === fixture.id) : undefined;
   // Quick picks (Michel, 16 Nov): rated = your picks (green) next to the fans' (yellow); not rated = fans only.
   const lineup = mine ? lineupFor(mine) : null;
   const fanPicks: Picks = fm
@@ -187,7 +189,7 @@ export function MatchCard({ fixture, focused, openRatings }: { fixture: Fixture;
   const yourPicks = mine && lineup ? picksFrom(lineup, mine.myMotm, "you") : null;
   // D-46: the same status words as Home. Rated while the fans are still rating, Rated · final once their numbers are.
   // D-54: Missed only when your window closed without a rating. Signed out, a finished match is just Full time.
-  const state: MatchState = fixture.status === "live" ? "live" : fixture.status === "awaiting" ? "pending" : fixture.status === "open" ? (fixture.youRated ? "rated" : "open") : mine ? "final" : edges.account === "out" ? "played" : "missed";
+  const state: MatchState = fixture.status === "live" ? "live" : fixture.status === "awaiting" ? "pending" : fixture.status === "open" ? (fixture.youRated ? "rated" : "open") : mine ? "final" : noAccount ? "played" : "missed";
   const note = footnote(fixture, state);
   const st = useStatusStyle();
   const lowSheet = () => openRatings({ mode: "lowest", scope: "match", title: fixtureName });

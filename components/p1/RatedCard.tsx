@@ -1,0 +1,99 @@
+"use client";
+
+/*
+ * D-67 feedback (16 Dec, Figma Phase 1 section 04, Match actions "Compare" variants) · the rated match card body.
+ * - Match insights is off the match cards for this release (the designs are kept in Figma for later). Compare
+ *   line-ups is the only action, and it opens under the card, also while the fans are still rating.
+ * - The fans' side shows straight after you submit: their highest, lowest and MOTM so far, and the Agreement Score
+ *   "so far". Both update as more fans rate and go final when the window closes ("Fans so far" → "Fans").
+ * - Highest and lowest: a tie goes to that side's MOTM (same rule as the Journal picks).
+ * - MOTM row (Michel, 16 Dec): a trophy in the number column, green for yours and yellow for the fans'.
+ * Used by every rated card: Home (rated, just rated, closed, final), starter ratings and late ratings.
+ */
+
+import { useState, type ReactNode } from "react";
+import { AgreeMarker } from "../MatchState";
+import { Icon } from "./kit";
+
+export type VsRow = { name: string; you: number; fans: number };
+type Side = { high: VsRow; low: VsRow; motm: string };
+
+/** Highest, lowest and MOTM for one side; a tie goes to that side's MOTM. */
+function sideOf(rows: VsRow[], motm: string, side: "you" | "fans"): Side {
+  const sorted = [...rows].sort((a, b) => b[side] - a[side] || Number(b.name === motm) - Number(a.name === motm));
+  const low = [...rows].sort((a, b) => a[side] - b[side] || Number(b.name === motm) - Number(a.name === motm))[0];
+  return { high: sorted[0], low, motm };
+}
+
+const f1 = (v: number) => v.toFixed(1);
+
+/** You vs Fans: highest, lowest and MOTM, your picks in green, the fans' in yellow. "Fans so far" while live. */
+export function YouVsFans({ rows, youMotm, fanMotm, live }: { rows: VsRow[]; youMotm: string; fanMotm: string; live?: boolean }) {
+  if (!rows.length) return null;
+  const you = sideOf(rows, youMotm, "you");
+  const fans = sideOf(rows, fanMotm, "fans");
+  const fansHead = live ? "Fans so far" : "Fans";
+  const line = (label: string, a: ReactNode, b: ReactNode) => (
+    <div className="p1-vs-row" role="row"><span role="rowheader" className="p1-vs-k">{label}</span><span role="cell">{a}</span><span role="cell">{b}</span></div>
+  );
+  const pick = (r: VsRow, side: "you" | "fans") => (
+    <><b className="p1-vs-name">{r.name}</b><b className={`num p1-vs-n ${side === "you" ? "you" : "fan"}`}>{f1(r[side])}</b></>
+  );
+  return (
+    <div className="p1-vs" role="table" aria-label={`Your picks and the fans' picks${live ? " so far" : ""}`}>
+      <div className="p1-vs-row head" role="row"><span role="columnheader" /><span role="columnheader">You</span><span role="columnheader">{fansHead}</span></div>
+      {line("Highest", pick(you.high, "you"), pick(fans.high, "fans"))}
+      {line("Lowest", pick(you.low, "you"), pick(fans.low, "fans"))}
+      {/* Michel, 16 Dec: a trophy sits where the number would be, so the MOTM row isn't left empty. */}
+      {line("MOTM", <><b className="p1-vs-name">{you.motm}</b><span className="p1-vs-cup you" role="img" aria-label="Your MOTM"><Icon name="trophy" size={18} /></span></>,
+        <><b className="p1-vs-name">{fans.motm}</b><span className="p1-vs-cup fan" role="img" aria-label={live ? "Fans' MOTM so far" : "Fans' MOTM"}><Icon name="trophy" size={16} /></span></>)}
+    </div>
+  );
+}
+
+/** Agreement Score with the colour dot. "so far" while the fans are still rating. */
+export function RatedAgree({ n, of, live }: { n: number; of: number; live?: boolean }) {
+  if (!of) return null;
+  return <AgreeMarker n={n} of={of} live={live} />;
+}
+
+/** The one line under a live card. */
+export function LiveNote() {
+  return <p className="p1-vs-live">Live. The fans&apos; numbers and your Agreement Score update as more fans rate, and are final when the window closes.</p>;
+}
+
+/**
+ * The card's only action: Compare line-ups, opening under the card (Pitch first, List one tap away).
+ * No line-up for the match: a quiet tile that says so, nothing to open.
+ */
+export function CompareUnder({ live, counting, none, children }: { live?: boolean; counting?: boolean; none?: boolean; children?: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  if (none) {
+    return (
+      <div className="p1-mc-act p1-cmp wait" role="note">
+        <span className="p1-mc-act-ico cmp" aria-hidden><Icon name="users" size={18} /></span>
+        <span className="p1-mc-act-txt"><b>Compare line-ups</b><small>No line-up for this match</small></span>
+      </div>
+    );
+  }
+  const sub = open ? "Showing below" : counting ? "Fans so far · final numbers on the way" : live ? "You vs fans so far · opens under the card" : "You vs fans · opens under the card";
+  return (
+    <>
+      <button type="button" className={`p1-mc-act p1-cmp${open ? " open" : ""}`} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <span className="p1-mc-act-ico cmp" aria-hidden><Icon name="users" size={18} /></span>
+        <span className="p1-mc-act-txt"><b>Compare line-ups</b><small>{sub}</small></span>
+        <Icon name="chevron-down" size={16} className="p1-chev" />
+      </button>
+      <div className={`expand${open ? " open" : ""}`}>
+        <div>
+          {open && (
+            <div className="p1-cmp-panel">
+              {children}
+              <button type="button" className="btn secondary block" onClick={() => setOpen(false)}>Hide line-ups</button>
+            </div>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}

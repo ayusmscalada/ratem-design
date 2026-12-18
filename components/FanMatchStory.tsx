@@ -149,7 +149,7 @@ export function FanMatchStory({ id, start = 0 }: { id: string; start?: number })
   const { fixtures, edges, markStorySeen } = usePrototype();
   const journal = useJournalMatches();
   // Signed out = nothing rated: the fans' view is their main view.
-  const rated = edges.account !== "out" && journal.some((m) => m.id === id);
+  const rated = edges.account !== "out" && edges.account !== "guest" && journal.some((m) => m.id === id);
   const rateAndReveal = useRateAndReveal();
   const d = useMemo(() => fanMatchFor(id), [id]);
   const fixture = fixtures.find((f) => f.id === id);

@@ -69,7 +69,7 @@ export function Provider({ children }: { children: ReactNode }) {
       const v = q.get(key);
       if (v && allowed.includes(v)) (next as Record<string, unknown>)[key] = v;
     };
-    pick("account", ["in", "out", "restricted"]);
+    pick("account", ["in", "out", "restricted", "guest"]);
     pick("followResult", ["ok", "fail"]);
     pick("season", ["current", "archived"]);
     pick("mvt", ["below", "level", "above"]);
@@ -166,6 +166,10 @@ export function Provider({ children }: { children: ReactNode }) {
     if (follow === "pending_follow" || follow === "pending_unfollow") return;
     if (edges.account === "out") {
       showToast({ message: `Sign in to follow ${CLUB}.`, action: { label: "Sign in", run: () => showToast("Sign-in is outside this prototype.") } });
+      return;
+    }
+    if (edges.account === "guest") {
+      showToast(`Create a free account to follow ${CLUB}.`);
       return;
     }
     if (edges.account === "restricted") {

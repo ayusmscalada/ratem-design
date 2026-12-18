@@ -5,7 +5,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { RATE_FILL, RATE_SAMPLE } from "@/lib/p1";
 import { usePrototype } from "../Provider";
-import { noSubscribe, useReviewParam } from "../SwipeSet";
+import { noSubscribe, useReviewParam, useReviewValue } from "../SwipeSet";
 
 const KEY = "p1-ratings";
 export type Submitted = { ratings: Record<string, number>; motm: string; comment: string };
@@ -84,4 +84,136 @@ export function useSessionHomeTab(): [HomeTab, (t: HomeTab) => void] {
   const v = useSyncExternalStore((cb) => { tabSubs.add(cb); return () => { tabSubs.delete(cb); }; }, readTab, () => "mine" as HomeTab);
   const set = (t: HomeTab) => { try { sessionStorage.setItem(TAB_KEY, t); } catch { /* ignore */ } tabSubs.forEach((f) => f()); };
   return [v, set];
+}
+
+/*
+ * D-65 (client, 15 Dec) · guests. A guest (no account) rates ONE of the 3 most recent completed matches on Home and
+ * submits it. It stays on this phone, never counts with the fans, and shows the line-up compare and Agreement Score
+ * straight away. Signing up saves it to the account (it uses 1 of the 3 intro ratings, so 2 are left).
+ * The prototype keeps it in the session; ?guest=rated (with ?m=rapid|hartberg|austria) shows a guest who has rated.
+ */
+export type GuestMatchId = "rapid" | "hartberg" | "austria";
+export type GuestMatch = { id: GuestMatchId; home: string; away: string; hs: number; as: number; when: string; competition: string; open: boolean; closes?: string; fans: number };
+/** The 3 most recent completed matches (fewer if fewer were played). Only the newest is still inside its window. */
+export const GUEST_MATCHES: GuestMatch[] = [
+  { id: "rapid", home: "Rapid Wien", away: "Sturm Graz", hs: 0, as: 2, when: "Wed 4 Mar", competition: "Bundesliga", open: true, closes: "23h 15m", fans: 666 },
+  { id: "hartberg", home: "Sturm Graz", away: "Hartberg", hs: 1, as: 0, when: "Sat 28 Feb", competition: "Bundesliga", open: false, fans: 1088 },
+  { id: "austria", home: "Sturm Graz", away: "Austria Wien", hs: 2, as: 2, when: "Sat 21 Feb", competition: "Bundesliga", open: false, fans: 1150 },
+];
+export const guestMatch = (id: string | null | undefined) => GUEST_MATCHES.find((m) => m.id === id) ?? GUEST_MATCHES[0];
+
+const GUEST_KEY = "p1-guest-rating";
+export type GuestRating = Submitted & { m: GuestMatchId };
+const guestSubs = new Set<() => void>();
+const readGuest = () => { try { return sessionStorage.getItem(GUEST_KEY) ?? ""; } catch { return ""; } };
+export function saveGuestRating(g: GuestRating) {
+  try { sessionStorage.setItem(GUEST_KEY, JSON.stringify(g)); } catch { /* private mode */ }
+  guestSubs.forEach((f) => f());
+}
+export function clearGuestRating() {
+  try { sessionStorage.removeItem(GUEST_KEY); } catch { /* ignore */ }
+  guestSubs.forEach((f) => f());
+}
+
+/** Whether the viewer is a guest (review panel Viewer = Guest, or ?account=guest). */
+export function useGuest() {
+  return usePrototype().edges.account === "guest";
+}
+
+/** The guest's one rating on this phone, or null. ?guest=rated shows the sample one. Null on the server render. */
+export function useGuestRating(): GuestRating | null {
+  const raw = useSyncExternalStore((cb) => { guestSubs.add(cb); return () => { guestSubs.delete(cb); }; }, readGuest, () => "");
+  const sample = useReviewParam("guest", "rated");
+  const m = guestMatch(useReviewValue("m")).id;
+  return useMemo(() => {
+    if (raw) { try { return JSON.parse(raw) as GuestRating; } catch { /* fall through */ } }
+    return sample ? { ...SAMPLE, m } : null;
+  }, [raw, sample, m]);
+}
+
+/*
+ * D-66 · starter ratings (15 Dec). A new fan gets 3 starter ratings on any of this season's matches, past ones too.
+ * - A past match's fans' numbers are final: a starter rating on it is a late rating (My Journal and compare only, never
+ *   the fans' numbers), and it's final once sent. A match still inside the fans' window counts with the fans as usual.
+ * - Home offers the 3 latest; My Journal has Rate now on every other match this season (not on ones with no line-up).
+ * - Stored on this phone for the visit. Review links: ?starter=1 | 2 | 3 (sample ratings used) | few (1 match played) |
+ *   few2 (2 played) | none (nothing played yet). 16 Dec: the allowance is the matches played so far, up to 3.
+ */
+export type StarterId = "rapid" | "hartberg" | "austria" | "lask" | "salzburg" | "wac";
+export type StarterMatch = {
+  id: StarterId; home: string; away: string; hs: number; as: number; when: string; date: string; competition: string;
+  fans: number; open?: boolean; closes?: string; noLineup?: boolean;
+  /** The date on the MATCH RATED stamp ring. */
+  stamp: string;
+  /** For the My Journal row: where it was played, the opponent and the score from our side. */
+  venue: "@" | "vs"; opp: string; us: number; them: number;
+};
+/** This season, newest first. Only the newest is still inside the fans' window. */
+export const STARTER_MATCHES: StarterMatch[] = [
+  { id: "rapid", stamp: "04.03.26", home: "Rapid Wien", away: "Sturm Graz", hs: 0, as: 2, when: "Wed 4 Mar", date: "4 Mar", competition: "Bundesliga", fans: 666, open: true, closes: "5h 12m", venue: "@", opp: "Rapid Wien", us: 2, them: 0 },
+  { id: "hartberg", stamp: "28.02.26", home: "Sturm Graz", away: "Hartberg", hs: 1, as: 0, when: "Sat 28 Feb", date: "28 Feb", competition: "Bundesliga", fans: 702, venue: "vs", opp: "Hartberg", us: 1, them: 0 },
+  { id: "austria", stamp: "21.02.26", home: "Sturm Graz", away: "Austria Wien", hs: 2, as: 2, when: "Sat 21 Feb", date: "21 Feb", competition: "Bundesliga", fans: 688, venue: "vs", opp: "Austria Wien", us: 2, them: 2 },
+  { id: "lask", stamp: "14.02.26", home: "Sturm Graz", away: "LASK", hs: 2, as: 1, when: "Sat 14 Feb", date: "14 Feb", competition: "Bundesliga", fans: 715, venue: "vs", opp: "LASK", us: 2, them: 1 },
+  { id: "salzburg", stamp: "07.02.26", home: "Red Bull Salzburg", away: "Sturm Graz", hs: 1, as: 1, when: "Sat 7 Feb", date: "7 Feb", competition: "Bundesliga", fans: 731, venue: "@", opp: "Red Bull Salzburg", us: 1, them: 1 },
+  { id: "wac", stamp: "31.01.26", home: "Sturm Graz", away: "WAC", hs: 3, as: 1, when: "Sat 31 Jan", date: "31 Jan", competition: "Cup", fans: 0, noLineup: true, venue: "vs", opp: "WAC", us: 3, them: 1 },
+];
+export const starterMatch = (id: string | null | undefined) => STARTER_MATCHES.find((m) => m.id === id);
+
+/** One starter rating. `show` pins the sample cards to the Figma numbers; a real rating is worked out from its ratings. */
+export type StarterEntry = Submitted & { m: StarterId; late: boolean; at: number; show?: { you: number; fans: number; motm: string; n: number; of: number } };
+const STARTER_KEY = "p1-starter";
+const starterSubs = new Set<() => void>();
+const readStarter = () => { try { return sessionStorage.getItem(STARTER_KEY) ?? ""; } catch { return ""; } };
+const writeStarter = (v: string | null) => {
+  try { if (v === null) sessionStorage.removeItem(STARTER_KEY); else sessionStorage.setItem(STARTER_KEY, v); } catch { /* private mode */ }
+  starterSubs.forEach((f) => f());
+};
+/** Starter mode on (a new fan's Home). Keeps whatever is already saved. */
+export function startStarter() { if (!readStarter()) writeStarter(JSON.stringify({ entries: [] })); }
+/** Starter mode off (an established fan, or a fresh review link). */
+export function clearStarter() { if (readStarter()) writeStarter(null); }
+/** Saves one starter rating on top of what's shown now (so a sample link carries on from its sample). */
+export function saveStarter(base: StarterEntry[], e: Omit<StarterEntry, "at">) {
+  const at = base.reduce((a, x) => Math.max(a, x.at), 0) + 1; // newest on top
+  writeStarter(JSON.stringify({ entries: [...base.filter((x) => x.m !== e.m), { ...e, at }] }));
+}
+
+const STARTER_SAMPLES: Record<string, StarterEntry[]> = (() => {
+  const hartberg: StarterEntry = { ...SAMPLE, m: "hartberg", late: true, at: 1, show: { you: 7.2, fans: 6.9, motm: "Kiteishvili", n: 7, of: 11 } };
+  const lask: StarterEntry = { ...SAMPLE, m: "lask", late: true, at: 2, show: { you: 6.8, fans: 7.0, motm: "Hierländer", n: 6, of: 11 } };
+  const rapid: StarterEntry = { ...SAMPLE, m: "rapid", late: false, at: 3, show: { you: 7.5, fans: 7.3, motm: "Salah", n: 7, of: 11 } };
+  return { "0": [], few: [], few2: [], none: [], "1": [hartberg], "2": [hartberg, lask], "3": [hartberg, lask, rapid] };
+})();
+
+/** The new fan's starter ratings: what's saved on this phone, else the review link's sample. */
+export function useStarter() {
+  const raw = useSyncExternalStore((cb) => { starterSubs.add(cb); return () => { starterSubs.delete(cb); }; }, readStarter, () => "");
+  const link = useReviewValue("starter");
+  return useMemo(() => {
+    let stored: { entries: StarterEntry[] } | null = null;
+    if (raw) { try { stored = JSON.parse(raw); } catch { /* ignore */ } }
+    const sample = link ? STARTER_SAMPLES[link] : undefined;
+    const entries = stored?.entries.length ? stored.entries : sample ?? stored?.entries ?? [];
+    // D-67 feedback (16 Dec): early in the season the allowance = matches played so far, up to 3.
+    const total = link === "none" ? 0 : link === "few" ? 1 : link === "few2" ? 2 : 3;
+    const few = total < 3;
+    return { active: !!stored || sample !== undefined, entries: [...entries].sort((a, b) => b.at - a.at), left: Math.max(0, total - entries.length), total, few };
+  }, [raw, link]);
+}
+
+/* ---------- 18 Dec: How rating works, first time only ---------- */
+const RULES_KEY = "p1-rules-seen";
+
+/** Whether this fan has seen How rating works (this browser session). True during the server render, so it never flashes. */
+export function useRulesSeen() {
+  return useSyncExternalStore(noSubscribe, () => { try { return sessionStorage.getItem(RULES_KEY) === "1"; } catch { return true; } }, () => true);
+}
+
+export function markRulesSeen() {
+  try { sessionStorage.setItem(RULES_KEY, "1"); } catch { /* private mode: it opens again next time */ }
+}
+
+/** Starts the first-time sheet over (the review panel's links for a new fan or a guest). */
+export function clearRulesSeen() {
+  try { sessionStorage.removeItem(RULES_KEY); } catch { /* nothing to clear */ }
 }

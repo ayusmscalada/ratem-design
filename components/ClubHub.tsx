@@ -266,6 +266,12 @@ export function RateCard({ task, onRate }: { task: Fixture; onRate?: () => void 
             <button className="btn primary block" onClick={() => showToast("Sign-in is outside this prototype.")}>Sign in to rate</button>
             <p className="task-hint">Club Hub stays open to everyone. Sign in to add your rating and see this match&apos;s fan verdict straight away.</p>
           </>
+        ) : edges.account === "guest" ? (
+          // D-65 (client, 15 Dec): a guest can rate one of the 3 latest matches, picked on Home. Saved on the phone.
+          <>
+            <Link href="/home" scroll={false} className="btn primary block rate-cta"><Img src="star-outline.svg" size={16} />Rate this match</Link>
+            <p className="task-hint">Rate one of the 3 latest matches as a guest. It&apos;s saved on this phone and doesn&apos;t count with the fans.</p>
+          </>
         ) : (
           <button className="btn primary block rate-cta" onClick={() => (onRate ? onRate() : rateFixture(task.id))}><Img src="star-outline.svg" size={16} />Rate this match</button>
         )}

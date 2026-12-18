@@ -85,13 +85,15 @@ const BRANDS = {
 };
 
 /* ---------- brand ---------- */
-/** The original Phase 1 RATEM logo (R with the star swoosh + ATEM), exported from the Figma RATEM logo component. */
-export function Logo({ height = 40, tagline }: { height?: number; tagline?: boolean }) {
+/** 18 Dec: the new RATEM logo (Figma RATEM logo 8:28283): colour or white, with or without the tagline. The tagline is
+ *  part of the art, so height covers both. */
+const LOGO_RATIO = { plain: 1310.05 / 679.5, tagline: 1310.05 / 843.29 };
+export function Logo({ height = 40, tagline, white }: { height?: number; tagline?: boolean; white?: boolean }) {
+  const src = `/brand/ratem-logo${white ? "-white" : ""}${tagline ? "-tagline" : ""}.svg`;
   return (
     <span className="p1-logo" style={{ "--h": `${height}px` } as CSSProperties}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/figma/ratem-logo.svg" alt="RATEM" width={(height * 260) / 81} height={height} />
-      {tagline && <em>Rate. Compare. Build your journal.</em>}
+      <img src={src} alt={tagline ? "RATEM. Rate. Compare. Build your journal." : "RATEM"} width={Math.round(height * LOGO_RATIO[tagline ? "tagline" : "plain"])} height={height} />
     </span>
   );
 }
