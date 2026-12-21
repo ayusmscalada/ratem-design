@@ -482,8 +482,8 @@ function RatedMatches({ matches }: { matches: JournalMatch[] }) {
 
 type RankSort = "you" | "fans" | "gap" | "motm";
 const RANK_SORTS: { id: RankSort; label: string }[] = [
-  { id: "you", label: "Your rating" },
-  { id: "fans", label: "Fans' rating" },
+  { id: "you", label: "Your ratings" },
+  { id: "fans", label: "Fans' ratings" },
   { id: "gap", label: "Biggest gap" },
   { id: "motm", label: "MOTM picks" },
 ];
@@ -3104,13 +3104,13 @@ function HighsAndLows({ t, full }: { t: Types; full: boolean }) {
   );
 }
 
-/** Scapegoat: bottom 3 in 7+ losses (and 50%+ of them), 2.0+ lower in losses than in wins and draws. */
+/** Judged on Results (was Scapegoat): bottom 3 in 7+ losses (and 50%+ of them), 2.0+ lower in losses than in wins and draws. */
 function Scapegoat({ t, full }: { t: Types; full: boolean }) {
   const s = t.scapegoat;
   if (!s) return null;
   const drop = Number(f1(s.wdAvg)) - Number(f1(s.lossAvg));
   return (
-    <Moment id="scapegoat" accent="coral" question="Who do you rate lowest when you lose?" title="Scapegoat"
+    <Moment id="scapegoat" accent="coral" question="Who do you rate lowest when you lose?" title="Judged on Results"
       context={typeCtx(t, full)}
       note={<>Shown when a player has 12+ appearances with 7+ losses and 7+ wins or draws rated, is in your bottom 3 in 7+ losses (and at least half of them), and averages 2.0+ lower in losses. If several qualify, the biggest drop wins.</>}>
       <div className="div-hero">
@@ -3171,7 +3171,7 @@ function PlayerTypes({ matches }: { matches: JournalMatch[] }) {
     { key: "unsung", title: "Unsung Hero", node: <UnsungHero t={t} full={!now} />, on: !!t.unsung },
     { key: "consistent", title: "Mr Consistent", node: <MrConsistent t={t} full={!now} />, on: !!t.consistent },
     { key: "highslows", title: "Highs & Lows", node: <HighsAndLows t={t} full={!now} />, on: !!t.highslows },
-    { key: "scapegoat", title: "Scapegoat", node: <Scapegoat t={t} full={!now} />, on: !!t.scapegoat },
+    { key: "scapegoat", title: "Judged on Results", node: <Scapegoat t={t} full={!now} />, on: !!t.scapegoat },
     { key: "moments", title: "Moments Player", node: <MomentsPlayer t={t} full={!now} />, on: !!t.moments },
     { key: "to-come", title: "More types to come", node: <TypesToCome t={t} losses={t.losses} />, on: [t.unsung, t.consistent, t.highslows, t.scapegoat, t.moments].some((x) => !x) },
   ].filter((c) => c.on);
@@ -3183,10 +3183,10 @@ function PlayerTypes({ matches }: { matches: JournalMatch[] }) {
 /** What isn't revealed yet: each type only shows once a player passes every threshold (the doc's guardrails). */
 function TypesToCome({ t, losses }: { t: Types; losses: number }) {
   const rows = [
-    { id: "unsung", name: "Unsung Hero", need: "A player in your top 3 at least 10 times, with your MOTM twice at most." },
+    { id: "unsung", name: "Unsung Hero", need: `A player in your top 3 at least 10 times, with your MOTM twice at most.${t.closestUnsung ? ` Closest: ${t.closestUnsung.p.short}, ${t.closestUnsung.n} of 10.` : ""}` },
     { id: "consistent", name: "Mr Consistent", need: "90% of one player's ratings inside a band no wider than 0.5." },
     { id: "highslows", name: "Highs & Lows", need: "A player 3+ times in your top 3 and your bottom 3, with a clear gap between the two." },
-    { id: "scapegoat", name: "Scapegoat", need: `7 or more losses rated. You've rated ${numWord(losses)} so far.` },
+    { id: "scapegoat", name: "Judged on Results", need: `Needs 7 losses rated. You've rated ${numWord(losses)} so far.` },
     { id: "moments", name: "Moments Player", need: "Three or more 9+ ratings for one player, each with your MOTM." },
   ].filter((r) => !t[r.id as TypeId]);
   if (!rows.length) return null;

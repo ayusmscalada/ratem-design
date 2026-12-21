@@ -115,7 +115,7 @@ function Tabs({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
  * - open: Rate this match and the time left (amber in the last 6 hours); a started draft shows how far you got;
  * - live / upcoming / pending: no Rate button, just when rating opens;
  * - rated: Rated, your average and MOTM, and Edit ratings with the time left. 3 Dec (product): ratings stay editable
- *   until the window closes and the fans' numbers stay hidden until then, so nobody edits toward the crowd;
+ *   until the window closes; 20 Dec (client): the fans' numbers so far show as soon as you've rated, updating live;
  * - closed (D-53): the window has closed but the fans' final numbers aren't in yet: ratings final, fans still pending;
  * - final: your average next to the fans' final one, with an agreement marker: a colour dot plus words, about
  *   similarity, never good or bad. The bands aren't agreed yet, so each sample match carries its marker as data;
@@ -537,12 +537,12 @@ function Following() {
   const hartberg = PEERS.filter((p) => p.match === "hartberg");
   return (
     <div className="p1-content" style={{ gap: 16 }}>
-      <p className="p1-note sky"><Icon name="info" size={16} />{CLUB} fans you follow. A match shows here once its rating window has closed.</p>
+      <p className="p1-note sky"><Icon name="info" size={16} />{CLUB} fans you follow. A match shows here once you&apos;ve rated it, so far until its window closes.</p>
       {open && !open.youRated && (
         <section className="p1-wait" aria-label="Waiting on you">
           <small>2 fans you follow have rated</small>
           <h3>Rapid Wien 0–2 Sturm Graz</h3>
-          <p>Their ratings show when the window closes, in {open.remaining}. Rate yours first.</p>
+          <p>Rate yours and their ratings show straight away. The window closes in {open.remaining}.</p>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <span className="p1-stack"><Avatar initials="SK" size="s" /><Avatar initials="LM" size="s" /></span>
             <span className="p1-flex" />

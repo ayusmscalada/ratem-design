@@ -41,9 +41,9 @@ export function useOpenRated() {
 }
 
 /**
- * 3 Dec (product): ratings stay editable for the whole 48-hour window, and the fans' numbers stay hidden until it closes
- * so nobody edits toward the crowd. The open match's window is open in the prototype; ?window=closed shows the state
- * after it closes (ratings final, fans' numbers in).
+ * 3 Dec (product): ratings stay editable for the whole 48-hour window. 20 Dec (client): once you've rated, the fans'
+ * numbers so far show straight away and update live. The open match's window is open in the prototype; ?window=closed
+ * shows the state after it closes (ratings and fans' numbers final).
  */
 export function useWindowClosed() {
   return useReviewParam("window", "closed");
@@ -107,12 +107,28 @@ export type GuestRating = Submitted & { m: GuestMatchId };
 const guestSubs = new Set<() => void>();
 const readGuest = () => { try { return sessionStorage.getItem(GUEST_KEY) ?? ""; } catch { return ""; } };
 export function saveGuestRating(g: GuestRating) {
-  try { sessionStorage.setItem(GUEST_KEY, JSON.stringify(g)); } catch { /* private mode */ }
+  try { sessionStorage.setItem(GUEST_KEY, JSON.stringify(g)); sessionStorage.removeItem(DRAFT_KEY); } catch { /* private mode */ }
   guestSubs.forEach((f) => f());
 }
 export function clearGuestRating() {
   try { sessionStorage.removeItem(GUEST_KEY); } catch { /* ignore */ }
   guestSubs.forEach((f) => f());
+}
+
+/*
+ * 18 Dec (Figma "Leave your rating?"): a guest who leaves half way can keep what they typed on this phone and finish
+ * later, or clear it. Kept on the phone only (reinstalling or a new phone clears it). One draft, for one match.
+ */
+const DRAFT_KEY = "p1-guest-draft";
+export type GuestDraft = { m: GuestMatchId; ratings: Record<string, number>; motm: string | null };
+const readDraft = () => { try { return sessionStorage.getItem(DRAFT_KEY) ?? ""; } catch { return ""; } };
+export function saveGuestDraft(d: GuestDraft | null) {
+  try { if (d) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d)); else sessionStorage.removeItem(DRAFT_KEY); } catch { /* private mode */ }
+  guestSubs.forEach((f) => f());
+}
+export function useGuestDraft(): GuestDraft | null {
+  const raw = useSyncExternalStore((cb) => { guestSubs.add(cb); return () => { guestSubs.delete(cb); }; }, readDraft, () => "");
+  return useMemo(() => { if (!raw) return null; try { return JSON.parse(raw) as GuestDraft; } catch { return null; } }, [raw]);
 }
 
 /** Whether the viewer is a guest (review panel Viewer = Guest, or ?account=guest). */

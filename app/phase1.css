@@ -779,7 +779,9 @@
 .onb:not(.p1-bg) { position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: 100%; overflow: hidden; background: #030b2c; color: #fff; }
 .onb > .p1-bg { z-index: -1; }
 .onb-splash { width: 100%; height: 100%; min-height: 100%; align-items: center; justify-content: center; text-align: center; cursor: pointer; }
-.onb-splash-logo { margin-top: -40px; animation: onb-in .7s cubic-bezier(.2,.8,.2,1) both; }
+/* 19 Dec: plain navy splash (client), the white logo centred. */
+.onb.onb-splash { background: #112072; } .onb-splash .p1-logo img { filter: none; }
+.onb-splash-logo { animation: onb-in .7s cubic-bezier(.2,.8,.2,1) both; }
 .onb-splash small { position: absolute; bottom: 64px; left: 0; right: 0; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #a9c2ff; }
 .onb-loading { position: absolute; bottom: 104px; left: 50%; display: flex; gap: 5px; transform: translateX(-50%); }
 .onb-loading i { width: 6px; height: 6px; border-radius: 50%; background: #a9c2ff; opacity: .35; animation: onb-dot 1.1s infinite; }
@@ -887,3 +889,39 @@
 .onb-plate { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 11px; line-height: 13px; color: #ffd34d; }
 .onb-plate b { display: grid; place-items: center; width: 40px; height: 44px; border-radius: 10px; font-family: var(--font-display), sans-serif; font-size: 28px; color: #ffd34d; background: rgba(255,211,77,.12); box-shadow: inset 0 0 0 1px rgba(255,211,77,.45); }
 @media (prefers-reduced-motion: reduce) { .onb-stage, .onb-splash-logo, .onb-loading i { animation: none; } }
+
+/* 18 Dec · guest screens matched to Figma section 03 (Guest Home, My Journal, sheets). */
+.p1-guest-line { font-size: 12.5px; line-height: 17px; color: var(--text-secondary); }
+.p1-rule.p1-fact-line { align-items: flex-start; }
+.p1-rule.p1-fact-line > span:first-child { width: 22px; height: 22px; margin-top: 1px; border-radius: 0; background: none; box-shadow: none; color: #6fc3ff; }
+.p1-rule.p1-fact-line b { font-size: 15px; }
+.p1-rule.p1-fact-line small { font-size: 13px; line-height: 18px; }
+.p1-keep { gap: 10px; }
+.p1-keep-title { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; }
+.p1-keep-title .p1-ico { color: #6fc3ff; }
+.p1-keep-p { font-size: 13px; line-height: 18px; color: var(--text-secondary); }
+.p1-keep-links { display: flex; justify-content: center; gap: 18px; }
+.p1-keep-links .p1-link.muted { color: var(--text-secondary); }
+.p1-gj-title { padding: 52px 16px 6px; font-family: var(--display); font-size: 30px; font-style: italic; letter-spacing: .4px; text-transform: uppercase; }
+.p1-gj-card { display: grid; gap: 14px; padding: 20px; border-radius: 20px; background: linear-gradient(180deg, rgba(23,52,160,.55), rgba(10,26,92,.85)); box-shadow: inset 0 0 0 1px rgba(79,141,255,.28); }
+.p1-gj-ico { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; color: #6fc3ff; background: rgba(79,151,255,.14); box-shadow: inset 0 0 0 1px rgba(111,195,255,.4); }
+.p1-gj-card h2 { font-family: var(--display); font-size: 26px; line-height: 1.12; }
+.p1-gj-card > p { font-size: 15px; line-height: 21px; color: var(--text-secondary); }
+.p1-gj-row { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 14px; background: rgba(4,12,48,.45); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.p1-gj-row .p1-ico { flex: none; color: #6fc3ff; }
+.p1-gj-row > span { display: grid; gap: 2px; }
+.p1-gj-row b { font-size: 14px; line-height: 19px; }
+.p1-gj-row small { font-size: 12px; line-height: 16px; color: var(--text-secondary); }
+.p1-gj-card > .p1-gj-foot { font-size: 12.5px; line-height: 17px; text-align: center; color: var(--text-meta); }
+.p1-guest-stats { display: grid; grid-template-columns: repeat(3, 1fr); padding: 12px 6px; border-radius: 14px; background: rgba(4,12,48,.45); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); text-align: center; }
+.p1-guest-stats span { display: grid; gap: 2px; }
+.p1-guest-stats b { font-family: var(--display); font-size: 24px; line-height: 1.1; }
+.p1-guest-stats small { font-size: 12px; color: var(--text-secondary); }
+.p1-guest-score > small { color: #6fc3ff; }
+.p1-keep-title.big { font-family: var(--display); font-size: 22px; font-weight: 700; }
+.p1-keep .p1-keep-p { font-size: 14px; line-height: 20px; }
+/* 17 Dec rule: a player more than 0.3 apart gets the red edge in every You vs Fans table. */
+.p1-tr.gap { box-shadow: inset 3px 0 0 #ff6b5e; background: rgba(255,107,94,.06); }
+
+/* 20 Dec (client): rated, window open, the match page shows the fans so far with a live line and Edit ratings. */
+.p1-live-edit { display: grid; gap: 12px; }

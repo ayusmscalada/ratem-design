@@ -123,7 +123,7 @@ export const NOTIFS: Notif[] = [
   { id: "open", group: "Today", icon: "star", tone: "gold", title: "Rapid Wien 0–2 Sturm Graz is open for rating", body: "47h 59m left. Rate it before you see the crowd.", time: "21:32", unread: true, href: "/rate" },
   { id: "follow", group: "Today", icon: "user-plus", tone: "violet", title: "Sam K. started following you", time: "18:05", unread: true, follow: true, href: "/fan/sam" },
   { id: "story", group: "Yesterday", icon: "sparkle", tone: "sky", title: "Your match story for vs Inter is ready", body: "See how your ratings compared with the fans.", time: "Sun 22:10", href: "/my-journal/match/rated" },
-  { id: "likes", group: "Yesterday", icon: "thumbs-up", tone: "sky", title: "12 fans liked your take on vs Inter", time: "Sun 19:40", href: "/fans" },
+  { id: "likes", group: "Yesterday", icon: "thumbs-up", tone: "sky", title: "12 fans liked your moment on vs Inter", time: "Sun 19:40", href: "/fans" },
   { id: "last", group: "Earlier", icon: "clock", tone: "coral", title: "6 hours left to rate vs Inter", body: "The window closes at 20:00.", time: "Sat 14:00", href: "/rate" },
   { id: "final", group: "Earlier", icon: "trophy", tone: "gold", title: "The fans’ rating for vs Inter is final: 7.2", body: "Fans’ MOTM: Salah (46%).", time: "Fri 21:00", href: "/club-hub" },
 ];
@@ -136,7 +136,7 @@ export const DEVICES = [
 
 export const FAQS = [
   { q: "When can I rate a match?", a: "From full time for 48 hours. Then the window closes for everyone, so every fan rates the same match on the same terms." },
-  { q: "Why can’t I see the fans’ ratings yet?", a: "You rate before you see the crowd. A match’s fan numbers show once its 48-hour window closes, so nobody changes their ratings to match the crowd." },
+  { q: "Why can’t I see the fans’ ratings yet?", a: "You rate before you see the crowd. Once you’ve submitted, the fans’ numbers so far and your Agreement Score show straight away and update as more fans rate. They’re final when the 48-hour window closes." },
   { q: "Can I change my ratings?", a: "Yes, until the window closes. Open the match and tap Edit ratings: your ratings and MOTM are filled in, so you only change what you need. Once the window closes they’re final." },
   { q: "Why can’t I change my club?", a: "Your ratings, streaks and history all belong to one side, so the club you pick when you sign up is for good." },
   { q: "How do badges and streaks work?", a: "Every match you rate inside its window counts. Your streak grows when you rate your club’s matches in a row." },
@@ -150,12 +150,12 @@ export const NOTIF_SETTINGS = [
   { group: "Matches", items: [
     { id: "open", title: "Rating window opens", sub: "At full time for your club’s matches", on: true },
     { id: "last", title: "Last call", sub: "6 hours before a window closes", on: true },
-    { id: "story", title: "Your match story", sub: "When your post-match story is ready", on: true },
+    // Hidden until Match Insights ships (client, 20 Dec): { id: "story", title: "Your match story", sub: "When your post-match story is ready", on: true },
     { id: "final", title: "Fans’ rating final", sub: "When a match’s fan rating locks", on: false },
   ] },
   { group: "Social", items: [
     { id: "followers", title: "New followers", on: true },
-    { id: "reactions", title: "Reactions to your takes", on: false },
+    { id: "reactions", title: "Reactions to your moments", on: false },
   ] },
 ];
 

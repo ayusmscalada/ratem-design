@@ -1129,12 +1129,12 @@ export type Archetype = { id: ArchetypeId; name: string; colour: string; line: s
 /** The doc's list and rollout. V1 shows none; V1.5 (premium launch) adds the first five, free. */
 export const ARCHETYPES: Archetype[] = [
   { id: "realist", name: "The Realist", colour: "#34d399", line: "You rate in line with most fans.", min: "5 matches", tier: "Free", phase: "V1.5" },
-  { id: "critic", name: "The Critic", colour: "#ff7a6b", line: "You set higher standards.", min: "8 matches", tier: "Free", phase: "V1.5" },
+  { id: "critic", name: "The Critic", colour: "#ff7a6b", line: "You set a higher bar than most fans.", min: "8 matches", tier: "Free", phase: "V1.5" },
   { id: "optimist", name: "The Optimist", colour: "#ffd34d", line: "You see the positives more than most fans.", min: "8 matches", tier: "Free", phase: "V1.5" },
-  { id: "reactor", name: "The Reactor", colour: "#3d7bff", line: "Match results shape your ratings.", min: "10 matches", tier: "Free", phase: "V1.5" },
-  { id: "loyalist", name: "The Loyalist", colour: "#9b8cff", line: "You back your players more than most fans.", min: "10 matches", tier: "Free", phase: "V1.5" },
+  { id: "reactor", name: "The Reactor", colour: "#3d7bff", line: "Your ratings move with results more than most fans'.", min: "10 matches", tier: "Free", phase: "V1.5" },
+  { id: "loyalist", name: "The Loyalist", colour: "#9b8cff", line: "You stand by your players after a loss.", min: "10 matches", tier: "Free", phase: "V1.5" },
   { id: "technician", name: "The Technician", colour: "#ff9f43", line: "You reward the invisible work.", min: "15 matches", tier: "Premium", phase: "V2", needs: "Pass and involvement stats" },
-  { id: "moment", name: "The Moment Rater", colour: "#c58b5c", line: "Goals define your ratings.", min: "15 matches", tier: "Premium", phase: "V2", needs: "Goals per player" },
+  { id: "moment", name: "The Moment Rater", colour: "#c58b5c", line: "Goal scorers lead your MOTM picks.", min: "15 matches", tier: "Premium", phase: "V2", needs: "Goals per player" },
   { id: "maverick", name: "The Maverick", colour: "#e6e9f2", line: "You often see the game differently.", min: "12 matches", tier: "Premium", phase: "V2" },
   { id: "specialist", name: "The Specialist", colour: "#c86cf0", line: "You know one position inside out.", min: "15 matches", tier: "Premium", phase: "V2" },
   { id: "streak", name: "The Streak Defender", colour: "#a0603a", line: "You stick with your players.", min: "20 matches", tier: "Premium", phase: "V3", needs: "A full season" },
@@ -1171,18 +1171,22 @@ export function fanDna(matches: JournalMatch[]) {
   const sign = (x: number) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(1)}`;
   const traits: DnaTrait[] = [];
   // Primary candidates (the doc's thresholds; the first five are the V1.5 set).
-  if (n >= 8 && gap <= -0.6 && below.length / el.length >= 0.6) traits.push({ id: "critic", slight: false, trait: "You set higher standards.", evidence: `You rate ${sign(gap)} vs the fans, below them on ${below.length} of ${el.length} players.`, meaning: "You see what needs improving." });
-  if (n >= 8 && gap >= 0.6 && above.length / el.length >= 0.6) traits.push({ id: "optimist", slight: false, trait: "You see the positives more than most fans.", evidence: `You rate ${sign(gap)} vs the fans, above them on ${above.length} of ${el.length} players.`, meaning: "You focus on what players do well." });
-  if (n >= 10 && rel > 0.8) traits.push({ id: "reactor", slight: false, trait: "Match results shape your ratings.", evidence: `${sign(swing)} after wins vs losses, the fans ${sign(fanSwing)}.`, meaning: "The result changes how you see the whole side." });
-  if (n >= 10 && el.filter((p) => p.you - p.fans >= 0.8).length / el.length >= 0.6) traits.push({ id: "loyalist", slight: false, trait: "You back your players more than most fans.", evidence: `0.8+ above the fans on most of your players.`, meaning: "You believe in them when others doubt." });
-  if (n >= 5 && Math.abs(gap) <= 0.4 && ARCHETYPE_SAMPLE.consistency >= 70) traits.push({ id: "realist", slight: false, trait: "You rate in line with most fans.", evidence: `Your usual ${BASELINE.you.toFixed(1)} vs the fans' ${BASELINE.fans.toFixed(1)} (${sign(gap)}), and you rate the same players steadily: ${ARCHETYPE_SAMPLE.consistency}% consistency.`, meaning: "You see what most supporters see." });
+  if (n >= 8 && gap <= -0.3 && below.length / el.length >= 0.6) traits.push({ id: "critic", slight: false, trait: "You set a higher bar than most fans.", evidence: `You rate ${sign(gap)} vs the fans, below them on ${below.length} of ${el.length} players.`, meaning: "A big number from you means a big game." });
+  if (n >= 8 && gap >= 0.3 && above.length / el.length >= 0.6) traits.push({ id: "optimist", slight: false, trait: "You see the positives more than most fans.", evidence: `You rate ${sign(gap)} vs the fans, above them on ${above.length} of ${el.length} players.`, meaning: "You notice what players do well." });
+  if (n >= 10 && rel > 0.8) traits.push({ id: "reactor", slight: false, trait: "Your ratings move with results more than most fans'.", evidence: `${sign(swing)} after wins vs losses, the fans ${sign(fanSwing)}.`, meaning: "Wins and losses read very differently in your ratings." });
+  const lossGap = l.you !== null && l.fans !== null ? round1(l.you - l.fans) : 0;
+  if (n >= 10 && lossGap >= 0.8 && Math.abs(gap) <= 0.5) traits.push({ id: "loyalist", slight: false, trait: "You stand by your players after a loss.", evidence: `${sign(lossGap)} vs the fans in losses, ${sign(gap)} overall.`, meaning: "When it goes wrong, you still back them." });
+  if (n >= 5 && Math.abs(gap) <= 0.2 && ARCHETYPE_SAMPLE.consistency >= 70) traits.push({ id: "realist", slight: false, trait: "You rate in line with most fans.", evidence: `Your usual ${BASELINE.you.toFixed(1)} vs the fans' ${BASELINE.fans.toFixed(1)} (${sign(gap)}), and you rate the same players steadily: ${ARCHETYPE_SAMPLE.consistency}% consistency.`, meaning: "You see what most supporters see." });
   // Supporting traits: a lean in an archetype's direction that doesn't reach its threshold.
-  if (gap <= -0.15 && gap > -0.6 && low.length) traits.push({ id: "critic", slight: true, trait: "A touch of the Critic", evidence: `Tougher than the fans on ${low.map((p) => `${p.short} (${sign(round1(p.you - p.fans))})`).join(" and ")}.`, meaning: "You notice what needs improving." });
-  if (gap >= 0.15 && gap < 0.6) traits.push({ id: "optimist", slight: true, trait: "A touch of the Optimist", evidence: `${sign(gap)} vs the fans on average.`, meaning: "You lean towards the positives." });
+  if (gap <= -0.1 && gap > -0.3 && low.length) traits.push({ id: "critic", slight: true, trait: "A touch of the Critic", evidence: `Tougher than the fans on ${low.map((p) => `${p.short} (${sign(round1(p.you - p.fans))})`).join(" and ")}.`, meaning: "You notice what needs improving." });
+  if (gap >= 0.1 && gap < 0.3) traits.push({ id: "optimist", slight: true, trait: "A touch of the Optimist", evidence: `${sign(gap)} vs the fans on average.`, meaning: "You lean towards the positives." });
   if (rel >= 0.3 && rel <= 0.8) traits.push({ id: "reactor", slight: true, trait: "A touch of the Reactor", evidence: `${sign(swing)} after wins vs losses, the fans ${sign(fanSwing)}.`, meaning: "Results move you a little more than most." });
   if (scoredPct > ARCHETYPE_SAMPLE.fansMotmScored && scoredPct < 65) traits.push({ id: "moment", slight: true, trait: "A touch of the Moment Rater", evidence: `${scored} of your ${n} MOTMs scored. The fans' MOTMs: ${ARCHETYPE_SAMPLE.fansMotmScored}%.`, meaning: "Goals catch your eye." });
-  const primary = traits.find((t) => !t.slight) ?? null;
-  const supporting = traits.filter((t) => t.slight).slice(0, 3);
+  // Several pass: the most specific leads (Loyalist, Reactor, Critic/Optimist, Realist); the rest become supporting traits.
+  const ORDER: ArchetypeId[] = ["loyalist", "reactor", "critic", "optimist", "realist"];
+  const full = traits.filter((t) => !t.slight).sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
+  const primary = full[0] ?? null;
+  const supporting = [...full.slice(1), ...traits.filter((t) => t.slight)].slice(0, 3);
   const pos = [...MY_POSITIONS].sort((a, b) => b.you - a.you);
   const posGap = [...MY_POSITIONS].sort((a, b) => Math.abs(b.you - b.fans) - Math.abs(a.you - a.fans))[0];
   const byGap = [...matches].sort((a, b) => Math.abs(a.you - a.fans) - Math.abs(b.you - b.fans));

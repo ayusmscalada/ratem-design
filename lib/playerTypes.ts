@@ -1,4 +1,5 @@
-// Player relationships (premium): Michel's "Ratem Player Relationship Logic" doc, 14 Nov.
+// Player types (premium; "relationships" internally): the product's player relationship logic, 14 Nov; tie-breaks,
+// one type per player and the Judged on Results name (was Scapegoat) settled 20 Dec.
 // Each type is revealed only when a player passes every threshold; when several pass, the doc's tie-breaks pick one.
 // The rules need a long season (12+ appearances per player, 7+ losses for Scapegoat), so the premium preview uses a
 // constructed full sample season. Every figure is illustrative.
@@ -89,12 +90,13 @@ export function seasonFromJournal(matches: JournalMatch[]): SeasonMatch[] {
 const median = (xs: number[]) => { if (!xs.length) return 0; const s = [...xs].sort((a, b) => a - b); const k = s.length >> 1; return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; };
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
 
-type Row = { p: PlayerInfo; apps: number; ratings: { m: SeasonMatch; v: number; top3: boolean; bottom3: boolean; motm: boolean }[] };
+type Row = { p: PlayerInfo; apps: number; last: number; ratings: { m: SeasonMatch; v: number; top3: boolean; bottom3: boolean; motm: boolean }[] };
 
 function rows(season: SeasonMatch[]): Row[] {
   return SQUAD.map((p) => ({
     p,
     apps: season.filter((m) => p.short in m.ratings).length,
+    last: season.reduce((k, m, i) => (p.short in m.ratings ? i : k), -1),
     ratings: season.filter((m) => p.short in m.ratings).map((m) => {
       const order = Object.entries(m.ratings).sort((a, b) => b[1] - a[1]).map(([k]) => k);
       return { m, v: m.ratings[p.short], top3: order.slice(0, 3).includes(p.short), bottom3: order.slice(-3).includes(p.short), motm: m.motm === p.short };
@@ -114,17 +116,17 @@ export function playerTypes(season: SeasonMatch[]) {
   // Highs & Lows: repeated top-3 AND bottom-3 finishes, each 15%+ of appearances, top-3 median 2.5+ above bottom-3 median.
   const hl = all.map((r) => {
     const top = r.ratings.filter((x) => x.top3), bottom = r.ratings.filter((x) => x.bottom3);
-    return { p: r.p, apps: r.apps, top: top.length, bottom: bottom.length, topMedian: median(top.map((x) => x.v)), bottomMedian: median(bottom.map((x) => x.v)), low: Math.min(...r.ratings.map((x) => x.v)), high: Math.max(...r.ratings.map((x) => x.v)) };
+    return { p: r.p, apps: r.apps, last: r.last, top: top.length, bottom: bottom.length, topMedian: median(top.map((x) => x.v)), bottomMedian: median(bottom.map((x) => x.v)), low: Math.min(...r.ratings.map((x) => x.v)), high: Math.max(...r.ratings.map((x) => x.v)) };
   }).filter((x) => x.top >= RULES.highslows.min && x.bottom >= RULES.highslows.min && x.top / x.apps >= RULES.highslows.share && x.bottom / x.apps >= RULES.highslows.share && x.topMedian - x.bottomMedian >= RULES.highslows.gap)
-    .sort((a, b) => (b.topMedian - b.bottomMedian) - (a.topMedian - a.bottomMedian));
+    .sort((a, b) => (b.topMedian - b.bottomMedian) - (a.topMedian - a.bottomMedian) || (b.top + b.bottom) - (a.top + a.bottom) || b.apps - a.apps || b.last - a.last);
 
   // Moments Player: 3+ ratings of 9.0+, no more than 25% of appearances, your MOTM every time, median of the rest below 7.5.
   const mo = all.map((r) => {
     const nine = r.ratings.filter((x) => x.v >= RULES.moments.rating);
-    return { p: r.p, apps: r.apps, nine, rest: r.ratings.filter((x) => x.v < RULES.moments.rating).map((x) => x.v) };
+    return { p: r.p, apps: r.apps, last: r.last, nine, rest: r.ratings.filter((x) => x.v < RULES.moments.rating).map((x) => x.v) };
   }).filter((x) => x.nine.length >= RULES.moments.min && x.nine.length / x.apps <= RULES.moments.maxShare && x.nine.every((n) => n.motm) && median(x.rest) < RULES.moments.restBelow)
-    .map((x) => ({ p: x.p, apps: x.apps, moments: x.nine.map((n) => ({ m: n.m, v: n.v })), restMedian: median(x.rest) }))
-    .sort((a, b) => b.moments.length - a.moments.length || a.restMedian - b.restMedian);
+    .map((x) => ({ p: x.p, apps: x.apps, last: x.last, moments: x.nine.map((n) => ({ m: n.m, v: n.v })), restMedian: median(x.rest) }))
+    .sort((a, b) => b.moments.length - a.moments.length || a.restMedian - b.restMedian || b.apps - a.apps || b.last - a.last);
 
   // Mr Consistent: the narrowest band holding 90%+ of his ratings is no wider than 0.5.
   const co = all.map((r) => {
@@ -133,34 +135,42 @@ export function playerTypes(season: SeasonMatch[]) {
     let best = { lo: s[0], hi: s[s.length - 1] };
     for (let i = 0; i + k - 1 < s.length; i++) if (s[i + k - 1] - s[i] < best.hi - best.lo) best = { lo: s[i], hi: s[i + k - 1] };
     const inBand = s.filter((v) => v >= best.lo - 1e-9 && v <= best.hi + 1e-9).length;
-    return { p: r.p, apps: r.apps, inBand, lo: best.lo, hi: best.hi, outliers: s.filter((v) => v < best.lo - 1e-9 || v > best.hi + 1e-9), all: r.ratings.map((x) => x.v) };
+    return { p: r.p, apps: r.apps, last: r.last, inBand, lo: best.lo, hi: best.hi, outliers: s.filter((v) => v < best.lo - 1e-9 || v > best.hi + 1e-9), all: r.ratings.map((x) => x.v) };
   }).filter((x) => x.hi - x.lo <= RULES.consistent.band + 1e-9)
-    .sort((a, b) => b.inBand / b.apps - a.inBand / a.apps || (a.hi - a.lo) - (b.hi - b.lo) || b.apps - a.apps);
+    .sort((a, b) => b.inBand / b.apps - a.inBand / a.apps || (a.hi - a.lo) - (b.hi - b.lo) || b.apps - a.apps || b.last - a.last);
 
   // Unsung Hero: 10+ top-3 finishes, no MOTM in 90%+ of them, 2 MOTMs at most.
-  const un = all.map((r) => {
+  const unAll = all.map((r) => {
     const top = r.ratings.filter((x) => x.top3);
-    return { p: r.p, apps: r.apps, top3: top.length, motm: top.filter((x) => x.motm).length };
-  }).filter((x) => x.top3 >= RULES.unsung.top3 && (x.top3 - x.motm) / x.top3 >= RULES.unsung.withoutShare && x.motm <= RULES.unsung.maxMotm)
-    .sort((a, b) => (b.top3 - b.motm) - (a.top3 - a.motm) || (b.top3 - b.motm) / b.top3 - (a.top3 - a.motm) / a.top3 || b.top3 - a.top3 || b.apps - a.apps);
+    return { p: r.p, apps: r.apps, last: r.last, top3: top.length, motm: top.filter((x) => x.motm).length };
+  });
+  const un = unAll.filter((x) => x.top3 >= RULES.unsung.top3 && (x.top3 - x.motm) / x.top3 >= RULES.unsung.withoutShare && x.motm <= RULES.unsung.maxMotm)
+    .sort((a, b) => (b.top3 - b.motm) - (a.top3 - a.motm) || (b.top3 - b.motm) / b.top3 - (a.top3 - a.motm) / a.top3 || b.top3 - a.top3 || b.apps - a.apps || b.last - a.last);
 
-  // Scapegoat: 7+ losses and 7+ wins/draws rated; bottom 3 in 7+ losses and 50%+ of losses; 2.0+ lower in losses.
+  // Judged on Results (was Scapegoat): 7+ losses and 7+ wins/draws rated; bottom 3 in 7+ losses and 50%+ of losses; 2.0+ lower in losses.
   const sgAll = all.map((r) => {
     const l = r.ratings.filter((x) => x.m.result === "L"), wd = r.ratings.filter((x) => x.m.result !== "L");
-    return { p: r.p, apps: r.apps, losses: l.length, wd: wd.length, bottomInLosses: l.filter((x) => x.bottom3).length, wdAvg: mean(wd.map((x) => x.v)), lossAvg: mean(l.map((x) => x.v)) };
+    return { p: r.p, apps: r.apps, last: r.last, losses: l.length, wd: wd.length, bottomInLosses: l.filter((x) => x.bottom3).length, wdAvg: mean(wd.map((x) => x.v)), lossAvg: mean(l.map((x) => x.v)) };
   });
   const sg = sgAll.filter((x) => x.losses >= RULES.scapegoat.losses && x.wd >= RULES.scapegoat.wd && x.bottomInLosses >= RULES.scapegoat.bottom && x.bottomInLosses / x.losses >= RULES.scapegoat.bottomShare && x.wdAvg - x.lossAvg >= RULES.scapegoat.drop)
-    .sort((a, b) => (b.wdAvg - b.lossAvg) - (a.wdAvg - a.lossAvg) || b.bottomInLosses - a.bottomInLosses || b.bottomInLosses / b.losses - a.bottomInLosses / a.losses || a.lossAvg - b.lossAvg);
-  const sgTop = sg[0] ?? null;
+    .sort((a, b) => (b.wdAvg - b.lossAvg) - (a.wdAvg - a.lossAvg) || b.bottomInLosses - a.bottomInLosses || b.bottomInLosses / b.losses - a.bottomInLosses / a.losses || a.lossAvg - b.lossAvg || b.last - a.last);
+
+  // One player holds one type: the more specific type claims him first, the other type goes to its next player.
+  const taken = new Set<string>();
+  const claim = <T extends { p: PlayerInfo }>(xs: T[]): T | null => { const x = xs.find((c) => !taken.has(c.p.short)) ?? null; if (x) taken.add(x.p.short); return x; };
+  const moTop = claim(mo), sgTop = claim(sg), unTop = claim(un), hlTop = claim(hl), coTop = claim(co);
+  // Building state: the closest player to Unsung Hero (top-3 finishes without your MOTM, out of 10).
+  const near = [...unAll].sort((a, b) => (b.top3 - b.motm) - (a.top3 - a.motm) || b.apps - a.apps || b.last - a.last)[0];
   const nextDrop = sgTop ? [...sgAll].filter((x) => x.p !== sgTop.p).sort((a, b) => (b.wdAvg - b.lossAvg) - (a.wdAvg - a.lossAvg))[0] : null;
 
   return {
     matches: season.length,
     losses: season.filter((m) => m.result === "L").length,
-    unsung: (un[0] ?? null) as Unsung | null,
-    consistent: (co[0] ?? null) as Consistent | null,
-    highslows: (hl[0] ?? null) as HighsLows | null,
+    unsung: unTop as Unsung | null,
+    consistent: coTop as Consistent | null,
+    highslows: hlTop as HighsLows | null,
     scapegoat: sgTop ? ({ ...sgTop, next: nextDrop ? { p: nextDrop.p, drop: nextDrop.wdAvg - nextDrop.lossAvg } : null } as Scapegoat) : null,
-    moments: (mo[0] ?? null) as Moments | null,
+    moments: moTop as Moments | null,
+    closestUnsung: near && near.top3 - near.motm < RULES.unsung.top3 ? { p: near.p, n: near.top3 - near.motm } : null,
   };
 }

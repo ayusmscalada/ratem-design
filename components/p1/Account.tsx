@@ -277,7 +277,13 @@ function SeasonSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
 
 /* ---------- log in ---------- */
 
+/** Review links are read after hydration, so the screen restarts once ?error= is known (its first state depends on it). */
 export function LogIn() {
+  const errorLink = useReviewParam("error", "password");
+  return <LogInScreen key={String(errorLink)} />;
+}
+
+function LogInScreen() {
   const router = useRouter();
   const guest = useReviewParam("guest", "1");
   const errorLink = useReviewParam("error", "password");

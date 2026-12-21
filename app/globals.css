@@ -3586,3 +3586,9 @@ a.fm-note::after { inset: -14px -4px; }
 /* 18 Dec: the badge chip sits to the right of Matches rated in the Journal header (Figma: Journal home header stats). */
 .j-stats .j-stat-badge { position: relative; }
 .j-stat-badge .p1-badge { position: absolute; right: 12px; bottom: 10px; }
+
+/* D-65, 18 Dec · Figma Guest strip (585:17301): under the Club Hub header for a guest. */
+.guest-strip { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid rgba(255,255,255,.08); font-size: 14px; font-weight: 600; color: var(--text-secondary, #c9d3f5); }
+.guest-strip > span { flex: 1; }
+.guest-strip-btn { flex: none; height: 32px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 99px; font-size: 13px; font-weight: 700; color: #fff; background: linear-gradient(180deg, #2f63ff, #0638d8); box-shadow: 0 0 14px rgba(7,74,255,.5), inset 0 0 0 1px rgba(255,255,255,.18); }
+.fx-action a.btn { display: inline-flex; align-items: center; justify-content: center; }

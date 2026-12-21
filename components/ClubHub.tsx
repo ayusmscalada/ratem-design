@@ -32,6 +32,7 @@ function FollowButton({ mini, hidden }: { mini?: boolean; hidden?: boolean }) {
   const pending = follow === "pending_follow" || follow === "pending_unfollow";
   const on = follow === "following" || follow === "pending_unfollow";
   const restricted = edges.account === "restricted";
+  if (edges.account === "guest") return null;
   const label = follow === "pending_follow" ? "Following…" : follow === "pending_unfollow" ? "Unfollowing…" : on ? "Following" : "Follow";
   return (
     <button className={`follow-btn${mini ? " mini" : ""}${on ? " on" : ""}${pending ? " pending" : ""}${restricted ? " restricted" : ""}`}
@@ -104,7 +105,7 @@ function HubHeader({ headerRef, name }: { headerRef: RefObject<HTMLElement | nul
         <button className="view-btn" onClick={outside}>View<Img src="chevron-view.svg" w={10} h={5} /></button>
         <div className="hub-actions">
           <button aria-label="Share" onClick={outside}><Img src="share.svg" size={17.8} /></button>
-          <button aria-label="Notifications" onClick={outside}><Img src="bell.svg" size={17.8} /></button>
+          {edges.account !== "guest" && <button aria-label="Notifications" onClick={outside}><Img src="bell.svg" size={17.8} /></button>}
           <button aria-label="Search" onClick={outside}><Img src="search.svg" size={17.8} /></button>
         </div>
       </div>
@@ -270,7 +271,6 @@ export function RateCard({ task, onRate }: { task: Fixture; onRate?: () => void 
           // D-65 (client, 15 Dec): a guest can rate one of the 3 latest matches, picked on Home. Saved on the phone.
           <>
             <Link href="/home" scroll={false} className="btn primary block rate-cta"><Img src="star-outline.svg" size={16} />Rate this match</Link>
-            <p className="task-hint">Rate one of the 3 latest matches as a guest. It&apos;s saved on this phone and doesn&apos;t count with the fans.</p>
           </>
         ) : (
           <button className="btn primary block rate-cta" onClick={() => (onRate ? onRate() : rateFixture(task.id))}><Img src="star-outline.svg" size={16} />Rate this match</button>
@@ -517,6 +517,13 @@ export function ClubHub() {
     <div className={`hub page-in${pinned ? " pinned" : ""}`}>
       <PinnedBar barRef={barRef} pinned={pinned} name={name} />
       <HubHeader headerRef={headerRef} name={name} />
+      {edges.account === "guest" && (
+        // Figma Guest strip (585:17301): the guest knows where they stand, with one way to sign up.
+        <div className="guest-strip" role="note">
+          <Img src="profile.svg" size={16} /><span>Looking around as a guest</span>
+          <Link href="/account/create?guest=1" scroll={false} className="guest-strip-btn">Sign up</Link>
+        </div>
+      )}
       <SectionNav />
       {archived && (
         <div className="season-banner" role="note">

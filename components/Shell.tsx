@@ -36,9 +36,10 @@ const SECTIONS: Section[] = [
     // 18 Dec: the new logo on the splash, then five value-led pages (one benefit each, launch features only).
     id: "welcome", title: "Welcome", tone: "t-hub",
     screens: [
-      { href: "/welcome", match: "/welcome", label: "Splash + onboarding", meta: "New logo", sub: "The new logo, then five pages: one club, same game, your season, the fan you are, your fanbase. Skip jumps to the last.", icon: ICON.reveal },
-      { href: "/welcome?page=2", label: "Same game", meta: "2 of 5", sub: "Your ratings vs the fans on the line-up, more than 0.3 apart marked, Agreement Score and a friend.", icon: ICON.whistle },
-      { href: "/welcome?page=5", label: "Your fanbase, sign up", meta: "5 of 5", sub: "Create your account, pick your club, then rate your first match.", icon: ICON.hub },
+      { href: "/welcome", match: "/welcome", label: "Splash + onboarding", meta: "New logo", sub: "The new logo, then five pages: same game, your season, the fan you are, your fanbase, one club. Skip jumps to the last.", icon: ICON.reveal },
+      { href: "/welcome?splash=1", label: "Splash", meta: "Navy", sub: "The white logo and tagline on plain navy. Tap to start.", icon: ICON.reveal },
+      { href: "/welcome?page=2", label: "Your season", meta: "2 of 5", sub: "Your top players, two compact rated match cards, your streak and your badge.", icon: ICON.journal },
+      { href: "/welcome?page=5", label: "One club, sign up", meta: "5 of 5", sub: "Create your account, pick your club, then rate your first match.", icon: ICON.hub },
       { href: "/welcome?page=5&ways=3", label: "Three ways in", meta: "Guest", sub: "Create account, Log in, or look around as a guest and try one rating.", icon: ICON.hub },
     ],
   },

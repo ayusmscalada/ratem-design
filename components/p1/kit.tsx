@@ -131,28 +131,31 @@ export function Field({ label, icon, value, onChange, type = "text", placeholder
 }) {
   const id = useId();
   const [show, setShow] = useState(false);
+  const [focus, setFocus] = useState(false);
   const pw = type === "password";
+  // Figma (Log in · wrong password): an error shows the alert icon where the eye sits. While typing, the eye stays.
+  const alert = !!error && (!pw || !focus);
   return (
     <div className={`p1-field${error ? " error" : ""}${readOnly ? " ro" : ""}`}>
       <label className="p1-field-label" htmlFor={id}>{label}</label>
       <span className="p1-field-box">
         {icon && <Icon name={icon} />}
         <input id={id} type={pw && !show ? "password" : pw ? "text" : type} value={value} placeholder={placeholder} readOnly={readOnly} inputMode={inputMode}
-          aria-invalid={error ? true : undefined} aria-describedby={error || helper ? `${id}-h` : undefined} onChange={(e) => onChange?.(e.target.value)} />
-        {pw && <button type="button" className="p1-eye" aria-label={show ? "Hide password" : "Show password"} onClick={() => setShow((s) => !s)}><Icon name={show ? "eye-off" : "eye"} /></button>}
-        {error && !pw && <Icon name="alert" className="p1-err" />}
+          aria-invalid={error ? true : undefined} aria-describedby={error || helper ? `${id}-h` : undefined} onChange={(e) => onChange?.(e.target.value)} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} />
+        {pw && !alert && <button type="button" className="p1-eye" onMouseDown={(e) => e.preventDefault()} aria-label={show ? "Hide password" : "Show password"} onClick={() => setShow((s) => !s)}><Icon name={show ? "eye-off" : "eye"} /></button>}
+        {alert && <Icon name="alert" className="p1-err" />}
       </span>
       {(error || helper) && <span className="p1-field-help" id={`${id}-h`}>{error || helper}</span>}
     </div>
   );
 }
 
-export function TextArea({ label, value, onChange, placeholder, words }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; words?: number }) {
+export function TextArea({ label, value, onChange, placeholder, words, hideLabel }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; words?: number; hideLabel?: boolean }) {
   const id = useId();
   const n = value.trim() ? value.trim().split(/\s+/).length : 0;
   return (
     <div className="p1-field">
-      <label className="p1-field-label" htmlFor={id}>{label}</label>
+      <label className={hideLabel ? "sr-only" : "p1-field-label"} htmlFor={id}>{label}</label>
       <textarea id={id} className="p1-area" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} rows={4} />
       {words && <span className={`p1-count${n > words ? " over" : ""}`}>{n} / {words} words</span>}
     </div>
@@ -394,11 +397,16 @@ export function P1Sheet({ open, onClose, title, sub, close = true, children }: {
 
 /* ---------- art ---------- */
 /** Full-screen photo with the navy fade (onboarding, sign-in, splash). */
-export function PhotoBg({ src, fade = "onb", position }: { src: string; fade?: "onb" | "auth" | "splash" | "head"; position?: string }) {
+/** crop = a Figma CROP image fill as fractions of the photo (x, y, w, h), for photos framed tighter than "cover". */
+export type PhotoCrop = { x: number; y: number; w: number; h: number };
+export function PhotoBg({ src, fade = "onb", position, crop }: { src: string; fade?: "onb" | "auth" | "splash" | "head"; position?: string; crop?: PhotoCrop }) {
+  const style: CSSProperties | undefined = crop
+    ? { position: "absolute", width: `${100 / crop.w}%`, height: `${100 / crop.h}%`, left: `${(-crop.x / crop.w) * 100}%`, top: `${(-crop.y / crop.h) * 100}%`, maxWidth: "none", objectFit: "fill" }
+    : position ? { objectPosition: position } : undefined;
   return (
     <div className={`p1-bg ${fade}`} aria-hidden>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt="" style={position ? { objectPosition: position } : undefined} />
+      <img src={src} alt="" style={style} />
     </div>
   );
 }

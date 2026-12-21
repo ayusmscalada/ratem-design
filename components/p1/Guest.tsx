@@ -17,15 +17,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { CLUB } from "@/lib/data";
+import { CLUB, SEASON } from "@/lib/data";
 import { ALIGNED_WITHIN } from "@/lib/journal";
 import { RATE_LIST } from "@/lib/p1";
 import { MatchHero } from "../MatchHero";
-import { AgreementScore } from "../MatchState";
 import { usePrototype } from "../Provider";
-import { Photo, TeamLogo } from "../ui";
-import { Btn, Icon, P1Sheet, SectionTitle, SocialRow, type IconName } from "./kit";
-import { GUEST_MATCHES, clearGuestRating, guestMatch, saveStarter, saveSubmitted, startStarter, useGuestRating, type GuestMatch, type Submitted } from "./store";
+import { Photo } from "../ui";
+import { RatedAgree } from "./RatedCard";
+import { Avatar, BadgeChip, Btn, Icon, P1Sheet, SectionTitle, SocialRow, type IconName } from "./kit";
+import { GUEST_MATCHES, clearGuestRating, guestMatch, saveStarter, saveSubmitted, startStarter, useGuestDraft, useGuestRating, type GuestMatch, type Submitted } from "./store";
 
 const BY_KEY = Object.fromEntries(RATE_LIST.map((p) => [p.key, p]));
 const one = (v: number) => Math.round(v * 10) / 10;
@@ -50,41 +50,41 @@ function GuestHeader({ rated, onSignUp }: { rated: boolean; onSignUp: () => void
       <Photo className="hub-photo" src="/photos/floodlight.jpg" priority position="center 28%" />
       <div className="hub-bar">
         <div className="hub-title"><Icon name="home" /><span>Home</span></div>
+        <div className="hub-actions"><Link href="/search" scroll={false} aria-label="Search fans and clubs"><Icon name="search" size={18} /></Link></div>
       </div>
       <div className="club-row">
-        <span className="club-crest"><TeamLogo name={CLUB} size={56} /></span>
+        <span className="club-crest p1-me"><Avatar initials="G" size="l" /></span>
         <div className="club-id">
           <strong className="club-name">Guest</strong>
           <span className="club-season">{CLUB} · looking around</span>
         </div>
       </div>
       <div className="p1-hero-chips">
-        <span className="p1-hchip"><Icon name="phone" size={14} />{rated ? "1 rating on this phone" : "Nothing is saved yet"}</span>
-        <span className="p1-flex" />
-        <button type="button" className="p1-hchip p1-guest-join" onClick={onSignUp}><Icon name="user-plus" size={14} />Sign up</button>
+        <span className="p1-hchip p1-st-chip"><Icon name="info" size={14} />{rated ? "1 rating on this phone" : "Nothing is saved yet"}</span>
+        <BadgeChip tier="Rookie" />
+        <button type="button" className="p1-hchip p1-guest-join" onClick={onSignUp}>Sign up</button>
       </div>
     </header>
   );
 }
 
 /** One Home card for a guest: the match to pick, the rated one (on top), or one that needs an account now. */
-function GuestCard({ m, rating, used, onRate, onMore }: { m: GuestMatch; rating: Submitted | null; used: boolean; onRate: () => void; onMore: () => void }) {
+function GuestCard({ m, rating, used, draft, onRate, onMore }: { m: GuestMatch; rating: Submitted | null; used: boolean; draft?: number; onRate: () => void; onMore: () => void }) {
   if (rating) {
     const c = guestCompare(rating);
     return (
       <MatchHero art="league" state={m.open ? "rated" : "final"} badge="Rated as a guest" competition={m.competition} home={m.home} away={m.away} hs={m.hs} as={m.as}
         label={`${m.home} v ${m.away}, rated as a guest`}
-        clock={m.open ? <>Closes in <b className="num">{m.closes}</b></> : undefined}
-        meta={m.open ? `${m.when} · fans so far, ${m.fans} have rated` : `${m.when} · the fans' numbers are final`}>
+        meta={m.open ? `${m.when} · fans so far, closes in ${m.closes}` : `${m.when} · the fans' numbers are final`}>
         <div className="p1-mc-nums">
           <span><small>You</small><b className="num you">{c.you.toFixed(1)}</b></span>
-          <span><small>{m.open ? "Fans so far" : "Fans"}</small><b className="num fan">{c.fans.toFixed(1)}</b></span>
+          <span><small>Fans</small><b className="num fan">{c.fans.toFixed(1)}</b></span>
           <span><small>Your MOTM</small><b>{BY_KEY[rating.motm]?.short}</b></span>
         </div>
-        <p className="p1-guest-agree"><AgreementScore n={c.n} of={c.of} live={m.open} /></p>
-        <Link href={`/match?m=${m.id}`} scroll={false} className="p1-mc-act p1-guest-cmp">
+        <RatedAgree n={c.n} of={c.of} live={m.open} />
+        <Link href={`/match?m=${m.id}`} scroll={false} className="p1-mc-act">
           <span className="p1-mc-act-ico cmp" aria-hidden><Icon name="users" size={18} /></span>
-          <span className="p1-mc-act-txt"><b>Compare line-ups</b><small>Your rating vs the fans · Pitch or List</small></span>
+          <span className="p1-mc-act-txt"><b>Compare line-ups</b><small>You vs fans · Pitch or List</small></span>
           <Icon name="chevron-right" size={16} className="p1-chev" />
         </Link>
       </MatchHero>
@@ -95,49 +95,43 @@ function GuestCard({ m, rating, used, onRate, onMore }: { m: GuestMatch; rating:
     : { state: "played" as const, badge: "Fans' numbers final", clock: <>No time limit</>, meta: `${m.when} · ${m.fans} fans rated` };
   return (
     <MatchHero art="league" state={head.state} badge={head.badge} competition={m.competition} home={m.home} away={m.away} hs={m.hs} as={m.as}
-      label={`${m.home} v ${m.away}, ${used ? "sign up to rate" : m.open ? "rating open" : "fans' numbers final, open to rate"}`} clock={head.clock} meta={head.meta}>
-      {used ? (
-        <>
-          <p className="p1-mc-note"><Icon name="user-plus" size={15} />Guests rate one match. A free account rates this one too.</p>
-          <button type="button" className="btn secondary block rate-cta" onClick={onMore}><Icon name="user-plus" size={16} />Sign up to rate</button>
-        </>
-      ) : m.open ? (
-        <button type="button" className="btn primary block rate-cta" onClick={onRate}><Icon name="star" size={16} />Rate this match</button>
-      ) : (
-        <>
-          {/* D-67 feedback (16 Dec): every guest suggestion can be rated, so the older two say Fans' numbers final. */}
-          <p className="p1-mc-note"><Icon name="info" size={15} />Still open to rate. The fans&apos; final numbers show after you rate.</p>
-          <button type="button" className="btn primary block rate-cta" onClick={onRate}><Icon name="star" size={16} />Rate this match</button>
-        </>
+      label={`${m.home} v ${m.away}, ${m.open ? "rating open" : "fans' numbers final, open to rate"}`} clock={head.clock} meta={head.meta}>
+      {/* D-67 feedback (16 Dec): every guest suggestion can be rated, so the older two say Fans' numbers final. */}
+      {!m.open && <p className="p1-guest-line">Rate it for your Journal and the compare. The fans&apos; numbers stay as they are.</p>}
+      {draft !== undefined && (
+        <p className="p1-mc-draft"><span className="p1-mc-draft-bar" aria-hidden><i style={{ width: `${(Math.min(draft, 11) / 11) * 100}%` }} /></span><span><b className="num">{draft}</b> of 11 players rated · kept on this phone</span></p>
       )}
+      {/* After the one guest rating, the other two still say Rate this match; tapping it explains the free account. */}
+      <button type="button" className="btn primary block rate-cta" onClick={used ? onMore : onRate}><Icon name="star" size={16} />{draft !== undefined ? "Continue rating" : "Rate this match"}</button>
     </MatchHero>
   );
 }
 
 const FACTS: [IconName, string, string][] = [
-  ["sparkle", "See how you compare", "Submit it and your Agreement Score and the fans' numbers show straight away."],
-  ["phone", "It doesn't count with the fans", "Your rating stays on this phone while you're a guest."],
-  ["user-plus", "Sign up for more", "A free account keeps it and gives you 2 more starter ratings."],
+  ["sparkle", "See how you compare", "Right after you submit: your Agreement Score and the fans' numbers, player by player."],
+  ["phone", "It doesn't count with the fans", "It stays on this phone. Fan averages and the fans' MOTM only use ratings from accounts."],
+  ["user-plus", "Sign up for more", "Keep this rating, rate 2 more matches and open My Journal."],
 ];
 
 function RateOneSheet({ m, onClose, onStart }: { m: GuestMatch | null; onClose: () => void; onStart: () => void }) {
   return (
-    <P1Sheet open={!!m} onClose={onClose} title="Rate one match" sub={m ? `${matchName(m)} · ${m.when}` : undefined}>
+    <P1Sheet open={!!m} onClose={onClose} title="Rate one match" sub="One of the 3 most recent, as a guest">
       {FACTS.map(([icon, title, text]) => (
-        <div key={title} className="p1-rule p1-fact"><span><Icon name={icon} size={16} /></span><span><b>{title}</b><small>{text}</small></span></div>
+        <div key={title} className="p1-rule p1-fact p1-fact-line"><span><Icon name={icon} size={16} /></span><span><b>{title}</b><small>{text}</small></span></div>
       ))}
       {m && !m.open && <p className="p1-rules-line">This match&apos;s window has closed, so the fans&apos; numbers you&apos;ll see are final.</p>}
-      <Btn icon="star" onClick={onStart}>Start rating</Btn>
+      <Btn onClick={onStart}>Start rating</Btn>
       <Btn kind="ghost" onClick={onClose}>Not now</Btn>
     </P1Sheet>
   );
 }
 
-function RateMoreSheet({ open, onClose, onJoin, onLogin }: { open: boolean; onClose: () => void; onJoin: () => void; onLogin: () => void }) {
+function RateMoreSheet({ open, rated, onClose, onJoin, onLogin }: { open: boolean; rated: GuestMatch | null; onClose: () => void; onJoin: () => void; onLogin: () => void }) {
   return (
     <P1Sheet open={open} onClose={onClose} title="Rate more matches" sub="Guests rate one match">
-      <p className="p1-sheet-p">A free account keeps the rating on this phone and gives you 2 more starter ratings this season, plus My Journal and your match stories.</p>
-      <Btn icon="user-plus" onClick={onJoin}>Create free account</Btn>
+      <p className="p1-sheet-p">Create a free account to rate 2 more matches and open My Journal. The rating you made comes with you.</p>
+      {rated && <p className="p1-note sky"><Icon name="phone" size={16} /><span>Your rating for {rated.home} v {rated.away} comes with you.</span></p>}
+      <Btn onClick={onJoin}>Create free account</Btn>
       <Btn kind="secondary" onClick={onLogin}>Log in</Btn>
       <Btn kind="ghost" onClick={onClose}>Not now</Btn>
     </P1Sheet>
@@ -191,8 +185,9 @@ export function GuestSignup({ open, mode, onClose }: { open: boolean; mode: "joi
 export function GuestHome() {
   const router = useRouter();
   const g = useGuestRating();
+  const draft = useGuestDraft();
   const [pick, setPick] = useState<GuestMatch | null>(null);
-  const [sheet, setSheet] = useState<null | "more" | "join" | "login">(null);
+  const [sheet, setSheet] = useState<null | "more" | "join" | "login" | "clear">(null);
   const cards = g ? [...GUEST_MATCHES.filter((m) => m.id === g.m), ...GUEST_MATCHES.filter((m) => m.id !== g.m)] : GUEST_MATCHES;
   return (
     <div className="p1 p1-home page-in">
@@ -200,59 +195,83 @@ export function GuestHome() {
       <div className="p1-content">
         {g && (
           <section className="p1-editable p1-keep" aria-label="Keep your rating">
-            <div className="p1-editable-top">
-              <span className="p1-keep-ico" aria-hidden><Icon name="phone" size={18} /></span>
-              <span><b>Your rating is on this phone</b><small>It doesn&apos;t count with the fans while you&apos;re a guest. A free account keeps it and gives you 2 more to rate.</small></span>
-            </div>
-            <Btn icon="user-plus" onClick={() => setSheet("join")}>Create free account</Btn>
+            <b className="p1-keep-title"><Icon name="clock" size={18} />Your rating is on this phone</b>
+            <small className="p1-keep-p">Create a free account to keep it, rate 2 more matches and open My Journal.</small>
+            <Btn onClick={() => setSheet("join")}>Create free account</Btn>
+            <span className="p1-keep-links">
+              <button type="button" className="p1-link" onClick={() => setSheet("login")}>Log in</button>
+              <button type="button" className="p1-link muted" onClick={() => setSheet("clear")}>Clear it</button>
+            </span>
           </section>
         )}
         <section className="p1-job" aria-label="Your matches">
           <SectionTitle title={g ? "Your matches" : "Rate one match"} caption={g ? "Rated on top. Sign up to rate 2 more." : "Pick one of the 3 most recent. It's saved on this phone."} />
           {cards.map((m) => (
-            <GuestCard key={m.id} m={m} rating={g && g.m === m.id ? g : null} used={!!g} onRate={() => setPick(m)} onMore={() => setSheet("more")} />
+            <GuestCard key={m.id} m={m} rating={g && g.m === m.id ? g : null} used={!!g} draft={!g && draft?.m === m.id ? Object.keys(draft.ratings).filter((k) => k !== "coach").length : undefined}
+              onRate={() => (draft?.m === m.id ? router.push(`/rate?m=${m.id}`, { scroll: false }) : setPick(m))} onMore={() => setSheet("more")} />
           ))}
         </section>
-        <section className="p1-job" aria-label="My Journal">
-          <SectionTitle title="My Journal" caption="Opens with a free account" />
-          <Link href="/my-journal" scroll={false} className="p1-entry">
-            <span className="p1-tile" aria-hidden><Icon name="lock" /></span>
-            <span><b>Your season and match stories</b><small>Opens with a free account. Your guest rating comes with you, plus 2 more to rate.</small></span>
-            <Icon name="chevron-right" size={18} className="p1-chev" />
-          </Link>
+        {/* Your record and RATEM noticed, as they'll be with an account (Figma Guest Home, 18 Dec). */}
+        <section className="p1-job" aria-label="Your record">
+          <SectionTitle title="Your record" caption={SEASON} />
+          <section className="p1-season p1-starter" aria-labelledby="g-record-title">
+            <span className="p1-starter-art" aria-hidden><Icon name="sparkle" size={30} /></span>
+            <small>With a free account</small>
+            <h3 id="g-record-title">Every rating kept in your own record</h3>
+            <div className="p1-season-row">
+              <div className="p1-ghost"><small>Rated</small><span>Every match you rate</span></div>
+              <div className="p1-ghost"><small>Avg rating</small><span>From your first rating</span></div>
+              <div className="p1-ghost"><small>Highest &amp; lowest</small><span>From your first match</span></div>
+              <Btn small icon="star" onClick={() => setSheet("join")}>Create free account</Btn>
+            </div>
+          </section>
+        </section>
+        <section className="p1-job" aria-label="RATEM noticed">
+          <SectionTitle title="RATEM noticed" caption="From your own ratings" />
+          <div className="p1-noticed-wait">
+            <span className="p1-pips" aria-hidden>{Array.from({ length: 5 }, (_, i) => <i key={i} />)}</span>
+            <b>Patterns start after 5 rated matches</b>
+            <span>Sign up to keep your ratings. After 5, RATEM shows how you rate and where you differ from the fans.</span>
+          </div>
         </section>
       </div>
       <RateOneSheet m={pick} onClose={() => setPick(null)} onStart={() => pick && router.push(`/rate?m=${pick.id}`, { scroll: false })} />
-      <RateMoreSheet open={sheet === "more"} onClose={() => setSheet(null)} onJoin={() => setSheet("join")} onLogin={() => setSheet("login")} />
+      <RateMoreSheet open={sheet === "more"} rated={g ? guestMatch(g.m) : null} onClose={() => setSheet(null)} onJoin={() => setSheet("join")} onLogin={() => setSheet("login")} />
+      <P1Sheet open={sheet === "clear"} onClose={() => setSheet(null)} title="Clear your rating?" close={false}>
+        <p className="p1-sheet-p">It&apos;s only on this phone, so it&apos;s gone for good. You can rate one of the 3 latest matches again.</p>
+        <Btn kind="danger" onClick={() => { clearGuestRating(); setSheet(null); }}>Clear my rating</Btn>
+        <Btn kind="ghost" onClick={() => setSheet(null)}>Keep it</Btn>
+      </P1Sheet>
       <GuestSignup open={sheet === "join" || sheet === "login"} mode={sheet === "login" ? "login" : "join"} onClose={() => setSheet(null)} />
     </div>
   );
 }
+
+const JOURNAL_KEEPS: [IconName, string, string][] = [
+  ["calendar", "Your season record", "Every match you rate, highest and lowest"],
+  ["trophy", "Your MOTM picks", "Who you back, match after match"],
+  ["users", "You vs the fans", "Once the fans' numbers are final"],
+];
 
 /** My Journal for a guest: closed until sign-up, saying what opens and that the guest rating comes along. */
 export function GuestJournal() {
   const g = useGuestRating();
   const [sheet, setSheet] = useState<null | "join" | "login">(null);
   return (
-    <div className="p1 page-in">
-      <header className="hub-header">
-        <Photo className="hub-photo" src="/photos/floodlight.jpg" priority position="center 28%" />
-        <div className="hub-bar"><div className="hub-title"><Icon name="star" /><span>My Journal</span></div></div>
-      </header>
+    <div className="p1 page-in p1-gj">
+      <h1 className="p1-gj-title">My Journal</h1>
       <div className="p1-content">
-        <section className="p1-gate" aria-labelledby="gj-title">
-          <span className="p1-starter-art" aria-hidden><Icon name="lock" size={28} /></span>
-          <h3 id="gj-title">Your journal opens with a free account</h3>
-          <p>My Journal and your match stories are for fans with an account. {g ? "Your guest rating comes with you, plus 2 more to rate." : "Rate a match as a guest first, or sign up and get 3 starter ratings."}</p>
-          <Btn icon="user-plus" onClick={() => setSheet("join")}>Create free account</Btn>
+        <section className="p1-gj-card" aria-labelledby="gj-title">
+          <span className="p1-gj-ico" aria-hidden><Icon name="sparkle" size={26} /></span>
+          <h2 id="gj-title">Your journal starts with an account</h2>
+          <p>My Journal keeps every rating you make and turns it into your season, match by match.</p>
+          {JOURNAL_KEEPS.map(([icon, title, text]) => (
+            <div key={title} className="p1-gj-row"><Icon name={icon} size={20} /><span><b>{title}</b><small>{text}</small></span></div>
+          ))}
+          <Btn onClick={() => setSheet("join")}>Create free account</Btn>
           <Btn kind="secondary" onClick={() => setSheet("login")}>Log in</Btn>
+          <p className="p1-gj-foot">{g ? "Opens with a free account. Your guest rating comes with you, plus 2 more to rate." : "Opens with a free account, with 3 starter ratings. Or rate one match as a guest first."}</p>
         </section>
-        <div className="p1-guest-ghosts" aria-label="What opens">
-          <div className="p1-ghost"><small>Your season</small><span>Rated, average and your MOTM picks</span></div>
-          <div className="p1-ghost"><small>How you rate</small><span>Your patterns, from your own ratings</span></div>
-          <div className="p1-ghost"><small>Match stories</small><span>Your story of every match you rate</span></div>
-        </div>
-        {!g && <Btn kind="ghost" href="/home">Rate one match as a guest</Btn>}
       </div>
       <GuestSignup open={!!sheet} mode={sheet === "login" ? "login" : "join"} onClose={() => setSheet(null)} />
     </div>

@@ -12,7 +12,9 @@
  * Skip on pages 1 to 4 jumps to page 5, which ends in one clear action: create an account, pick your club, rate your first
  * match. The 48-hour window and the 3 starter ratings are explained when the fan first rates (How rating works sheet).
  *
- * Review links: /welcome (splash, then page 1), ?page=1..5, ?ways=3 (page 5 with the guest way in).
+ * Review links: /welcome (splash, then page 1), ?page=1..5, ?ways=3 (page 5 with the guest way in), ?splash=1 (the splash,
+ * held until tapped).
+ * 19 Dec: the splash is plain navy with the white logo and tagline, as in the app today (client). The photo options are gone.
  */
 
 import { useRouter } from "next/navigation";
@@ -180,26 +182,27 @@ const PAGES: Page[] = [
 ];
 const LAST = PAGES.length - 1;
 
-function Splash({ onDone }: { onDone: () => void }) {
+/** Figma Launch / Splash: the white logo with its tagline, centred on plain navy. Nothing else. */
+function Splash({ onDone, hold }: { onDone: () => void; hold?: boolean }) {
+  // A review link (?splash=1) holds the splash until it is tapped.
   useEffect(() => {
+    if (hold) return;
     const t = setTimeout(onDone, 2200);
     return () => clearTimeout(t);
-  }, [onDone]);
+  }, [onDone, hold]);
   return (
     <button type="button" className="onb onb-splash" onClick={onDone} aria-label="RATEM. Tap to start">
-      <PhotoBg src="/photos/splash-player-celebration.jpg" fade="splash" />
-      <span className="onb-splash-logo"><Logo height={174} tagline /></span>
-      <span className="onb-loading" aria-hidden><i /><i /><i /></span>
-      <small>Season 2025/26</small>
+      <span className="onb-splash-logo"><Logo height={174} tagline white /></span>
     </button>
   );
 }
 
-/** Each review link (?page=, ?ways=) starts its own screen, as Rate does per match. */
+/** Each review link (?page=, ?ways=, ?splash=) starts its own screen, as Rate does per match. */
 export function Welcome() {
   const page = useReviewValue("page");
   const ways = useReviewValue("ways");
-  return <WelcomeScreen key={`${page ?? ""}|${ways ?? ""}`} />;
+  const splash = useReviewValue("splash");
+  return <WelcomeScreen key={`${page ?? ""}|${ways ?? ""}|${splash ?? ""}`} />;
 }
 
 function WelcomeScreen() {
@@ -207,6 +210,7 @@ function WelcomeScreen() {
   const { setEdges } = usePrototype();
   const pageLink = Number(useReviewValue("page"));
   const threeWays = useReviewParam("ways", "3");
+  const splashLink = useReviewValue("splash");
   const linked = pageLink >= 1 && pageLink <= PAGES.length ? pageLink - 1 : null;
   const [picked, setPicked] = useState<number | null>(null);
   const [splashDone, setSplashDone] = useState(false);
@@ -224,7 +228,7 @@ function WelcomeScreen() {
   const logIn = () => router.push("/account/login");
   const asGuest = () => { clearGuestRating(); clearRulesSeen(); clearStarter(); setEdges({ account: "guest" }); router.push("/account/club?guest=1"); };
 
-  if (showSplash) return <Splash onDone={() => setSplashDone(true)} />;
+  if (showSplash) return <Splash onDone={() => setSplashDone(true)} hold={!!splashLink} />;
 
   return (
     <div

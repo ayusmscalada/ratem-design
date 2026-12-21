@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { CLUB, MANAGER, SQUAD, fansUnlocked, type Fixture, type Rating } from "@/lib/data";
 import { fanMatchFor, shortLabel } from "@/lib/fanMatch";
 import { lineupFor } from "@/lib/journal";
@@ -136,8 +137,17 @@ function useLiveFans(base: number | undefined, live: boolean) {
 
 /** Only an open match has an action: rate it to see what the fans think of this match. */
 function ActionArea({ fixture }: { fixture: Fixture }) {
-  const { rateFixture } = usePrototype();
+  const { rateFixture, edges } = usePrototype();
   if (fixture.status !== "open") return null;
+  // D-65 (Figma Guest · Club Hub): a guest picks their one match from the 3 latest on Home.
+  if (edges.account === "guest") {
+    return (
+      <div className="fx-action">
+        <span className="fx-prompt">Rate one of the 3 latest matches</span>
+        <Link href="/home" scroll={false} className="btn primary">Rate</Link>
+      </div>
+    );
+  }
   if (fixture.youRated) {
     return (
       <div className="fx-action done">

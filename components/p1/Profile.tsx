@@ -102,7 +102,7 @@ export function MyProfile() {
           <Row icon="shield" title="Account & security" sub="Password, devices, your data" href="/profile/security" />
         </Group>
         <Group cap="Preferences">
-          <Row icon="bell" title="Notifications" sub="Rating windows, stories, followers" href="/profile/notifications" />
+          <Row icon="bell" title="Notifications" sub="Rating windows, final ratings, followers" href="/profile/notifications" />
           <Row icon="eye" title="Privacy & visibility" sub="Who sees your insights and follows" href="/profile/privacy" />
         </Group>
         <Group cap="Support">
