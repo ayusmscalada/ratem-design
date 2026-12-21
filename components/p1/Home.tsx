@@ -102,7 +102,7 @@ function Tabs({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
   return (
     <nav className="p1-tabs" aria-label="Home">
       <div className="seg-pill" role="tablist">
-        <button type="button" role="tab" aria-selected={tab === "mine"} className={tab === "mine" ? "on" : undefined} onClick={() => setTab("mine")}><Icon name="star" size={16} />You</button>
+        <button type="button" role="tab" aria-selected={tab === "mine"} className={tab === "mine" ? "on" : undefined} onClick={() => setTab("mine")}><Icon name="star" size={16} />{tab === "following" ? "Your matches" : "You"}</button>
         <button type="button" role="tab" aria-selected={tab === "following"} className={tab === "following" ? "on" : undefined} onClick={() => setTab("following")}><Icon name="users" size={16} />Following</button>
       </div>
     </nav>
@@ -165,7 +165,7 @@ const M: Record<string, HomeMatch> = {
   salzburg: { id: "salzburg", kind: "live", home: "Red Bull Salzburg", away: "Sturm Graz", hs: 1, as: 1, competition: "Bundesliga", when: "Sat 7 Mar", minute: "63′" },
   austria: { id: "austria", kind: "upcoming", home: "Sturm Graz", away: "Austria Wien", competition: "Bundesliga", when: "Today", kickoff: "18:30", kickoffIn: "5h", kickoffMin: 300 },
   everton: { id: "everton", kind: "pending", home: "Sturm Graz", away: "Everton", competition: "Champions League", when: "Tue 24 Feb", recency: 3 },
-  rapidRated: { id: "rapid", kind: "rated", home: "Rapid Wien", away: "Sturm Graz", hs: 0, as: 2, competition: "Bundesliga", when: "Wed 4 Mar", closes: "23h 15m", fans: 666, you: OPEN_MATCH.you, fansAvg: 7.4, motm: "Salah", recency: 0, journalId: "open", retained: true },
+  rapidRated: { id: "rapid", kind: "rated", home: "Rapid Wien", away: "Sturm Graz", hs: 0, as: 2, competition: "Bundesliga", when: "Wed 4 Mar", closes: "23h 15m", fans: 666, you: OPEN_MATCH.you, fansAvg: 7.4, motm: "Salah", recency: 0, journalId: "open", retained: true, agree: { n: 7, of: 11 } }, // Figma: 64%, 7/11 so far
   inter: { id: "inter", kind: "final", home: "Sturm Graz", away: "Inter", hs: 3, as: 3, competition: "Champions League", when: "Sun 1 Mar", you: 7.0, fansAvg: 7.2, motm: "Salah", agree: agreeFor("rated"), recency: 1, journalId: "rated" },
   hartberg: { id: "hartberg", kind: "missed", home: "Sturm Graz", away: "Hartberg", hs: 1, as: 0, competition: "Bundesliga", when: "Sat 28 Feb", fansAvg: 6.9, recency: 2 },
   brighton: { id: "brighton", kind: "final", home: "Brighton", away: "Sturm Graz", hs: 1, as: 2, competition: "Champions League", when: "Wed 18 Feb", you: 6.4, fansAvg: 6.7, motm: "Van Dijk", agree: agreeFor("closed"), recency: 4, journalId: "closed" },
@@ -177,7 +177,7 @@ const M: Record<string, HomeMatch> = {
 const L = {
   draft: { ...M.rapid, draft: 7 },
   just: { ...M.rapidRated, closes: "47h 52m", just: true },
-  rated: { ...M.rapidRated, closes: "20h 40m" },
+  rated: { ...M.rapidRated, closes: "23h 15m" },
   closed: { ...M.rapidRated, kind: "closed" as const, closes: undefined, q: "rated=1&window=closed" },
   final: { ...M.rapidRated, kind: "final" as const, closes: undefined, agree: agreeFor("open"), q: "rated=1&window=closed" },
 };
@@ -194,11 +194,13 @@ const SCENARIOS: Record<string, HomeMatch[]> = {
   // D-53 lifecycle and replacement
   "life-open": [M.rapid, ...KEPT],
   "life-draft": [L.draft, ...KEPT],
-  "life-just": [L.just, M.salzburg, ...KEPT],
-  "life-rated": [L.rated, M.salzburg, ...KEPT],
-  "life-closed": [L.closed, M.austria, ...KEPT],
-  "life-final": [L.final, M.austria, ...KEPT],
-  "life-next": [M.lask, L.final, ...KEPT],
+  "life-just": [L.just, M.salzburg],
+  "life-rated": [L.rated, M.salzburg],
+  "life-closed": [L.closed, M.austria],
+  // Figma 8:34638: the final card is Arsenal (55%).
+  "life-final": [{ ...M.arsenal, recency: 0, retained: true }, M.austria],
+  // Figma 8:34646: LASK open, Your matches keeps Inter and Arsenal.
+  "life-next": [M.lask, ...KEPT],
   "life-two-open": [M.lask, M.rapid, ...KEPT],
   "life-no-lineup": [{ ...L.final, noLineup: true }, M.austria, ...KEPT],
   // P1-05 (20 Dec): a match that won't be rated takes the Rate next slot. Neither counts against your streak.
@@ -711,6 +713,7 @@ export function Home() {
   const coach = state === "new" && cards[0]?.kind === "open" && !coachDone && !noCoach && tab === "mine";
   const hasOpen = cards.some((c) => c.kind === "open");
   const missedLink = lifeLink === "missed";
+  const latest = lifeLink === "just" || lifeLink === "rated" || lifeLink === "closed" || lifeLink === "final";
   const rateNow = () => router.push(state === "new" ? "/rate?guide=1" : "/rate", { scroll: false });
   // D-65: a guest gets their own Home (the 3 latest matches to rate one of, then that rating on top).
   const guest = useGuest();
@@ -731,7 +734,15 @@ export function Home() {
       {tab === "following" ? <Following /> : (
         <div className="p1-content">
           {/* 1 · Rate next: what you can rate now and what's live, then the next fixture as one line (Figma, 17 Dec). */}
-          {(cards.length > 0 || state === "new-none") && (
+          {latest && yours[0] && (
+            <section className="p1-job" aria-label="Your latest match">
+              <SectionTitle title="Your latest match" caption="Rated, then what’s next" />
+              <HomeMatchCard m={yours[0]} onRate={rateNow} />
+              {cards.map((c) => <HomeMatchCard key={c.id + c.kind} m={c} onRate={rateNow} />)}
+              {next && <Reminder eyebrow={next.eyebrow ?? `Next match · ${next.competition}`} teams={`${next.home} v ${next.away}`} when={`${next.when}${next.kickoff ? ` · ${next.kickoff}` : ""}`} countdown={next.kickoffIn ?? ""} />}
+            </section>
+          )}
+          {!latest && (cards.length > 0 || state === "new-none") && (
             <section className="p1-job" aria-label="Rate next">
               <SectionTitle title={hasOpen || !cards.length ? "Rate next" : "Now and next"}
                 caption={hasOpen ? "What you can rate now, then what's next" : cards.length ? "Rating opens at full time" : "Nothing open right now"} />
@@ -750,10 +761,10 @@ export function Home() {
             </section>
           )}
           {/* Nothing open or live: the reminder sits alone at the top, no section title. */}
-          {!cards.length && next && state !== "new-none" && <Reminder eyebrow={next.eyebrow ?? `Next match · ${next.competition}`} teams={`${next.home} v ${next.away}`} when={`${next.when}${next.kickoff ? ` · ${next.kickoff}` : ""}`} countdown={next.kickoffIn ?? ""} />}
+          {!latest && !cards.length && next && state !== "new-none" && <Reminder eyebrow={next.eyebrow ?? `Next match · ${next.competition}`} teams={`${next.home} v ${next.away}`} when={`${next.when}${next.kickoff ? ` · ${next.kickoff}` : ""}`} countdown={next.kickoffIn ?? ""} />}
 
           {/* 2 · Your matches: your last 2 rated, newest rating first. They stay until newer ratings replace them. */}
-          {yours.length > 0 && (
+          {!latest && yours.length > 0 && (
             <section className="p1-job" aria-label="Your matches">
               <SectionTitle title={missedLink || (!cards.length && !next) ? "Your latest matches" : "Your matches"}
                 caption={missedLink ? "Your last 2 rated. Missed ones are in My Journal." : !cards.length && !next ? "All caught up, nothing open to rate" : yours.length > 1 ? "Newest rating first. Your last 2 stay here." : "Your rating stays here until a newer one replaces it."} />
