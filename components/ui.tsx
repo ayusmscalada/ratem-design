@@ -34,8 +34,8 @@ export function Photo({ className, src, priority, position }: { className: strin
 }
 
 /** Figma crest colours where the hash pick differs (8 Dec sync). */
-const CREST_FIXED: Record<string, string> = { "Red Bull Salzburg": "#c8102e", Inter: "#c8102e", "Borussia Mönchengladbach": "#c8102e" }
-const CREST_INITIALS: Record<string, string> = { Inter: "IN", "Borussia Mönchengladbach": "BM" };
+const CREST_FIXED: Record<string, string> = { "Red Bull Salzburg": "#c8102e", Inter: "#c8102e", LASK: "#c8102e", "Borussia Mönchengladbach": "#c8102e", Hartberg: "#c8102e", "Austria Wien": "#c8102e", "WSG Tirol": "#c8102e", "Blau-Weiß Linz": "#c8102e", WAC: "#c8102e" }
+const CREST_INITIALS: Record<string, string> = { Inter: "IN", Arsenal: "ARS", "Borussia Mönchengladbach": "BM", Hartberg: "TSV", "WSG Tirol": "WSG", "Blau-Weiß Linz": "BWL" };
 const CREST_COLOURS = ["#c8102e", "#6cabdd", "#034694", "#ef0107", "#0057b8", "#241f20", "#fdb913"];
 
 /** Club crest. Uses the real logo when we have one, otherwise a neutral shield with the club's initials. */

@@ -9,7 +9,7 @@
  */
 
 import Link from "next/link";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { MY_TAKE, RATE_LIST, REPORT_TAKE, TAKES, type Take } from "@/lib/p1";
 import { ALIGNED_WITHIN } from "@/lib/journal";
 import { CompetitionArt } from "../CompetitionSkin";
@@ -40,13 +40,14 @@ function Hero({ rated, closed }: { rated: boolean; closed: boolean }) {
         <IconBtn icon="share" label="Share" />
       </div>
       <div className="p1-md-score">
-        <span className="p1-md-side"><TeamLogo name="Rapid Wien" size={60} />Rapid Wien</span>
+        <span className="p1-md-side"><TeamLogo name="Rapid Wien" size={64} />Rapid Wien</span>
         <span style={{ display: "grid", justifyItems: "center", gap: 6 }}><strong className="num">0<i>–</i>2</strong><span className="badge muted">Full time</span></span>
-        <span className="p1-md-side"><TeamLogo name="Sturm Graz" size={60} />Sturm Graz</span>
+        <span className="p1-md-side"><TeamLogo name="Sturm Graz" size={64} />Sturm Graz</span>
       </div>
       <div className="p1-pills">
         {/* D-46: the same status words as every match card. */}
-        <MatchBadge state={closed ? (rated ? "final" : "missed") : rated ? "rated" : "open"} />
+        {/* Figma 8:35663: the match page says Rated next to Window closed (the date already says it is final). */}
+        <MatchBadge state={closed ? (rated ? "rated" : "missed") : rated ? "rated" : "open"} />
         {closed ? <span className="p1-pill"><Icon name="check" size={13} />Window closed Fri 6 Mar</span> : <span className="p1-pill gold"><Icon name="clock" size={13} />{rated ? "Editable for 23h 15m" : "Closes in 23h 15m"}</span>}
       </div>
     </header>
@@ -80,8 +81,8 @@ function RatingsTab({ s, guest, live: openLive = false }: { s: Submitted; guest?
       <section className="p1-motm-box" aria-label="Man of the match">
         <small><Icon name="trophy" size={14} />Man of the match</small>
         <div className="p1-picks">
-          <div className="p1-pick"><Kit no={BY_KEY[s.motm]?.no} size={40} /><span><small style={{ color: "var(--you-text)" }}>YOU</small><b style={{ color: "var(--you-text)" }}>{BY_KEY[s.motm]?.short}</b><em>Your pick</em></span></div>
-          <div className="p1-pick"><Kit no={4} size={40} /><span><small style={{ color: "var(--fan-text)" }}>FANS</small><b style={{ color: "var(--fan-text)" }}>Van Dijk</b><em>{live ? "24% so far" : "24% of fans"}</em></span></div>
+          <div className="p1-pick"><Kit no={BY_KEY[s.motm]?.no} size={56} /><span><small style={{ color: "var(--you-text)" }}>YOU</small><b style={{ color: "var(--you-text)" }}>{BY_KEY[s.motm]?.short}</b><em>Your pick</em></span></div>
+          <div className="p1-pick"><Kit no={4} size={56} /><span><small style={{ color: "var(--fan-text)" }}>FANS</small><b style={{ color: "var(--fan-text)" }}>Van Dijk</b><em>{live ? "24% so far" : "24% of fans"}</em></span></div>
         </div>
       </section>
       <section className="p1-stackgap" aria-labelledby="pr-title">
@@ -102,7 +103,7 @@ function RatingsTab({ s, guest, live: openLive = false }: { s: Submitted; guest?
           })}
         </div>
         {/* Agreement Score (14 Dec): one format everywhere; agreed = within 0.3 (17 Dec). "so far" while the fans rate. */}
-        {!guest && <p className="p1-rules-line"><AgreementScore n={within} of={rows.length} live={live} third={<>Biggest gaps: {sorted.slice(0, 2).map((p) => `${p.short} ${gapText(s.ratings[p.key] - p.fans)}`).join(", ")}</>} /></p>}
+        {!guest && <p className="p1-rules-line"><AgreementScore n={within} of={rows.length} live={live} third={<>Biggest gaps {sorted.slice(0, 2).map((p) => `${p.short} ${gapText(s.ratings[p.key] - p.fans)}`).join(", ")}</>} /></p>}
       </section>
       {!guest && live && (
         <div className="p1-live-edit">
@@ -120,7 +121,7 @@ function RatingsTab({ s, guest, live: openLive = false }: { s: Submitted; guest?
 }
 
 export function LineupTab({ s, none, fans = true, live }: { s: Submitted; none: boolean; fans?: boolean; live?: boolean }) {
-  if (none) return <div className="state-panel"><strong>Line-up unavailable</strong><span>We don&apos;t get line-ups for this competition yet, so players can&apos;t be rated for this match.</span></div>;
+  if (none) return <div className="state-panel"><strong>Line-up unavailable</strong><span>We don&apos;t get line-ups for this competition yet, so players can&apos;t be rated for this match. Your streak isn&apos;t affected.</span></div>;
   return (
     // D-62: the shared LineupPitch (same field, player block and numbers as Club Hub and My Journal). The fans'
     // numbers show once you've rated, "so far" (live) while the window is open (20 Dec).
@@ -276,7 +277,7 @@ function Strip({ badge }: { badge: [string, string] }) {
     <div className="p1-strip">
       <TeamLogo name="Rapid Wien" size={26} /><strong className="num">0–2</strong><TeamLogo name="Sturm Graz" size={26} />
       <span><b>Rapid Wien vs Sturm Graz</b><small>Bundesliga · Wed 4 Mar</small></span>
-      <span className={`badge ${badge[0]}`}>{badge[1]}</span>
+      <span className={`badge ${badge[0]}`}>{badge[0] === "rated" && <Icon name="check" size={12} />}{badge[0] === "final" && <i className="badge-dot" aria-hidden />}{badge[1]}</span>
     </div>
   );
 }
@@ -303,12 +304,45 @@ function Compare({ take, s, onClose }: { take: Take | null; s: Submitted | null;
   );
 }
 
+/** Closed, unrated: no "similar to you" (you didn't rate), so the most liked lead (Figma 8:35989). */
+const CLOSED_ORDER = (ts: Take[]) => [...ts].sort((a, b) => Number(b.id === "sam") - Number(a.id === "sam"));
+
+/** Figma 797:35411 · Following: your agreement with each fan you follow, then their takes. */
+const FOLLOWED = [
+  { id: "sam", initials: "SK", name: "Sam K.", avg: 7.6, motm: "Van Dijk", agree: 67 },
+  { id: "tom", initials: "TB", name: "Tom B.", avg: 7.2, motm: "Mac Allister", agree: 77 },
+  { id: "lena", initials: "LM", name: "Lena M.", avg: 7.0, motm: "Salah", agree: 62 },
+];
+function FollowingTakes({ onCompare, onMore }: { onCompare: (t: Take) => void; onMore: (t: Take) => void }) {
+  const theirs = TAKES.filter((t) => t.id === "sam" || t.id === "tom");
+  return (
+    <>
+      <SectionTitle title="Fans you follow" caption="Your agreement with each one" />
+      <ul className="p1-follow-agree">
+        {FOLLOWED.map((f) => (
+          <li key={f.id}>
+            <Avatar initials={f.initials} size="s" />
+            <span><b>{f.name}</b><small><b className="num">{f.avg.toFixed(1)}</b> avg <Icon name="trophy" size={12} />{f.motm}</small></span>
+            <span className="p1-frow-pct"><b className="num">{f.agree}%</b><small className="p1-ftag you"><i aria-hidden /><i aria-hidden />with you</small></span>
+            <Icon name="chevron-right" size={16} className="p1-chev" />
+          </li>
+        ))}
+      </ul>
+      <SectionTitle title="Their takes" />
+      {theirs.map((t) => <FanTake key={t.id} take={{ ...t, tag: undefined }} compare onCompare={() => onCompare(t)} onMore={() => onMore(t)} />)}
+    </>
+  );
+}
+
 export function FansPage() {
   const rated = useRated();
   const closedWindow = useWindowClosed();
   const s = useSubmitted();
   const stateLink = useReviewValue("state");
-  const [who, setWho] = useState<"all" | "following">("all");
+  // Review link ?who=following opens the Following view.
+  const whoLink = useReviewValue("who");
+  const [whoPicked, setWho] = useState<"all" | "following" | null>(null);
+  const who = whoPicked ?? (whoLink === "following" ? "following" : "all");
   const [compare, setCompare] = useState<Take | null>(null);
   const [actions, setActions] = useState<Take | null>(null);
   const [report, setReport] = useState<Take | null>(null);
@@ -316,30 +350,38 @@ export function FansPage() {
   const [details, setDetails] = useState("");
   const { showToast } = usePrototype();
   // rated: you rated and the window is open, so the fans so far (20 Dec). final: you rated and it closed. closed: it closed unrated.
-  const state = stateLink === "closed" || stateLink === "first" || stateLink === "gate" || stateLink === "final" ? stateLink : closedWindow ? (rated ? "final" : "closed") : rated ? "rated" : "gate";
-  const list = who === "following" ? TAKES.filter((t) => t.tag === "following") : TAKES;
+  const state = stateLink === "closed" || stateLink === "first" || stateLink === "gate" || stateLink === "final" || stateLink === "rated" ? stateLink : closedWindow ? (rated ? "final" : "closed") : rated ? "rated" : "gate";
+  const list = TAKES;
   return (
     <div className="p1 page-in">
-      <PageBar title="What fans think" back="/match" />
+      <PageBar title="What fans think" back="/match" action={{ icon: "search", label: "Search takes", onClick: () => showToast("Search takes: by fan or player.") }} />
       <div className="p1-content" style={{ gap: 14 }}>
-        <Strip badge={state === "closed" || state === "final" ? ["muted", "Final"] : state === "rated" ? ["rated", "Rated"] : ["open", "Rating open"]} />
+        <Strip badge={state === "closed" || state === "final" ? ["final", "Final"] : state === "rated" ? ["rated", "Rated"] : ["open", "Rating open"]} />
         {state === "gate" && <Gate />}
-        {state === "first" && <div className="state-panel"><strong>You&apos;re the first to rate</strong><span>Takes from other fans show up here as they come in.</span></div>}
+        {state === "first" && <div className="state-panel"><strong>You&apos;re the first to rate</strong><span>Takes from other fans show up here as they come in. Check back after the final whistle crowd catches up.</span></div>}
         {(state === "rated" || state === "final" || state === "closed") && (
           <>
             {state === "closed" && <p className="p1-note plain"><Icon name="info" size={16} />You didn&apos;t rate this match. The window closed Fri 6 Mar, so here&apos;s how the fans saw it.</p>}
             <section className="p1-summary" aria-label="The fans' verdict">
-              <div className="p1-grouphead"><span>{state === "rated" ? "So far · 666 fans have rated" : "Final · 1,042 fans rated"}</span></div>
+              <div className="p1-grouphead"><span>{state === "rated" ? "666 fans have rated so far" : state === "final" ? "666 fans have rated" : "Final · 1,042 fans rated"}</span></div>
               <div className="p1-summary-cells">
-                <div><small>{state === "rated" ? "Fans so far" : "Fans"}</small><b style={{ color: "var(--fan-text)" }}>{state === "rated" ? "7.4" : "7.2"}</b></div>
-                {state !== "closed" ? <div><small>You</small><b style={{ color: "var(--you-text)" }}>6.9</b></div> : <div><small>Top 3</small><b style={{ fontSize: 16 }}>VVD · Salah · MAC</b></div>}
+                <div><small>{state === "rated" ? "Fans so far" : "Fans"}</small><b style={{ color: "var(--fan-text)" }}>{state === "closed" ? "7.2" : "7.4"}</b></div>
+                {state !== "closed" && <div><small>You</small><b style={{ color: "var(--you-text)" }}>6.9</b></div>}
                 <div><small>{state === "rated" ? "MOTM so far" : "Fans’ MOTM"}</small><b style={{ color: "var(--fan-text)", fontSize: 18 }}>Van Dijk</b></div>
+                {state === "closed" && <div><small>Top 3</small><b style={{ fontSize: 16 }}>VVD · Salah · MAC</b></div>}
               </div>
+              {state === "rated" && <p className="p1-summary-note">Live. Updates as more fans rate, final when the window closes in 23h 15m.</p>}
+              {state === "final" && <p className="p1-summary-note">Final · the window closed Fri 6 Mar.</p>}
             </section>
-            {state === "rated" && <p className="p1-vs-live">Live. The fans&apos; numbers update as more fans rate and are final when the window closes in <b className="num">23h 15m</b>.</p>}
             <Chips label="Whose takes" value={who} onChange={setWho} items={[{ id: "all", label: "All fans" }, { id: "following", label: "Following" }]} />
-            {list.map((t) => (
-              <FanTake key={t.id} take={state === "closed" ? { ...t, tag: undefined } : t} compare={state !== "closed"} onCompare={() => setCompare(t)} onMore={() => setActions(t)} />
+            {who === "following" && state !== "closed" ? <FollowingTakes onCompare={setCompare} onMore={setActions} /> : (state === "closed" ? CLOSED_ORDER(list) : list).map((t, i, arr) => (
+              <Fragment key={t.id}>
+                {/* Figma: the tagged takes first, then All takes, most liked first. */}
+                {state !== "closed" && !t.tag && arr.slice(0, i).every((x) => x.tag) && (
+                  <div className="p1-takes-head"><span><b>All takes</b><small>212 takes · most liked first</small></span><span className="p1-takes-sort">Most liked<Icon name="chevron-right" size={14} /></span></div>
+                )}
+                <FanTake take={state === "closed" ? { ...t, tag: undefined } : t} compare={state !== "closed"} onCompare={() => setCompare(t)} onMore={() => setActions(t)} />
+              </Fragment>
             ))}
           </>
         )}

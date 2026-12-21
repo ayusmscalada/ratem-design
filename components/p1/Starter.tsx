@@ -16,7 +16,8 @@
  *   Agreement Score and Compare line-ups under the card. No Match insights and no Fans' story tile on the cards.
  * - Early season: the allowance is the matches played so far (1 or 2), and Your record shows once those are used.
  *   None played yet: Home says Nothing to rate yet with the next match.
- * - Once the allowance is used: Next match, Your matches (newest rating first, up to 3) and Your record. No strip.
+ * - Once the allowance is used: the next-match reminder, Your matches (your last 2, newest rating first) and Your record.
+ *   No strip (17 Dec: 2 rated cards on Home, the next fixture as one line).
  * Review links: /home?state=new (&starter=1 | 2 | 3 | few | few2 | none) · /rate?m=hartberg&new=1 (&sheet=review | saved,
  * &submit=fail) · /rate?new=1&sheet=saved · /my-journal?starter=1.
  */
@@ -31,7 +32,7 @@ import { Kit, Photo, TeamLogo } from "../ui";
 import { Avatar, BadgeChip, Btn, Icon, SectionTitle, StatTile } from "./kit";
 import { guestCompare } from "./Guest";
 import { LineupTab } from "./Match";
-import { CompareUnder, LiveNote, RatedAgree, YouVsFans } from "./RatedCard";
+import { CompareUnder, LiveNote, NextReminder, RatedAgree, YouVsFans } from "./RatedCard";
 import { STARTER_MATCHES, startStarter, starterMatch, useStarter, type StarterEntry, type StarterMatch } from "./store";
 
 const BY_KEY = Object.fromEntries(RATE_LIST.map((p) => [p.key, p]));
@@ -59,7 +60,7 @@ export function StarterStrip({ left, total, place, done }: { left: number; total
   return (
     <div className={`p1-st-strip${done ? " done" : ""}`}>
       {done ? <span className="p1-st-done" aria-hidden><Icon name="check" size={18} /></span> : (
-        <span className="p1-st-dots" aria-label={`${used} of ${total} used`}>{Array.from({ length: total }, (_, i) => i).map((i) => <i key={i} className={i < used ? "on" : undefined} />)}</span>
+        <span className="p1-st-dots" aria-label={`${used} of ${total} used`}>{[0, 1, 2].map((i) => <i key={i} className={!few && i < 3 - left ? "on" : undefined} />)}</span>
       )}
       <span className="p1-st-txt"><b>{title}</b><small>{sub}</small></span>
       {place === "home" && !done && !few && <Link href="/my-journal" scroll={false} className="p1-link">My Journal<Icon name="chevron-right" size={14} /></Link>}
@@ -72,9 +73,9 @@ function StarterOpenCard({ m }: { m: StarterMatch }) {
   return (
     <MatchHero art="league" state={m.open ? "open" : "played"} badge={m.open ? undefined : "Fans' numbers final"} competition={m.competition} home={m.home} away={m.away} hs={m.hs} as={m.as}
       label={`${m.home} v ${m.away}, ${m.open ? "rating open" : "fans' numbers final, open to rate"}`}
-      clock={m.open ? <>Fans close in <b className="num">{m.closes}</b></> : <>No time limit</>}
-      meta={m.open ? `${m.when} · ${m.fans} fans have rated so far` : `${m.when} · ${m.fans} fans rated`}>
-      <p className="p1-mc-note p1-st-note">{m.open ? "Rate before the fans close to count with them. Their numbers so far show as soon as you submit." : "Rate it for your Journal and the compare. The fans' numbers stay as they are."}</p>
+      clock={m.open ? <>{m.extra ? "Closes in" : "Fans close in"} <b className="num">{m.closes}</b></> : <>No time limit</>}
+      meta={m.open ? `${m.when} · ${m.fans} fans have rated so far` : `${m.when} · ${m.fans.toLocaleString("en-GB")} fans rated`}>
+      {!m.extra && <p className="p1-mc-note p1-st-note">{m.open ? "Rate before the fans close to count with them." : "Rate it for your Journal and the compare. The fans' numbers stay as they are."}</p>}
       <Link href={starterHref(m)} scroll={false} className="btn primary block rate-cta"><Icon name="star" size={16} />Rate this match</Link>
     </MatchHero>
   );
@@ -84,10 +85,9 @@ function StarterOpenCard({ m }: { m: StarterMatch }) {
 const FAN_MOTM = BY_KEY.vvd?.short ?? "Van Dijk";
 
 /** A starter rating on Home (D-67 feedback): late (fans final) or inside the window (fans so far, editable). */
-function StarterRatedCard({ e, latest }: { e: StarterEntry; latest: boolean }) {
-  const m = starterMatch(e.m)!;
+function StarterRatedCard({ e, m, latest }: { e: StarterEntry; m: StarterMatch; latest: boolean }) {
   const s = starterNums(e);
-  const live = !e.late;
+  const live = !e.late && !e.final;
   const rows = RATE_LIST.filter((p) => p.group !== "manager" && e.ratings[p.key] !== undefined).map((p) => ({ name: p.short, you: e.ratings[p.key], fans: p.fans }));
   const body = (
     <>
@@ -100,9 +100,17 @@ function StarterRatedCard({ e, latest }: { e: StarterEntry; latest: boolean }) {
   if (live) {
     return (
       <MatchHero art="league" state="rated" competition={m.competition} home={m.home} away={m.away} hs={m.hs} as={m.as}
-        label={`${m.home} v ${m.away}, rated`} clock={<>Editable for <b className="num">{m.closes}</b></>} meta={`${m.when} · ${m.fans} fans have rated so far`}>
+        label={`${m.home} v ${m.away}, rated`} clock={<>Editable for <b className="num">{m.editFor ?? m.closes}</b></>} meta={`${m.when} · ${m.fans} fans have rated so far`}>
         {body}
         <Link href="/rate?edit=1&new=1" scroll={false} className="btn secondary block rate-cta"><Icon name="pencil" size={16} />Edit ratings</Link>
+      </MatchHero>
+    );
+  }
+  if (e.final) {
+    return (
+      <MatchHero art="league" state="final" badge="Rated · final" competition={m.competition} home={m.home} away={m.away} hs={m.hs} as={m.as}
+        label={`${m.home} v ${m.away}, rated, final`} meta={`${m.when} · ${m.fans.toLocaleString("en-GB")} fans rated`}>
+        {body}
       </MatchHero>
     );
   }
@@ -114,7 +122,7 @@ function StarterRatedCard({ e, latest }: { e: StarterEntry; latest: boolean }) {
   );
 }
 
-function StarterHeader({ left, rated }: { left: number; rated: number }) {
+function StarterHeader({ left, rated, joined, toRate }: { left: number; rated: number; joined: string; toRate?: boolean }) {
   const badge = badgeFor(rated);
   return (
     <header className="hub-header">
@@ -122,19 +130,19 @@ function StarterHeader({ left, rated }: { left: number; rated: number }) {
       <div className="hub-bar">
         <div className="hub-title"><Icon name="home" /><span>Home</span></div>
         <div className="hub-actions">
-          <Link href="/search" scroll={false} aria-label="Search fans and clubs"><Icon name="search" size={18} /></Link>
           <Link href="/notifications" scroll={false} aria-label="Notifications"><Icon name="bell" size={18} /></Link>
+          <Link href="/search" scroll={false} aria-label="Search fans and clubs"><Icon name="search" size={18} /></Link>
         </div>
       </div>
       <div className="club-row">
         <Link href="/profile" scroll={false} className="club-crest p1-me" aria-label="My profile"><Avatar initials={ME.initials} size="l" /></Link>
         <div className="club-id">
           <strong className="club-name">{ME.first}</strong>
-          <span className="club-season"><TeamLogo name={CLUB} size={16} /> {CLUB} supporter · joined today</span>
+          <span className="club-season">{CLUB} supporter · joined {joined}</span>
         </div>
       </div>
       <div className="p1-hero-chips">
-        {left > 0 && <span className="p1-hchip p1-st-chip"><Icon name="star" size={14} />{`${left} starter rating${left === 1 ? "" : "s"}`}</span>}
+        {left > 0 && <span className="p1-hchip p1-st-chip"><Icon name="star" size={14} />{toRate ? `${left} to rate` : `${left} starter rating${left === 1 ? "" : "s"}`}</span>}
         <span className="p1-hchip">{rated} rated</span>
         <BadgeChip tier={badge.cur.tier} />
       </div>
@@ -143,10 +151,11 @@ function StarterHeader({ left, rated }: { left: number; rated: number }) {
 }
 
 /** All 3 used: your record from those 3, the highest and lowest single ratings, then the way into My Journal. */
-function FirstRecord({ entries }: { entries: StarterEntry[] }) {
+function FirstRecord({ entries, count }: { entries: StarterEntry[]; count: number }) {
   const nums = entries.map(starterNums);
   const avg = nums.reduce((a, s) => a + s.you, 0) / Math.max(1, nums.length);
   const all = entries.flatMap((e) => Object.entries(e.ratings).filter(([k]) => BY_KEY[k] && BY_KEY[k].group !== "manager").map(([k, v]) => ({ k, v, m: starterMatch(e.m)! })));
+  const regular = entries.some((e) => starterMatch(e.m)?.extra);
   const high = all.reduce((a, b) => (b.v > a.v ? b : a), all[0]);
   const low = all.reduce((a, b) => (b.v < a.v ? b : a), all[0]);
   const row = (r: typeof high, label: string) => (
@@ -163,9 +172,9 @@ function FirstRecord({ entries }: { entries: StarterEntry[] }) {
     <section className="p1-season" aria-labelledby="season-title">
       <span className="p1-season-kit"><Kit no={11} size={72} label="Your MOTM's kit" /></span>
       <small>Your season so far</small>
-      <h3 id="season-title">{entries.length === 1 ? "Your first match is in" : `Your first ${entries.length} matches are in`}</h3>
+      <h3 id="season-title">{regular ? `${count} matches rated` : entries.length === 1 ? "Your first match is in" : `Your first ${entries.length} matches are in`}</h3>
       <div className="p1-season-row two">
-        <StatTile label="Rated" value={entries.length} unit="rated" />
+        <StatTile label="Rated" value={count} unit="rated" />
         <StatTile label="Avg rating" value={avg.toFixed(1)} you />
         {high && low && <ul className="p1-records" aria-label="Your rating records">{row(high, "Your highest rating")}{row(low, "Your lowest rating")}</ul>}
         <Btn kind="secondary" small href="/my-journal">Open My Journal</Btn>
@@ -174,55 +183,112 @@ function FirstRecord({ entries }: { entries: StarterEntry[] }) {
   );
 }
 
-/** The next fixture, shown once there's nothing left to rate (allowance used, or nothing played yet). */
-function NextMatch() {
+/** The season's own matches (not the ones played after joining), newest first. */
+const SEASON_MATCHES = STARTER_MATCHES.filter((m) => !m.extra);
+/** Early in the season (2 played) the Figma frames use August dates. */
+const EARLY: Partial<Record<string, Pick<StarterMatch, "when" | "date">>> = { hartberg: { when: "Sat 9 Aug", date: "9 Aug" }, austria: { when: "Sat 2 Aug", date: "2 Aug" } };
+
+/** Each state's next fixture: one line at the top once there's nothing left to rate (Figma, 17 Dec). */
+const NEXT: Record<string, [string, string, string, string]> = {
+  none: ["First match of the season", "Sturm Graz v Rapid Wien", "Sat 25 Jul · 17:00", "3d"],
+  few2done: ["Next match · Bundesliga", "Blau-Weiß Linz v Sturm Graz", "Sat 16 Aug · 17:00", "7d"],
+  push: ["Next match · Bundesliga", "Austria Wien v Sturm Graz", "Sat 21 Mar · 17:00", "6d"],
+  "": ["Next match · Bundesliga", "Blau-Weiß Linz v Sturm Graz", "Sat 14 Mar · 17:00", "7d"],
+};
+function NextMatch({ mode }: { mode: string }) {
+  const [eyebrow, teams, when, countdown] = NEXT[mode] ?? NEXT[""];
+  return <NextReminder eyebrow={eyebrow} teams={teams} when={when} countdown={countdown} />;
+}
+
+/** Loading (Figma "New fan · Home · loading"): the header is in, the cards are placeholders. */
+function CardSkeletons() {
   return (
-    <section className="p1-job" aria-label="Next match">
-      <SectionTitle title="Next match" caption="Rating opens at full time." />
-      <MatchHero art="league" state="upcoming" badge="Next match" competition="Bundesliga" home="Blau-Weiß Linz" away="Sturm Graz" kickoff="17:00"
-        label="Blau-Weiß Linz v Sturm Graz, next match" clock={<>Kick-off in <b className="num">7 days</b></>} meta="Sat 14 Mar · rating opens at full time" />
-    </section>
+    <div className="p1-skel" aria-busy="true" aria-label="Loading your matches">
+      {[0, 1].map((k) => (
+        <div key={k} className="p1-skelcard">
+          <div className="r"><span style={{ width: 90, height: 18 }} /><span style={{ width: 96, height: 18 }} /></div>
+          <div className="c"><i style={{ width: 72, height: 72, borderRadius: "50%" }} /><span style={{ width: 80, height: 44, borderRadius: 12 }} /><i style={{ width: 72, height: 72, borderRadius: "50%" }} /></div>
+          <span style={{ width: 170, height: 12, margin: "0 auto" }} />
+          <span style={{ height: 118, borderRadius: 14 }} />
+          <div className="r" style={{ gap: 10 }}><span style={{ flex: 1, height: 96, borderRadius: 14 }} /><span style={{ flex: 1, height: 96, borderRadius: 14 }} /></div>
+        </div>
+      ))}
+    </div>
   );
 }
 
 /** A new fan's Home while starter ratings are in play, and after they're used (Your record from then on). */
-export function StarterHome() {
+export function StarterHome({ loading = false }: { loading?: boolean }) {
   const st = useStarter();
   useEffect(() => { startStarter(); }, []);
+  const mode = st.mode;
   const rated = st.entries;
+  // A match played after joining (WSG Tirol, Blau-Weiß Linz): its own 48 hours, and Rapid Wien's window has closed by then.
+  const after = rated.some((e) => starterMatch(e.m)?.extra) || mode === "later";
+  const early = st.total === 2;
+  const matchOf = (id: string): StarterMatch => {
+    const m = starterMatch(id)!;
+    if (early && EARLY[id]) return { ...m, ...EARLY[id] };
+    if (after && id === "rapid") return { ...m, open: false, fans: 1204 };
+    return m;
+  };
   // D-67 feedback: done once the allowance is used, whatever its size (3, or 1–2 early in the season).
   const done = st.left === 0 && rated.length > 0;
+  // Right after the third: all 3 stay with "Your record is ready" (Figma "all 3 rated, record opens"). Later on it's the
+  // regular Home: the next match, then your last 2.
+  const fresh = done && st.total === 3 && !after && mode !== "regular";
   const none = st.total === 0;
   const ratedIds = new Set(rated.map((e) => e.m));
-  const pool = STARTER_MATCHES.slice(0, st.total).filter((m) => !ratedIds.has(m.id));
-  const open = done ? [] : pool.slice(0, Math.max(0, st.total - rated.length));
-  const title = done ? "Your matches" : st.total === 1 ? "Your first rating" : `Your first ${st.total} ratings`;
-  const caption = done ? "Newest rating first. Up to 3 stay here."
+  const seasonPool = early ? [SEASON_MATCHES[1], SEASON_MATCHES[2]] : SEASON_MATCHES.slice(0, st.total);
+  const pool = seasonPool.filter((m) => !ratedIds.has(m.id)).map((m) => matchOf(m.id));
+  const open = done ? [] : pool.slice(0, st.left);
+  // A new match played since you joined goes in Rate next above the starter ratings (Figma "back later").
+  const newMatch = mode === "later" ? matchOf("wsg") : null;
+  const regularRated = rated.some((e) => starterMatch(e.m)?.extra);
+  const title = done || regularRated ? "Your matches" : st.total === 1 ? "Your first rating" : `Your first ${st.total} ratings`;
+  const caption = fresh ? `Newest rating first. Your first ${st.total} are all here.`
+    : done ? "Newest rating first. Your last 2 stay here."
+    : regularRated ? "Newest rating first. Tirol didn't use a starter rating, so you still have 2."
     : st.total === 3 ? "The 3 latest matches. Any you rate move to the top."
     : st.total === 1 ? "Only 1 match played this season so far."
     : `Only ${st.total} played so far. Any you rate move to the top.`;
+  const shown = fresh ? rated : done ? rated.slice(0, 2) : rated;
+  const cards = [...shown.map((e, i) => ({ e, i })), ...open.map((m) => ({ m }))].slice(0, fresh ? 3 : done ? 2 : 3);
+  // Figma: the newest late rating reads "rated just now" once the allowance is used up; the others "rated today".
+  const justNow = done ? shown.find((e) => e.late) : undefined;
+  const joined = mode === "later" || mode === "laterrated" ? "Wed" : mode === "push" ? "4 Mar" : mode === "few2done" ? "10 Aug" : "today";
   return (
     <div className="p1 p1-home page-in">
-      <StarterHeader left={st.left} rated={rated.length} />
+      <StarterHeader left={st.left} rated={mode === "push" ? 4 : rated.length} joined={joined} toRate={st.total === 1} />
       <div className="p1-content">
-        {(done || none) && <NextMatch />}
+        {((done && !fresh) || none || regularRated) && <NextMatch mode={none ? "none" : mode} />}
+        {newMatch && (
+          <section className="p1-job" aria-label="Rate next">
+            <SectionTitle title="Rate next" caption="Played since you joined. Rate it in the 48 hours after full time. It doesn't use a starter rating." />
+            <StarterOpenCard m={newMatch} />
+          </section>
+        )}
         {none ? (
           <section className="p1-job" aria-label="Your matches">
-            <SectionTitle title="Nothing to rate yet" caption="The season hasn't started. Your first match opens to rate at full time, for 48 hours." />
+            <SectionTitle title="Your matches" />
+            <div className="p1-quietcard"><b>Nothing to rate yet</b><small>{CLUB} haven&apos;t played a match this season yet, so there are no starter ratings to use. Rate the first match in the 48 hours after full time.</small></div>
           </section>
         ) : (
           <section className="p1-job" aria-label="Your matches">
             <SectionTitle title={title} caption={caption} />
-            {!done && <StarterStrip left={st.left} total={st.total} place="home" />}
-            {(done ? rated.slice(0, 3) : rated).map((e, i) => <StarterRatedCard key={e.m} e={e} latest={i === 0} />)}
-            {open.map((m) => <StarterOpenCard key={m.id} m={m} />)}
+            {loading ? <CardSkeletons /> : (
+              <>
+                {(!done || fresh) && <StarterStrip left={st.left} total={st.total} place="home" done={fresh} />}
+                {cards.map((c) => ("e" in c && c.e ? <StarterRatedCard key={c.e.m} e={c.e} m={matchOf(c.e.m)} latest={c.e === justNow} /> : "m" in c && c.m ? <StarterOpenCard key={c.m.id} m={c.m} /> : null))}
+              </>
+            )}
           </section>
         )}
         {/* No Your record or RATEM noticed placeholders before the starter ratings are used. */}
-        {done && (
+        {done && !loading && (
           <section className="p1-job" aria-label="Your record">
             <SectionTitle title="Your record" caption={SEASON} />
-            <FirstRecord entries={rated} />
+            <FirstRecord entries={rated} count={mode === "push" ? 4 : rated.length} />
           </section>
         )}
       </div>
@@ -272,7 +338,7 @@ export function StarterJournal() {
         <section className="p1-job" aria-label="This season">
           <SectionTitle title="This season" caption={st.left > 0 ? "Newest first. The fans' numbers show once you've rated." : `Newest first. Your ${st.total} starter rating${st.total === 1 ? " is" : "s are"} used.`} />
           <ul className="p1-st-rows">
-            {(st.few ? STARTER_MATCHES.slice(0, st.total) : STARTER_MATCHES).map((m) => <JournalRow key={m.id} m={m} e={byId.get(m.id)} left={st.left} />)}
+            {(st.few ? SEASON_MATCHES.slice(0, st.total) : SEASON_MATCHES).map((m) => <JournalRow key={m.id} m={m} e={byId.get(m.id)} left={st.left} />)}
           </ul>
         </section>
       </div>

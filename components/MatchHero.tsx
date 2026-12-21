@@ -16,14 +16,14 @@ import { CLUB } from "@/lib/data";
  * D-54: `st-*` is the status style candidate (StatusStyle); `arrive` plays the short Open → Rated change once, right
  * after a confirmed submit (Home only).
  */
-export function MatchHero({ state, minute, badge, clock, competition, home, away, hs, as, kickoff, meta, urgent, compact, label, arrive, art, children }: {
+export function MatchHero({ state, minute, badge, clock, competition, home, away, hs, as, kickoff, meta, urgent, compact, label, arrive, art, pill: pillText, children }: {
   state: MatchState; minute?: string; badge?: string; clock?: ReactNode; competition: string; home: string; away: string;
-  hs?: number; as?: number; kickoff?: string; meta?: ReactNode; urgent?: boolean; compact?: boolean; label?: string; arrive?: boolean; /** Card art override (Home uses the league art for every competition, as in Figma). */ art?: ReturnType<typeof competitionKind>; children?: ReactNode;
+  hs?: number; as?: number; kickoff?: string; meta?: ReactNode; urgent?: boolean; compact?: boolean; label?: string; arrive?: boolean; /** Card art override (Home uses the league art for every competition, as in Figma). */ art?: ReturnType<typeof competitionKind>; /** Overrides the pill under the score (postponed or abandoned matches). */ pill?: string; children?: ReactNode;
 }) {
   const st = useStatusStyle();
   const kind = competitionKind(competition);
   // The badge already says Live and the minute, so the pill under a live score just says it is in play.
-  const pill = state === "live" ? "In play" : state === "upcoming" ? "Kick-off" : state === "pending" ? "Result pending" : "Full time";
+  const pill = pillText ?? (state === "live" ? "In play" : state === "upcoming" ? "Kick-off" : state === "pending" ? "Result pending" : "Full time");
   const crest = compact ? 52 : 72;
   return (
     <article className={`task match-hero comp-${art ?? kind} k-${state} st-${st}${urgent ? " k-urgent" : ""}${arrive ? " k-arrive" : ""}${compact ? " compact" : ""}`} aria-label={label ?? `${home} v ${away}`}>

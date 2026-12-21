@@ -126,9 +126,9 @@
 .p1-take-rating { display: grid; justify-items: end; }
 .p1-take-rating small { font-size: 9px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--text-meta); }
 .p1-take-rating b { font-size: 26px; line-height: 1; color: var(--fan-text); }
-.p1-take-motm { display: flex; align-items: center; gap: 6px; color: var(--gold); }
+.p1-take-motm { display: flex; align-items: center; gap: 6px; color: #c9d3f0; }
 .p1-take-motm small { font-size: 10px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--text-meta); }
-.p1-take-motm b { font-size: 13px; color: var(--fan-text); }
+.p1-take-motm b { font-size: 13px; color: #fff; }
 .p1-take-text { font-size: 14px; line-height: 20px; color: var(--text-secondary); }
 .p1-take-actions { display: flex; align-items: center; gap: 16px; }
 .p1-take-actions > button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-size: 12px; color: var(--text-secondary); }
@@ -162,7 +162,10 @@
 /* =====================================================================
    Home
    ===================================================================== */
-.p1-home .hub-header { padding-bottom: 16px; }
+.p1-home .hub-header { padding-bottom: 19px; }
+/* 21 Dec: Figma Home header at 390 (header 213 tall): avatar 12 under the bar, chips 16 under the avatar. */
+.p1-home .hub-header .club-row { padding-top: 10px; }
+.p1-home .hub-header .p1-hero-chips { padding-top: 9px; }
 .p1-home .hub-header::after { content: ""; position: absolute; z-index: -1; right: -60px; top: -70px; width: 300px; height: 260px; border-radius: 50%; background: radial-gradient(closest-side, rgba(242,190,69,.34), rgba(229,169,26,.1) 55%, transparent); pointer-events: none; }
 .p1-home .hub-actions a, .p1-home .hub-actions button { position: relative; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: rgba(0,0,0,.35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .p1-dot { position: absolute; top: 4px; right: 4px; width: 9px; height: 9px; border-radius: 50%; background: var(--live); box-shadow: 0 0 0 1.5px #001168, 0 0 8px rgba(255,107,94,.8); }
@@ -253,7 +256,7 @@
 .p1-row-note { font-size: 11.5px; color: var(--gold); text-align: right; max-width: 120px; }
 .p1-more { justify-self: start; display: inline-flex; align-items: center; gap: 4px; }
 /* RATEM noticed: small discoveries from your own ratings, each opening its Journal insight. */
-.p1-teasers { display: grid; gap: 10px; }
+.p1-teasers { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .p1-teaser { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 14px 14px 14px 18px; border-radius: 16px; background: var(--surface); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); color: #fff; overflow: hidden; }
 .p1-teaser::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0; background: var(--tone); }
 .p1-teaser.sky { --tone: #4fc3ff; } .p1-teaser.gold { --tone: var(--gold); } .p1-teaser.violet { --tone: #9b8cff; }
@@ -270,6 +273,16 @@
 .p1-pips i { width: 22px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.14); }
 .p1-pips i.on { background: var(--you-text); }
 /* Rate next when nothing is open, and the last hours of a window. */
+/* Figma "Next match · reminder" (17 Dec): the next fixture as one line, never a full card. */
+.p1-next { display: flex; align-items: center; gap: 14px; padding: 14px 16px 14px 14px; border-radius: 16px; background: #0a1a5c; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.p1-next-ico { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,.06); color: #fff; }
+.p1-next-txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.p1-next-txt small { font-size: 10.5px; line-height: 13px; font-weight: 700; letter-spacing: .55px; text-transform: uppercase; color: #9fb0e0; }
+.p1-next-txt b { font-size: 15.5px; line-height: 19px; font-weight: 600; color: #fff; }
+.p1-next-txt em { font-style: normal; font-size: 12px; line-height: 15px; color: #9fb0e0; }
+.p1-next-in { flex: none; display: grid; justify-items: end; }
+.p1-next-in b { font-family: var(--display); font-size: 22px; line-height: 26px; font-weight: 700; color: #ffc23d; }
+.p1-next-in small { font-size: 11px; line-height: 13px; color: #9fb0e0; white-space: nowrap; }
 .p1-statecard { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; padding: 14px; border-radius: 16px; background: var(--surface); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
 .p1-statecard > span:nth-child(2) { display: grid; gap: 2px; }
 .p1-statecard b { font-size: 15px; }
@@ -430,16 +443,17 @@
 /* =====================================================================
    Match and fans
    ===================================================================== */
-.p1-mhero { position: relative; isolation: isolate; overflow: hidden; padding: 14px 16px 18px; background: #001168; }
+.p1-mhero { position: relative; isolation: isolate; overflow: hidden; padding: 14px 16px 40px; background: #001168; }
 .p1-mhero .comp-art { position: absolute; inset: 0; z-index: -1; }
 .p1-mhero .comp-art svg { width: 100%; height: 100%; }
 .p1-mhero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(0,17,104,.2), rgba(3,11,44,.5) 60%, #030b2c); }
 .p1-mhero .p1-bg { z-index: -2; }
 .p1-mhero-top { display: flex; align-items: center; justify-content: space-between; }
 .p1-mhero-top > span { font-size: 11px; font-weight: 700; letter-spacing: .9px; text-transform: uppercase; color: #dfe6ff; }
-.p1-mhero .p1-md-score { margin-top: 14px; }
+.p1-mhero .p1-md-score { margin-top: 18px; }
+.p1-mhero .p1-md-side { gap: 6px; font-size: 19px; }
 .p1-mhero .p1-md-score strong { font-size: 60px; }
-.p1-pills { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.p1-pills { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 30px; }
 .p1-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; }
 .p1-pill.sky { background: rgba(79,195,255,.12); color: #4fc3ff; box-shadow: inset 0 0 0 1px rgba(79,195,255,.3); }
 .p1-pill.gold { background: rgba(255,194,61,.1); color: var(--open); box-shadow: inset 0 0 0 1px rgba(255,194,61,.3); }
@@ -460,7 +474,7 @@
 .p1-gap { font-size: 12px; font-weight: 600; color: var(--text-meta); }
 .p1-gap.big { color: #fff; }
 .p1-picks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.p1-pick { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--surface); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+.p1-pick { display: flex; align-items: center; gap: 10px; min-height: 82px; padding: 10px 12px; border-radius: 14px; background: var(--surface); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
 .p1-pick > span { display: grid; min-width: 0; }
 .p1-pick small { font-size: 10px; font-weight: 700; letter-spacing: .5px; }
 .p1-pick b { font-family: var(--display); font-size: 19px; line-height: 1.1; }
@@ -473,7 +487,7 @@
 .p1-entry small { font-size: 12px; color: var(--text-meta); }
 .p1-strip { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: var(--surface); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
 .p1-strip strong { font-family: var(--display); font-size: 22px; }
-.p1-strip > span { flex: 1; display: grid; min-width: 0; }
+.p1-strip > span:not(.badge) { flex: 1; display: grid; min-width: 0; }
 .p1-strip b { font-size: 13px; }
 .p1-strip small { font-size: 12px; color: var(--text-meta); }
 .p1-summary { display: grid; gap: 12px; padding: 14px 16px; border-radius: 18px; background: linear-gradient(180deg, #13308f, #0a1a5c); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
@@ -925,3 +939,84 @@
 
 /* 20 Dec (client): rated, window open, the match page shows the fans so far with a live line and Edit ratings. */
 .p1-live-edit { display: grid; gap: 12px; }
+.p1-note.p1-moment { align-items: center; font-size: 13px; line-height: 18px; }
+.p1-note.p1-moment .p1-badge { flex: none; }
+
+/* What fans think, synced with Figma section 05 (20 Dec). */
+.p1-summary-note { margin: 2px 0 0; font-size: 12px; line-height: 16px; color: var(--text-meta); }
+.p1-takes-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: 4px; }
+.p1-takes-head > span:first-child { display: grid; gap: 2px; }
+.p1-takes-head b { font-family: var(--display); font-size: 22px; line-height: 26px; text-transform: uppercase; letter-spacing: .6px; }
+.p1-takes-head small { font-size: 12px; color: var(--text-meta); }
+.p1-takes-sort { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; }
+.p1-follow-agree { display: grid; margin: 0; padding: 0; list-style: none; border-radius: 16px; background: var(--surface); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); overflow: hidden; }
+.p1-follow-agree li { display: flex; align-items: center; gap: 10px; padding: 14px 12px 14px 14px; }
+.p1-follow-agree li + li { border-top: 1px solid rgba(255,255,255,.07); }
+.p1-follow-agree small svg { vertical-align: -1px; margin: 0 2px 0 4px; }
+.p1-follow-agree li > span:nth-child(2) { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.p1-follow-agree li > span:nth-child(2) > b { font-size: 14px; }
+.p1-follow-agree small { font-size: 12px; color: var(--text-meta); }
+.p1-follow-agree small .num { color: #fff; }
+.p1-follow-pct { display: grid; justify-items: end; }
+.p1-follow-pct b { font-family: var(--display); font-size: 22px; line-height: 24px; color: #fff; }
+.p1-follow-pct small { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; padding: 1px 7px; border-radius: 99px; background: rgba(155,140,255,.16); color: #cfc6ff; font-size: 10.5px; font-weight: 600; }
+.p1-follow-pct small i { width: 6px; height: 6px; border-radius: 50%; background: #9b8cff; }
+.p1-take-actions .p1-take-cmp { color: #4fc3ff; }
+.p1-follow-agree li > span:nth-child(2) small { display: flex; align-items: center; gap: 3px; white-space: nowrap; }
+.badge.final { background: rgba(255,255,255,.06); color: #ff8f84; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+.badge-dot { width: 6px; height: 6px; border-radius: 50%; background: #ff6b5e; }
+.badge.rated svg { margin-right: 4px; vertical-align: -1px; }
+.p1-live-edit .p1-vs-live b.num { color: var(--open); }
+.p1-review-moment { display: grid; gap: 6px; padding: 12px 14px; border-radius: 14px; background: var(--surface); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+.p1-review-moment small { font-size: 10px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--text-meta); }
+.p1-review-moment p { margin: 0; font-size: 13px; line-height: 18px; }
+/* Home · Following (Figma 8:29502, 17 Dec comparison rules). */
+.p1-fseg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 99px; background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.p1-fseg button { height: 32px; border-radius: 99px; font-size: 14px; font-weight: 600; color: #fff; }
+.p1-fseg button.on { background: #fff; color: #0a1a5c; box-shadow: none; }
+.p1-fsearch { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 16px; border-radius: 99px; background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); color: var(--text-meta); }
+.p1-fsearch input { flex: 1; min-width: 0; border: 0; background: none; color: #fff; font: inherit; font-size: 15px; outline: none; }
+.p1-fsearch input::placeholder { color: var(--text-meta); }
+.p1-fchips { display: flex; gap: 8px; overflow-x: auto; }
+.p1-fchips button { flex: none; height: 32px; padding: 0 14px; border-radius: 99px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); font-size: 13px; font-weight: 600; color: #fff; }
+.p1-fchips button.on { background: #fff; color: #0a1a5c; }
+.p1-finfo { display: flex; gap: 8px; margin: 0; font-size: 12.5px; line-height: 17px; color: var(--text-meta); }
+.p1-finfo svg { flex: none; margin-top: 1px; color: #4fc3ff; }
+.p1-fgroup { border-radius: 18px; background: var(--surface); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); overflow: hidden; }
+.p1-fgroup-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 16px 12px; }
+.p1-fgroup-head > span:first-child { display: grid; gap: 2px; min-width: 0; }
+.p1-fgroup-head > span > b { font-size: 16px; line-height: 20px; font-weight: 600; }
+.p1-fgroup-head small { font-size: 12px; color: var(--text-meta); }
+.p1-fgroup-avg { display: grid; justify-items: end; }
+.p1-fgroup-avg small { font-size: 9.5px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+.p1-fgroup-avg b { font-size: 20px; line-height: 22px; color: var(--you-text); }
+.p1-fgroup-miss { font-size: 12.5px; color: var(--text-meta); white-space: nowrap; }
+.p1-fgroup ul { margin: 0; padding: 0; list-style: none; background: rgba(0,10,60,.35); }
+.p1-fgroup li + li { border-top: 1px solid rgba(255,255,255,.07); }
+.p1-frow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 13px 12px 13px 14px; text-align: left; color: #fff; }
+.p1-frow-who { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.p1-frow-who > b { font-size: 14.5px; }
+.p1-frow-who > b em { font-style: normal; font-weight: 500; font-size: 12px; color: var(--text-meta); }
+.p1-frow-who small { display: flex; align-items: center; gap: 3px; font-size: 12px; color: var(--text-meta); white-space: nowrap; }
+.p1-frow-who small .num { color: #fff; }
+.p1-frow-who small svg { margin-left: 3px; }
+.p1-frow-pct { display: grid; justify-items: end; gap: 2px; }
+.p1-frow-pct > b { font-family: var(--display); font-size: 22px; line-height: 24px; }
+.p1-ftag { display: inline-flex; align-items: center; gap: 0; padding: 1px 7px 1px 5px; border-radius: 99px; background: rgba(255,255,255,.08); font-size: 10.5px; font-weight: 600; white-space: nowrap; }
+.p1-ftag i { width: 7px; height: 7px; border-radius: 50%; }
+.p1-ftag i + i { margin: 0 5px 0 -2px; }
+.p1-ftag.you { color: #b8f0d2; } .p1-ftag.you i:first-child { background: var(--you, #03c86c); } .p1-ftag.you i + i { background: #9b8cff; }
+.p1-ftag.fans, .p1-ftag.their { color: #ffe9a8; } .p1-ftag.fans i:first-child, .p1-ftag.their i:first-child { background: var(--gold); } .p1-ftag.fans i + i, .p1-ftag.their i + i { background: #9b8cff; }
+.p1-fgroup-more { display: block; width: 100%; padding: 12px; border-top: 1px solid rgba(255,255,255,.07); background: rgba(0,10,60,.35); font-size: 13.5px; font-weight: 600; color: #4fc3ff; }
+.p1-fnone { display: grid; gap: 4px; padding: 16px; border-radius: 16px; background: var(--surface); }
+.p1-fnone span { font-size: 13px; color: var(--text-meta); }
+
+/* 21 Dec · new fan, nothing played yet (Figma "club hasn't played yet"): one quiet card under Your matches. */
+.p1-quietcard { display: grid; gap: 6px; padding: 16px; border-radius: 16px; background: rgba(10,26,92,.55); border: 1px solid rgba(255,255,255,.08); }
+.p1-quietcard b { font-size: 15px; font-weight: 600; color: #fff; }
+.p1-quietcard small { font-size: 12.5px; line-height: 1.45; color: #c9d3f0; }
+.p1-skel { display: grid; gap: 14px; }
+/* New fan Home loading (Figma): each card placeholder has the badge row, crests and score, then the table blocks. */
+.p1-skelcard { display: grid; gap: 14px; padding: 16px; border-radius: 20px; background: rgba(40,70,190,.28); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.p1-skelcard .r { display: flex; justify-content: space-between; align-items: center; }
+.p1-skelcard .c { display: flex; justify-content: center; gap: 26px; align-items: center; }

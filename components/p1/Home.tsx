@@ -19,17 +19,16 @@ import { useRouter } from "next/navigation";
 import { useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { CLUB, SEASON } from "@/lib/data";
 import { BASELINE, JOURNAL_MATCHES, MIN_MATCHES, OPEN_MATCH, lineupFor, ratingRecords, type JournalMatch, type RatingRecord } from "@/lib/journal";
-import { ME, PEERS, badgeFor } from "@/lib/p1";
+import { ME, badgeFor } from "@/lib/p1";
 import { MatchHero } from "../MatchHero";
 import { MATCH_BADGE, agreementOf } from "../MatchState";
-import { LineupCompare, useJournalMatches } from "../Journal";
+import { LineupCompare } from "../Journal";
 import { usePrototype } from "../Provider";
 import { useReviewParam, useReviewValue } from "../SwipeSet";
-import { Kit, Photo, TeamLogo } from "../ui";
+import { Kit, Photo } from "../ui";
 import { Avatar, BadgeChip, Btn, Icon, SectionTitle, StatTile, type IconName } from "./kit";
-import { PeerFeedCard, PeerFeedSkeleton } from "./Peer";
 import { GuestHome } from "./Guest";
-import { CompareUnder, LiveNote, RatedAgree, YouVsFans } from "./RatedCard";
+import { CompareUnder, LiveNote, NextReminder as Reminder, RatedAgree, YouVsFans } from "./RatedCard";
 import { StarterHome } from "./Starter";
 import { rememberHome, takeHomeReturn, useGuest, useOpenRated, useSessionHomeTab, useStarter } from "./store";
 
@@ -75,15 +74,15 @@ function HomeHeader({ fresh, rated, streak }: { fresh: boolean; rated: number; s
       <div className="hub-bar">
         <div className="hub-title"><Icon name="home" /><span>Home</span></div>
         <div className="hub-actions">
-          <Link href="/search" scroll={false} aria-label="Search fans and clubs"><Icon name="search" size={18} /></Link>
           <Link href="/notifications" scroll={false} aria-label="Notifications, 2 unread"><Icon name="bell" size={18} /><i className="p1-dot" aria-hidden /></Link>
+          <Link href="/search" scroll={false} aria-label="Search fans and clubs"><Icon name="search" size={18} /></Link>
         </div>
       </div>
       <div className="club-row">
         <Link href="/profile" scroll={false} className="club-crest p1-me" aria-label="My profile"><Avatar initials={ME.initials} size="l" /></Link>
         <div className="club-id">
           <strong className="club-name">{ME.first}</strong>
-          <span className="club-season"><TeamLogo name={CLUB} size={16} /> {CLUB} supporter · {first ? "joined today" : SEASON}</span>
+          <span className="club-season">{CLUB} supporter · {first ? "joined today" : SEASON}</span>
         </div>
       </div>
       <div className="p1-hero-chips">
@@ -137,7 +136,7 @@ function Tabs({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
  * Review links: ?life=open | draft | just | rated | closed | final | next | two-open | no-lineup | missed, and the D-46
  * ones ?cards=two-open | open-upcoming | live-upcoming | recent | rated | none.
  */
-type CardKind = "open" | "live" | "upcoming" | "pending" | "rated" | "closed" | "final" | "missed";
+type CardKind = "open" | "live" | "upcoming" | "pending" | "rated" | "closed" | "final" | "missed" | "postponed" | "abandoned";
 type Agree = { n: number; of: number };
 /** Agreement for a rated match, from the same line-up as My Journal, so a match never shows two different answers. */
 const agreeFor = (id: string): Agree | undefined => { const jm = id === "open" ? OPEN_MATCH : JOURNAL_MATCHES.find((x) => x.id === id); return jm ? agreementOf(lineupFor(jm)) : undefined; };
@@ -157,6 +156,8 @@ export type HomeMatch = {
   q?: string;
   /** D-54: play the short Open → Rated change once (Home, right after a confirmed submit: ?arrive=1). */
   arrive?: boolean;
+  /** 17 Dec: the next-match reminder's eyebrow when it isn't "Next match · <competition>" (e.g. after the break). */
+  eyebrow?: string;
 };
 const M: Record<string, HomeMatch> = {
   rapid: { id: "rapid", kind: "open", home: "Rapid Wien", away: "Sturm Graz", hs: 0, as: 2, competition: "Bundesliga", when: "Wed 4 Mar", closes: "23h 15m", closesMin: 1395, fans: 666, journalId: "open" },
@@ -168,6 +169,9 @@ const M: Record<string, HomeMatch> = {
   inter: { id: "inter", kind: "final", home: "Sturm Graz", away: "Inter", hs: 3, as: 3, competition: "Champions League", when: "Sun 1 Mar", you: 7.0, fansAvg: 7.2, motm: "Salah", agree: agreeFor("rated"), recency: 1, journalId: "rated" },
   hartberg: { id: "hartberg", kind: "missed", home: "Sturm Graz", away: "Hartberg", hs: 1, as: 0, competition: "Bundesliga", when: "Sat 28 Feb", fansAvg: 6.9, recency: 2 },
   brighton: { id: "brighton", kind: "final", home: "Brighton", away: "Sturm Graz", hs: 1, as: 2, competition: "Champions League", when: "Wed 18 Feb", you: 6.4, fansAvg: 6.7, motm: "Van Dijk", agree: agreeFor("closed"), recency: 4, journalId: "closed" },
+  arsenal: { id: "arsenal", kind: "final", home: "Arsenal", away: "Sturm Graz", hs: 2, as: 0, competition: "Champions League", when: "Sat 31 Jan", you: 5.6, fansAvg: 5.8, motm: "Van Dijk", agree: agreeFor("arsenal"), recency: 5, journalId: "arsenal" },
+  // 17 Dec: the next fixture is a one-line reminder, never a full card (international break sample).
+  afterBreak: { id: "break", kind: "upcoming", home: "Sturm Graz", away: "Rapid Wien", competition: "Bundesliga", eyebrow: "Next match · after the break", when: "Sat 28 Mar", kickoff: "17:00", kickoffIn: "12d", kickoffMin: 17280 },
 };
 // D-53 lifecycle of one match (@ Rapid Wien): open → just rated → rated (window open) → closed (fans pending) → final.
 const L = {
@@ -176,38 +180,51 @@ const L = {
   rated: { ...M.rapidRated, closes: "20h 40m" },
   closed: { ...M.rapidRated, kind: "closed" as const, closes: undefined, q: "rated=1&window=closed" },
   final: { ...M.rapidRated, kind: "final" as const, closes: undefined, agree: agreeFor("open"), q: "rated=1&window=closed" },
-  interKept: { ...M.inter, retained: true },
 };
+// Figma Phase 1 section 04 (17 Dec): what you can rate now and your rated history are separate sections. Every
+// scenario below carries the two rated cards it shows (Inter and Arsenal unless a newer rating replaced one).
+const KEPT = [M.inter, M.arsenal];
 const SCENARIOS: Record<string, HomeMatch[]> = {
-  "two-open": [M.lask, M.rapid, M.salzburg],
-  "open-upcoming": [M.rapid, M.austria],
-  "live-upcoming": [M.salzburg, M.austria, M.inter],
-  recent: [M.inter, M.hartberg, M.brighton],
-  rated: [M.rapidRated, M.inter],
-  none: [],
+  "two-open": [M.lask, M.rapid, M.salzburg, ...KEPT],
+  "open-upcoming": [M.rapid, M.austria, ...KEPT],
+  "live-upcoming": [M.salzburg, { ...M.austria, when: "Wed 11 Mar", kickoff: "19:00", kickoffIn: "4d", kickoffMin: 5760 }, ...KEPT],
+  recent: [M.hartberg, ...KEPT],
+  rated: [L.rated, ...KEPT],
+  none: [M.afterBreak, ...KEPT],
   // D-53 lifecycle and replacement
-  "life-open": [M.rapid, L.interKept, M.salzburg],
-  "life-draft": [L.draft, L.interKept, M.salzburg],
-  "life-just": [L.just, M.salzburg, M.inter],
-  "life-rated": [L.rated, M.salzburg, M.inter],
-  "life-closed": [L.closed, M.austria, M.inter],
-  "life-final": [L.final, M.austria, M.inter],
-  "life-next": [{ ...M.lask, home: "Sturm Graz", away: "LASK", when: "Sat 7 Mar", closes: "47h 10m", closesMin: 2830 }, L.final, M.austria],
-  "life-two-open": [M.lask, { ...M.rapid, closes: "30h 05m", closesMin: 1805 }, L.interKept],
-  "life-no-lineup": [{ ...L.final, noLineup: true }, M.austria],
-  // 16 Dec (client): missed matches stay off Home, even 2 or 3 in a row. Your last rated match keeps its card.
-  "life-missed": [{ ...M.hartberg, retained: true }, { ...M.hartberg, id: "tirol", when: "Sat 7 Mar", recency: 0 }, M.austria, L.interKept],
+  "life-open": [M.rapid, ...KEPT],
+  "life-draft": [L.draft, ...KEPT],
+  "life-just": [L.just, M.salzburg, ...KEPT],
+  "life-rated": [L.rated, M.salzburg, ...KEPT],
+  "life-closed": [L.closed, M.austria, ...KEPT],
+  "life-final": [L.final, M.austria, ...KEPT],
+  "life-next": [M.lask, L.final, ...KEPT],
+  "life-two-open": [M.lask, M.rapid, ...KEPT],
+  "life-no-lineup": [{ ...L.final, noLineup: true }, M.austria, ...KEPT],
+  // P1-05 (20 Dec): a match that won't be rated takes the Rate next slot. Neither counts against your streak.
+  "life-postponed": [{ ...M.everton, kind: "postponed" as const }, ...KEPT],
+  "life-abandoned": [{ ...M.everton, kind: "abandoned" as const, hs: 1, as: 1, minute: "63′" }, ...KEPT],
+  // 16 Dec (client): missed matches stay off Home, even 2 or 3 in a row. Your last 2 rated keep their cards.
+  "life-missed": [M.hartberg, { ...M.hartberg, id: "tirol", when: "Sat 7 Mar", recency: 0 }, M.austria, ...KEPT],
 };
 /** D-54: identical sample cards for the status board (/match-states). */
 export const STATUS_SAMPLES = { open: M.rapid, just: L.just, rated: L.rated, closed: L.closed, final: L.final, missed: M.hartberg };
-const RANK: Record<CardKind, number> = { open: 0, live: 2, upcoming: 3, pending: 4, rated: 4, closed: 4, final: 4, missed: 4 };
-/** The ranked pick: two cards at most, upcoming only inside 24 hours, your latest rated match right after anything open. */
-function pickCards(ms: HomeMatch[]) {
-  // D-67 (16 Dec, decision 2 = A): a match that closed without your rating never takes a Home slot.
-  const ok = ms.filter((m) => m.kind !== "missed" && (m.kind !== "upcoming" || (m.kickoffMin ?? Infinity) <= 24 * 60));
-  const rank = (m: HomeMatch) => (m.retained && m.kind !== "open" ? 1 : RANK[m.kind]);
-  const key = (m: HomeMatch) => (m.kind === "open" ? m.closesMin ?? 0 : m.kind === "upcoming" ? m.kickoffMin ?? 0 : m.recency ?? 0);
-  return [...ok].sort((a, b) => rank(a) - rank(b) || key(a) - key(b) || a.id.localeCompare(b.id)).slice(0, 2);
+const NOW_RANK: Partial<Record<CardKind, number>> = { open: 0, live: 1, pending: 2, postponed: 2, abandoned: 2 };
+const RATED_KINDS: CardKind[] = ["rated", "closed", "final"];
+/**
+ * Figma Phase 1 Home (17 Dec, client + product):
+ * - Rate next: what you can rate now (open, the one closing first on top) and live matches, two cards at most.
+ * - The next fixture is never a card: a one-line reminder, under the cards or alone at the top when nothing is open.
+ * - Your matches: your last 2 rated, newest rating first. They never expire; only newer ratings replace them, and an
+ *   open or live match never pushes them off. A missed match never takes a slot (16 Dec).
+ */
+function splitHome(ms: HomeMatch[], keep = 2) {
+  const ok = ms.filter((m) => m.kind !== "missed");
+  const now = ok.filter((m) => NOW_RANK[m.kind] !== undefined)
+    .sort((a, b) => (NOW_RANK[a.kind] ?? 0) - (NOW_RANK[b.kind] ?? 0) || (a.closesMin ?? 0) - (b.closesMin ?? 0) || a.id.localeCompare(b.id)).slice(0, 2);
+  const next = ok.filter((m) => m.kind === "upcoming").sort((a, b) => (a.kickoffMin ?? 0) - (b.kickoffMin ?? 0))[0];
+  const rated = ok.filter((m) => RATED_KINDS.includes(m.kind)).sort((a, b) => (a.recency ?? 0) - (b.recency ?? 0)).slice(0, keep);
+  return { now, next, rated };
 }
 
 /**
@@ -224,9 +241,9 @@ function RatedBody({ m }: { m: HomeMatch }) {
     <>
       {jm && !m.noLineup && <YouVsFans rows={rows} youMotm={jm.myMotm} fanMotm={jm.fanMotm} live={live} />}
       {ag && !m.noLineup && <RatedAgree n={ag.n} of={ag.of} live={live} />}
-      {m.just && <p className="p1-mc-note saved"><Icon name="check" size={15} />Saved to your season journal. It stays here until your next match.</p>}
+      {m.just && <p className="p1-mc-note saved"><Icon name="check" size={15} />Saved to your season journal. It stays here until newer ratings replace it.</p>}
       {m.kind === "rated" && <LiveNote />}
-      {m.kind === "closed" && <p className="p1-vs-live">Window closed. The fans&apos; final numbers are being counted, and the card turns final in place.</p>}
+      {m.kind === "closed" && <p className="p1-vs-live">Window closed. The fans&apos; final numbers are being counted.</p>}
       <CompareUnder live={live} counting={m.kind === "closed"} none={m.noLineup || !jm}>
         {jm && <LineupCompare m={jm} picks={false} />}
       </CompareUnder>
@@ -237,12 +254,13 @@ function RatedBody({ m }: { m: HomeMatch }) {
 /** One Home match card for every state (D-46, D-53). */
 export function HomeMatchCard({ m, onRate, first }: { m: HomeMatch; onRate: () => void; first?: boolean }) {
   const urgent = m.kind === "open" && (m.closesMin ?? Infinity) < 6 * 60;
-  const state = m.kind === "closed" ? "rated" : m.kind;
-  const badge = first && m.kind === "rated" ? "Your first rating" : m.just ? "Just rated" : m.kind === "closed" ? "Rated · window closed" : undefined;
+  const state = m.kind === "closed" ? "rated" : m.kind === "postponed" || m.kind === "abandoned" ? "pending" : m.kind;
+  const badge = first && m.kind === "rated" ? "Your first rating" : m.just ? "Just rated" : m.kind === "closed" ? "Rated · window closed" : m.kind === "postponed" ? "Postponed" : m.kind === "abandoned" ? "Abandoned" : undefined;
   return (
     // 2 Dec (client): the same card pattern as Club Hub's Rating open card, for every state (MatchHero).
     <MatchHero art="league" state={state} minute={m.minute} badge={badge} urgent={urgent} arrive={m.arrive}
-      label={`${m.home} v ${m.away}, ${badge ?? MATCH_BADGE[state].label}`} competition={m.competition} home={m.home} away={m.away} hs={m.hs} as={m.as} kickoff={m.kickoff}
+      label={`${m.home} v ${m.away}, ${badge ?? MATCH_BADGE[state].label}`} competition={m.competition} home={m.home} away={m.away} hs={m.hs} as={m.as} kickoff={m.kind === "postponed" ? undefined : m.kickoff}
+      pill={m.kind === "postponed" ? "New date to come" : m.kind === "abandoned" ? `Stopped at ${m.minute}` : undefined}
       clock={m.kind === "open" ? <>Closes in <b className="num">{m.closes}</b></> : m.kind === "rated" ? <>Editable for <b className="num">{m.closes}</b></> : m.kind === "closed" ? <>Ratings final</> : m.kind === "upcoming" ? <>Kick-off in <b className="num">{m.kickoffIn}</b></> : undefined}
       meta={<>{m.when}{m.fans && (m.kind === "open" || m.kind === "rated") ? ` · ${m.fans} fans have rated so far` : ""}</>}>
       {m.kind === "open" && (
@@ -256,6 +274,8 @@ export function HomeMatchCard({ m, onRate, first }: { m: HomeMatch; onRate: () =
       )}
       {m.kind === "live" && <p className="p1-mc-note"><Icon name="clock" size={15} />Rating opens at full time, and you&apos;ll have 48 hours.</p>}
       {m.kind === "upcoming" && <p className="p1-mc-note"><Icon name="clock" size={15} />Kick-off today at {m.kickoff}. Rating opens at full time.</p>}
+      {m.kind === "postponed" && <p className="p1-mc-note"><Icon name="clock" size={15} />Postponed. There&apos;s nothing to rate, and it won&apos;t count against your streak. It comes back once it&apos;s played.</p>}
+      {m.kind === "abandoned" && <p className="p1-mc-note"><Icon name="clock" size={15} />Abandoned at {m.minute}. It won&apos;t be rated, and it won&apos;t count against your streak.</p>}
       {m.kind === "pending" && <p className="p1-mc-note"><Icon name="clock" size={15} />Score not confirmed yet. Rating opens once it is.</p>}
       {(m.kind === "rated" || m.kind === "closed") && (
         <>
@@ -354,27 +374,6 @@ function StarterCard({ canRate }: { canRate: boolean }) {
   );
 }
 
-/** Your latest ratings: your own record, newest first, each opening its match. The full list is in My Journal. */
-function RecentRatings({ matches, total }: { matches: JournalMatch[]; total: number }) {
-  return (
-    <div className="p1-recent">
-      <ul className="p1-rows" aria-label="Your latest ratings">
-        {matches.map((m) => (
-          <li key={m.id}>
-            <Link href={`/my-journal/match/${m.id}`} scroll={false} className="p1-row-link">
-              <span><b>{m.venue} {m.opp}</b><small>{m.date} · {m.score} {m.result}</small></span>
-              <span className="p1-row-motm"><small>Your MOTM</small>{m.myMotm}</span>
-              <b className="num you" aria-label={`Your average ${m.you.toFixed(1)}`}>{m.you.toFixed(1)}</b>
-              <Icon name="chevron-right" size={16} className="p1-chev" />
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {total > matches.length && <Link href="/my-journal" scroll={false} className="p1-link p1-more">All {total} ratings in My Journal<Icon name="chevron-right" size={14} /></Link>}
-    </div>
-  );
-}
-
 /**
  * RATEM noticed (D-42, D-53): personal discoveries from your own ratings, each opening its exact My Journal card.
  * Shown once the Journal's own minimum is met (MIN_MATCHES rated matches); before that, how far you are from it.
@@ -389,7 +388,7 @@ function RecentRatings({ matches, total }: { matches: JournalMatch[]; total: num
  * lasts are backend/product decisions: the sample below flags each candidate by hand.
  * Each card opens its own card in My Journal (chapter + card + filter) with ?from=home, so Back returns here. If the
  * insight isn't eligible any more when tapped, its chapter opens with one quiet line instead (deep-link fallback).
- * Review links: ?noticed=mixed (default) | new | changed | distinctive | none | loading | stale | gone.
+ * Review links: ?noticed=distinctive (default; mixed once you've just rated) | mixed | new | changed | none | loading | stale | gone.
  */
 type Why = "new" | "changed" | "distinctive";
 type Candidate = {
@@ -430,9 +429,10 @@ function useSeen(): [string[], (id: string) => void] {
   return [raw.split(",").filter(Boolean), mark];
 }
 
-function Noticed({ rated }: { rated: number }) {
+function Noticed({ rated, justRated }: { rated: number; justRated?: boolean }) {
   const { setPlayerFilter, showToast, edges } = usePrototype();
-  const mode = useReviewValue("noticed") ?? "mixed";
+  // Figma Home: with nothing new since your last visit only the stand-outs show; New / Changed come after a rating.
+  const mode = useReviewValue("noticed") ?? (justRated ? "mixed" : "distinctive");
   const [seen, markSeen] = useSeen();
   const [retried, setRetried] = useState(false);
   if (rated < MIN_MATCHES) {
@@ -524,41 +524,118 @@ function FirstMatchCoach({ onLater, onRate }: { onLater: () => void; onRate: () 
 }
 
 /**
- * Following (D-53): fans you follow who support your club, match by match. Each card is one person on one match;
- * "You & <name>" and Compare ratings show only when you both rated it and shared enough players (see Peer.tsx).
- * A match shows here once its rating window has closed; while it's open, the card only says who has rated.
- * Review links: ?tab=following&peers=error | hidden | loading.
+ * Following on Home (17 Dec, client + PM, Figma 8:29502 and states 794:34916): Your club / Other clubs, a search, then
+ * rows grouped by match, newest first. The score beside a name is your agreement with them when you both rated the
+ * match (green tag "with you"), otherwise their agreement with the fans (yellow "with the fans"; another club: "with
+ * their fans"). Private ratings: a short line, never 0%. Agreed = 0.3 apart or less, everywhere.
+ * Review links: ?tab=following (&seg=other | &q=sam | &q=samuel).
  */
+type FRow = { id: string; initials: string; name: string; club?: string; avg?: number; motm?: string; pct?: number; tag?: "you" | "fans" | "their"; href?: string; priv?: boolean };
+type FGroup = { title: string; meta: string; yourAvg?: number; you?: "rated" | "missed"; rows: FRow[]; more?: FRow[]; clubs?: string[] };
+const FOLLOW_MINE: FGroup[] = [
+  { title: "Sturm Graz 3–3 Inter", meta: "Sun 1 Mar · Champions League", yourAvg: 7.0, you: "rated", rows: [
+    { id: "sam", initials: "SK", name: "Sam K.", avg: 7.2, motm: "Salah", pct: 62, tag: "you", href: "/compare?with=sam" },
+    { id: "lena", initials: "LM", name: "Lena M.", avg: 6.9, motm: "Mac Allister", pct: 54, tag: "you", href: "/compare?with=lena" },
+    { id: "jonas", initials: "JH", name: "Jonas H.", avg: 7.3, motm: "Mac Allister", pct: 77, tag: "you" },
+  ], more: [
+    { id: "tom", initials: "TB", name: "Tom B.", avg: 7.3, motm: "Mac Allister", pct: 71, tag: "you", href: "/compare?with=tom" },
+    { id: "nina", initials: "NW", name: "Nina W.", avg: 7.0, motm: "Salah", pct: 66, tag: "you" },
+    { id: "marco", initials: "MP", name: "Marco P.", priv: true },
+  ] },
+  { title: "Sturm Graz 1–0 Hartberg", meta: "Sat 28 Feb · Bundesliga", you: "missed", rows: [
+    { id: "sam-h", initials: "SK", name: "Sam K.", avg: 6.8, motm: "Van Dijk", pct: 69, tag: "fans", href: "/compare?with=sam-h&m=hartberg" },
+    { id: "marco", initials: "MP", name: "Marco P.", priv: true },
+  ] },
+];
+const FOLLOW_OTHER: FGroup[] = [
+  { title: "Barcelona 2–0 Getafe", meta: "Sun 1 Mar · LaLiga", clubs: ["Barcelona"], rows: [{ id: "leo", initials: "LP", name: "Leo P.", club: "Barcelona", avg: 7.8, motm: "Pedri", pct: 85, tag: "their" }] },
+  { title: "LASK 1–1 Rapid Wien", meta: "Sat 28 Feb · Bundesliga", clubs: ["LASK", "Rapid Wien"], rows: [
+    { id: "mia", initials: "MT", name: "Mia T.", club: "LASK", avg: 7.1, motm: "Horvath", pct: 62, tag: "their" },
+    { id: "alex", initials: "AR", name: "Alex R.", club: "Rapid Wien", avg: 6.7, motm: "Seidl", pct: 77, tag: "their" },
+  ] },
+];
+const TAG_TEXT = { you: "with you", fans: "with the fans", their: "with their fans" } as const;
+
+function FollowRow({ r }: { r: FRow }) {
+  const { showToast } = usePrototype();
+  const body = (
+    <>
+      <Avatar initials={r.initials} size="s" />
+      <span className="p1-frow-who"><b>{r.name}{r.club && <em> {r.club}</em>}</b>
+        {r.priv ? <small>Ratings are private</small> : <small><b className="num">{r.avg?.toFixed(1)}</b> avg <Icon name="trophy" size={12} />{r.motm}</small>}</span>
+      {r.priv ? <Icon name="eye-off" size={18} className="p1-chev" /> : (
+        <>
+          <span className="p1-frow-pct"><b className="num">{r.pct}%</b><small className={`p1-ftag ${r.tag}`}><i aria-hidden /><i aria-hidden />{TAG_TEXT[r.tag ?? "you"]}</small></span>
+          <Icon name="chevron-right" size={16} className="p1-chev" />
+        </>
+      )}
+    </>
+  );
+  if (r.priv) return <li><div className="p1-frow">{body}</div></li>;
+  return <li>{r.href ? <Link href={r.href} scroll={false} className="p1-frow" onClick={() => rememberHome("following")}>{body}</Link>
+    : <button type="button" className="p1-frow" onClick={() => showToast(`${r.name}'s ratings open from their profile.`)}>{body}</button>}</li>;
+}
+
+function FollowGroup({ g, q }: { g: FGroup; q: string }) {
+  const [all, setAll] = useState(false);
+  const match = (r: FRow) => !q || r.name.toLowerCase().includes(q.toLowerCase());
+  const rows = [...g.rows, ...(all || q ? g.more ?? [] : [])].filter(match);
+  if (!rows.length) return null;
+  const total = g.rows.length + (g.more?.length ?? 0);
+  return (
+    <section className="p1-fgroup" aria-label={g.title}>
+      <div className="p1-fgroup-head">
+        <span><b>{g.title}</b><small>{g.meta}</small></span>
+        {g.you === "rated" && <span className="p1-fgroup-avg"><small>Your avg</small><b className="num">{g.yourAvg?.toFixed(1)}</b></span>}
+        {g.you === "missed" && <span className="p1-fgroup-miss">You didn&apos;t rate</span>}
+      </div>
+      <ul>{rows.map((r) => <FollowRow key={r.id + g.title} r={r} />)}</ul>
+      {g.more && !all && !q && <button type="button" className="p1-fgroup-more" onClick={() => setAll(true)}>Show all {total} fans</button>}
+    </section>
+  );
+}
+
 function Following() {
   const { fixtures } = usePrototype();
   const open = fixtures.find((f) => f.status === "open");
-  const peers = useReviewValue("peers");
-  const inter = PEERS.filter((p) => p.match === "rated");
-  const hartberg = PEERS.filter((p) => p.match === "hartberg");
+  const segLink = useReviewValue("seg");
+  const qLink = useReviewValue("q");
+  const [segPicked, setSeg] = useState<"mine" | "other" | null>(null);
+  const [qPicked, setQ] = useState<string | null>(null);
+  const [club, setClub] = useState("All");
+  const seg = segPicked ?? (segLink === "other" ? "other" : "mine");
+  const q = qPicked ?? qLink ?? "";
+  const groups = seg === "mine" ? FOLLOW_MINE : FOLLOW_OTHER.filter((g) => club === "All" || g.clubs?.includes(club));
+  const shown = groups.filter((g) => [...g.rows, ...(g.more ?? [])].some((r) => !q || r.name.toLowerCase().includes(q.toLowerCase())));
   return (
-    <div className="p1-content" style={{ gap: 16 }}>
-      <p className="p1-note sky"><Icon name="info" size={16} />{CLUB} fans you follow. A match shows here once you&apos;ve rated it, so far until its window closes.</p>
-      {open && !open.youRated && (
+    <div className="p1-content" style={{ gap: 14 }}>
+      <div className="p1-fseg" role="tablist" aria-label="Whose matches">
+        <button type="button" role="tab" aria-selected={seg === "mine"} className={seg === "mine" ? "on" : undefined} onClick={() => setSeg("mine")}>Your club</button>
+        <button type="button" role="tab" aria-selected={seg === "other"} className={seg === "other" ? "on" : undefined} onClick={() => setSeg("other")}>Other clubs</button>
+      </div>
+      <label className="p1-fsearch"><Icon name="search" size={18} /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search fans you follow" aria-label="Search fans you follow" /></label>
+      {seg === "other" && !q && (
+        <div className="p1-fchips" role="group" aria-label="Club">
+          {["All", "Rapid Wien", "LASK", "Barcelona"].map((c) => <button key={c} type="button" aria-pressed={club === c} className={club === c ? "on" : undefined} onClick={() => setClub(c)}>{c}</button>)}
+        </div>
+      )}
+      {!q && <p className="p1-finfo"><Icon name="info" size={16} />{seg === "mine" ? "Newest match first. The score is with you if you both rated the match, otherwise with the fans." : club === "All" ? "Fans you follow from other clubs. Two clubs in one match share one card. Every score is with their own fans." : "Only fans of that club. Tap All to see everyone again."}</p>}
+      {seg === "mine" && !q && open && !open.youRated && (
         <section className="p1-wait" aria-label="Waiting on you">
           <small>2 fans you follow have rated</small>
           <h3>Rapid Wien 0–2 Sturm Graz</h3>
           <p>Rate yours and their ratings show straight away. The window closes in {open.remaining}.</p>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
             <span className="p1-stack"><Avatar initials="SK" size="s" /><Avatar initials="LM" size="s" /></span>
-            <span className="p1-flex" />
             <Btn small href="/rate">Rate this match</Btn>
           </div>
         </section>
       )}
-      {peers === "loading" ? <PeerFeedSkeleton /> : (
-        <>
-          <h2 className="p1-grouphead"><span>vs Inter · 1 Mar · 3–3 · Champions League</span><span className="badge muted">Final</span></h2>
-          {inter.map((p) => <PeerFeedCard key={p.id} peer={p} stateOverride={peers === "error" && p.id === "sam" ? "error" : peers === "hidden" && p.id === "lena" ? "hidden" : undefined} />)}
-          <h2 className="p1-grouphead"><span>vs Hartberg · 28 Feb · 1–0 · Bundesliga</span><span className="badge muted">Final</span></h2>
-          {hartberg.map((p) => <PeerFeedCard key={p.id} peer={p} />)}
-        </>
+      {shown.map((g) => <FollowGroup key={g.title} g={g} q={q} />)}
+      {q && !shown.length && (
+        <div className="p1-fnone"><b>No fan you follow matches “{q}”</b><span>Check the spelling, or look for them in all of RATEM.</span></div>
       )}
-      <Link href="/club-hub" className="p1-entry" scroll={false}>
+      <Link href="/search" className="p1-entry" scroll={false}>
         <span className="p1-tile" style={{ background: "rgba(155,140,255,.18)", color: "#9b8cff" }}><Icon name="user-plus" /></span>
         <span><b>Find fans to follow</b><small>Search by username or club</small></span>
         <Icon name="chevron-right" size={18} className="p1-chev" />
@@ -589,17 +666,17 @@ function useHomeMatches(state: HomeState, justRated: boolean): HomeMatch[] {
   switch (state) {
     case "new": return [{ ...M.rapid, closes: "47h 59m", closesMin: 2879 }, M.salzburg];
     case "new-none": return [];
-    case "closing": return [{ ...M.rapid, closes: "2h 10m", closesMin: 130 }, M.salzburg];
-    case "waiting": return [M.salzburg, M.everton];
+    case "closing": return [M.lask, M.salzburg, ...KEPT];
+    case "waiting": return [M.salzburg, M.everton, ...KEPT];
     case "caught-up": return SCENARIOS.recent;
-    // D-53: your latest rated match stays on Home (vs Inter until you rate @ Rapid Wien, then that one).
-    default: return [justRated ? M.rapidRated : M.rapid, M.salzburg, M.everton, justRated ? M.inter : L.interKept];
+    case "first": return [M.salzburg, M.rapidRated];
+    // Figma 8:29225 / 8:29592: rating @ Rapid Wien moves it into Your matches and pushes Arsenal off.
+    default: return [justRated ? M.rapidRated : M.rapid, M.salzburg, ...KEPT];
   }
 }
 
 export function Home() {
   const router = useRouter();
-  const journal = useJournalMatches();
   const tabLink = useReviewValue("tab");
   const loading = useReviewParam("loading", "1");
   const state = useHomeState();
@@ -625,18 +702,15 @@ export function Home() {
   // D-54: right after a confirmed submit (the Ratings saved sheet's Done adds ?arrive=1) the rated card plays its short
   // Open → Rated change once. A failed or cancelled submit never gets here, so the card stays as it was.
   const arrive = useReviewParam("arrive", "1");
-  const cards = pickCards(useHomeMatches(state, justRated)).map((c, i) => (arrive && i === 0 && c.kind === "rated" ? { ...c, just: true, arrive: true } : c));
+  const { now: cards, next, rated: ratedCards } = splitHome(useHomeMatches(state, justRated));
+  const yours = ratedCards.map((c) => (arrive && c.kind === "rated" && c.recency === 0 ? { ...c, just: true, arrive: true } : c));
   const rec = RECORD[state === "first" ? "first" : state === "early" ? "early" : "established"];
   const ratedCount = fresh ? 0 : rec.rated + (justRated && state !== "first" ? 1 : 0);
   const streak = fresh ? 0 : rec.streak + (justRated && state !== "first" ? 1 : 0);
-  // Your latest ratings skip any match already shown as a card above, so nothing appears twice.
-  const onCards = new Set(cards.map((c) => c.journalId).filter(Boolean));
-  const recent = state === "first" ? [] : journal.filter((m) => !onCards.has(m.id)).slice(0, 3);
   const noCoach = useReviewParam("coach", "off");
   const coach = state === "new" && cards[0]?.kind === "open" && !coachDone && !noCoach && tab === "mine";
   const hasOpen = cards.some((c) => c.kind === "open");
-  const hasNext = cards.some((c) => c.kind === "live" || c.kind === "upcoming");
-  const keptFirst = Boolean(cards[0]?.retained) && cards[0]?.kind !== "open";
+  const missedLink = lifeLink === "missed";
   const rateNow = () => router.push(state === "new" ? "/rate?guide=1" : "/rate", { scroll: false });
   // D-65: a guest gets their own Home (the 3 latest matches to rate one of, then that rating on top).
   const guest = useGuest();
@@ -645,7 +719,7 @@ export function Home() {
   const starter = useStarter();
   const plain = !stateLink && !lifeLink && !cardsLink;
   if (guest) return <GuestHome />;
-  if ((state === "new" || (starter.active && plain)) && !loading && tab === "mine") return <StarterHome />;
+  if ((state === "new" || (starter.active && plain)) && tab === "mine") return <StarterHome loading={loading} />;
   if (loading) return <Skeleton />;
 
   return (
@@ -656,19 +730,18 @@ export function Home() {
       <Tabs tab={tab} setTab={setTab} />
       {tab === "following" ? <Following /> : (
         <div className="p1-content">
-          {/* 1 · What you can do now, then what's next: two match cards at most (D-46). */}
+          {/* 1 · Rate next: what you can rate now and what's live, then the next fixture as one line (Figma, 17 Dec). */}
           {(cards.length > 0 || state === "new-none") && (
-            <section className="p1-job" aria-label="Your matches">
-              {/* D-53: when your rated match leads (nothing open), the section is about that match first. */}
-              <SectionTitle
-                title={hasOpen ? "Rate next" : keptFirst ? "Your latest match" : hasNext ? "Now and next" : cards.length ? "Your latest matches" : "Rate next"}
-                caption={hasOpen ? "What you can rate now, then what's next" : keptFirst ? (cards[0].kind === "missed" ? "Closed without your rating" : hasNext ? "Rated, then what's next" : "Rated · nothing open to rate") : hasNext ? "Rating opens at full time" : cards.length ? "All caught up, nothing open to rate" : "Nothing open right now"} />
+            <section className="p1-job" aria-label="Rate next">
+              <SectionTitle title={hasOpen || !cards.length ? "Rate next" : "Now and next"}
+                caption={hasOpen ? "What you can rate now, then what's next" : cards.length ? "Rating opens at full time" : "Nothing open right now"} />
               {cards.map((c, i) => (
                 <div key={c.id + c.kind} className={coach && i === 0 ? "p1-raise" : undefined}>
                   {coach && i === 0 && <FirstMatchCoach onLater={() => setCoachDone(true)} onRate={rateNow} />}
                   <HomeMatchCard m={c} onRate={rateNow} first={state === "first"} />
                 </div>
               ))}
+              {next && <Reminder eyebrow={next.eyebrow ?? `Next match · ${next.competition}`} teams={`${next.home} v ${next.away}`} when={`${next.when}${next.kickoff ? ` · ${next.kickoff}` : ""}`} countdown={next.kickoffIn ?? ""} />}
               {state === "new-none" && (
                 <StateCard icon="clock" title="Nothing to rate yet" line="Your team's next match opens for rating at full time, and you'll have 48 hours.">
                   <Btn kind="secondary" small href="/club-hub">See Club Hub</Btn>
@@ -676,18 +749,29 @@ export function Home() {
               )}
             </section>
           )}
+          {/* Nothing open or live: the reminder sits alone at the top, no section title. */}
+          {!cards.length && next && state !== "new-none" && <Reminder eyebrow={next.eyebrow ?? `Next match · ${next.competition}`} teams={`${next.home} v ${next.away}`} when={`${next.when}${next.kickoff ? ` · ${next.kickoff}` : ""}`} countdown={next.kickoffIn ?? ""} />}
 
-          {/* 2 · Your record: what you've built so far. */}
+          {/* 2 · Your matches: your last 2 rated, newest rating first. They stay until newer ratings replace them. */}
+          {yours.length > 0 && (
+            <section className="p1-job" aria-label="Your matches">
+              <SectionTitle title={missedLink || (!cards.length && !next) ? "Your latest matches" : "Your matches"}
+                caption={missedLink ? "Your last 2 rated. Missed ones are in My Journal." : !cards.length && !next ? "All caught up, nothing open to rate" : yours.length > 1 ? "Newest rating first. Your last 2 stay here." : "Your rating stays here until a newer one replaces it."} />
+              {yours.map((c) => <HomeMatchCard key={c.id + c.kind} m={c} onRate={rateNow} first={state === "first"} />)}
+              {ratedCount > yours.length && <Link href="/my-journal" scroll={false} className="p1-link p1-more" onClick={() => rememberHome("mine")}>All {ratedCount} ratings in My Journal<Icon name="chevron-right" size={14} /></Link>}
+            </section>
+          )}
+
+          {/* 3 · Your record: what you've built so far. */}
           <section className="p1-job" aria-label="Your record">
             <SectionTitle title="Your record" caption={SEASON} />
             {fresh ? <StarterCard canRate={state === "new"} /> : <SeasonCard rec={rec} justRated={justRated && state !== "first"} />}
-            {!fresh && recent.length > 0 && <RecentRatings matches={recent} total={ratedCount} />}
           </section>
 
-          {/* 3 · RATEM noticed: what your own ratings say about you. */}
+          {/* 4 · RATEM noticed: what your own ratings say about you. */}
           <section className="p1-job" aria-label="RATEM noticed">
             <SectionTitle title="RATEM noticed" caption="From your own ratings" />
-            <Noticed rated={ratedCount} />
+            <Noticed rated={ratedCount} justRated={justRated} />
           </section>
         </div>
       )}

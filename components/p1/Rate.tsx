@@ -22,7 +22,7 @@ import { PitchField } from "../PitchField";
 import { usePrototype } from "../Provider";
 import { useReviewParam, useReviewValue } from "../SwipeSet";
 import { Kit, ManagerShirt } from "../ui";
-import { Btn, Icon, IconBtn, P1Sheet, PageBar, StatTile, TextArea } from "./kit";
+import { BadgeChip, Btn, Icon, IconBtn, P1Sheet, PageBar, StatTile, TextArea } from "./kit";
 import { GuestNote, matchName } from "./Guest";
 import { starterName } from "./Starter";
 import { guestMatch, markRulesSeen, saveGuestDraft, saveGuestRating, saveStarter, saveSubmitted, starterMatch, useGuest, useGuestDraft, useGuestRating, useMounted, useOpenRated, useRulesSeen, useStarter, useSubmitted, useWindowClosed, type GuestMatch, type StarterMatch, type Submitted } from "./store";
@@ -318,6 +318,14 @@ function RateScreen() {
   const pitchLink = useReviewParam("view", "pitch");
   const guideLink = useReviewParam("guide", "1");
   const editLink = useReviewParam("edit", "1");
+  // P1-06 (20 Dec): rating that doesn't go in one sitting. ?net=off (no connection: kept on this phone, Submit waits),
+  // ?lineup=changed (the feed adds a sub after full time), ?closing=now (the window closes before you submit).
+  const offline = useReviewParam("net", "off");
+  const lineupChanged = useReviewParam("lineup", "changed");
+  const closedMid = useReviewParam("closing", "now");
+  // P1-11: the moment after Ratings saved, ?moment=badge (a new badge tier), streak (a milestone, every 5 in a row) or
+  // restart (the streak had ended: a kind new start, never a loss message).
+  const moment = useReviewValue("moment");
   const sheetLink = useReviewValue("sheet");
   const ratedNow = useOpenRated();
   const closed = useWindowClosed();
@@ -359,7 +367,7 @@ function RateScreen() {
   const [activePicked, setActive] = useState<string | null | undefined>(undefined);
   const [commentPicked, setComment] = useState<string | null>(null);
   const [pickedView, setView] = useState<"list" | "pitch" | null>(null);
-  const [sheetPicked, setSheet] = useState<null | "rules" | "review" | "saved" | "rate" | "discard" | "leave" | undefined>(undefined);
+  const [sheetPicked, setSheet] = useState<null | "rules" | "review" | "saved" | "rate" | "discard" | "leave" | "closedmid" | undefined>(undefined);
   const [guidePicked, setGuide] = useState<number | null | undefined>(undefined);
   // The saved sheet is a moment, not a place: leaving the page closes it, so coming back shows the page as it is now.
   useLayoutEffect(() => () => setSheet((s) => (s === "saved" ? undefined : s)), []);
@@ -369,13 +377,14 @@ function RateScreen() {
   const [savedInfo, setSavedInfo] = useState<{ n: number; motm: string | null } | null>(null);
   const ratings = ratingsPicked ?? (base ? { ...base.ratings, ...linkEdits } : draft ? draft.ratings : start ? {} : filled ? { ...RATE_SAMPLE, ...RATE_FILL } : RATE_SAMPLE);
   const motm = motmPicked !== undefined ? motmPicked : base ? base.motm : draft ? draft.motm : start ? null : "salah";
-  const comment = commentPicked ?? (base ? base.comment : "");
+  // Figma Check & submit: the review link opens with a sample moment, so the sheet shows its Your moment block.
+  const comment = commentPicked ?? (base ? base.comment : sheetLink === "review" ? "Salah’s curler for 2–0. Saw it coming from halfway." : "");
   const active = activePicked !== undefined ? activePicked : start ? "coach" : base ? null : "salah";
   // 18 Dec: How rating works opens by itself the first time a fan rates (the first-time guide link, a starter rating or a
   // guest rating), once per session here; after that it opens from the i. The four coach steps follow it on ?guide=1.
   const rulesSeen = useRulesSeen();
   const autoRules = !editing && !linkSheet && (guideLink || ((Boolean(sm) || guest) && !rulesSeen));
-  const sheet = sheetPicked !== undefined ? sheetPicked : linkSheet ?? (autoRules ? "rules" : null);
+  const sheet = sheetPicked !== undefined ? sheetPicked : linkSheet ?? (closedMid ? "closedmid" : autoRules ? "rules" : null);
   const guide = sheet === "rules" ? null : guidePicked !== undefined ? guidePicked : guideLink && !editing && !guest ? 0 : null;
   const view = pickedView ?? (pitchLink ? "pitch" : "list");
 
@@ -493,7 +502,7 @@ function RateScreen() {
           {closed ? (
             <div className="p1-row2"><Btn kind="secondary" href="/fans">What fans think</Btn><Btn href="/match">See how you compare</Btn></div>
           ) : (
-            <p className="p1-note plain p1-fans-wait"><Icon name="users" size={16} /><span>The fans&apos; numbers so far and your Agreement Score show now and update as more fans rate. They&apos;re final when the window closes in <b className="num">23h 15m</b>.</span></p>
+            <p className="p1-note plain p1-fans-wait"><Icon name="users" size={16} /><span>The fans&apos; numbers so far are on your Home card and move as more fans rate. They&apos;re final when the window closes in <b className="num">23h 15m</b>.</span></p>
           )}
         </div>
       </div>
@@ -527,6 +536,8 @@ function RateScreen() {
       <div className="p1-content">
         <Matchday state={editing ? "rated" : "open"} gm={gm} past={pm} closes={closesIn} />
         {guest && <GuestNote />}
+        {offline && <p className="p1-note sky" role="status"><Icon name="wifi-off" size={16} /><span><b>No connection.</b> Your ratings are kept on this phone. Submit when you&apos;re back online, before the window closes.</span></p>}
+        {lineupChanged && <p className="p1-note gold" role="status"><Icon name="users" size={16} /><span><b>Line-up updated.</b> Jones (on 64′) was added to Substitutes. Rating subs is optional, and nothing you&apos;ve rated has changed.</span></p>}
         {editing ? (
           <section className="p1-edit-banner" aria-label="Editing">
             <span className="p1-edit-ico" aria-hidden><Icon name="pencil" size={16} /></span>
@@ -590,8 +601,8 @@ function RateScreen() {
       </div>
 
       <div className="p1-foot">
-        <span>{helper}</span>
-        {editing ? <Btn disabled={!ready || !dirty} onClick={() => setSheet("review")}>Review changes</Btn> : <Btn disabled={!ready} onClick={() => setSheet("review")}>Review &amp; submit</Btn>}
+        <span>{offline ? "Offline · your ratings are kept on this phone" : helper}</span>
+        {offline ? <Btn disabled>Waiting for connection</Btn> : editing ? <Btn disabled={!ready || !dirty} onClick={() => setSheet("review")}>Review changes</Btn> : <Btn disabled={!ready} onClick={() => setSheet("review")}>Review &amp; submit</Btn>}
       </div>
 
       {/* Pitch view: the tapped player's rating in a sheet, with a way straight on to the next player. */}
@@ -660,18 +671,26 @@ function RateScreen() {
           <div className="p1-grid2">
             {RATE_LIST.filter((p) => ratings[p.key] !== undefined).map((p) => <div key={p.key} className="p1-mini"><span>{p.short}</span><b>{ratings[p.key].toFixed(1)}</b></div>)}
           </div>
-          {comment.trim() && <p className="p1-note plain">{comment}</p>}
-          <p className="p1-rules-line">Your match average <b className="p1-you" style={{ fontSize: 19 }}>{average}</b> · {values.length} rated, MOTM picked</p>
+          {comment.trim() && <div className="p1-review-moment"><small>Your moment</small><p>{comment}</p></div>}
+          <p className="p1-rules-line">Your match average <b className="p1-you" style={{ fontSize: 19 }}>{average}</b> · {ratedPlayers} rated, MOTM picked</p>
           {pm && <p className="p1-rules-line">The fans&apos; numbers for this match are final. Yours goes to My Journal and the compare, and won&apos;t change theirs. Once sent, it&apos;s final.</p>}
           {sm && <p className="p1-note sky"><Icon name="star" size={16} /><span>Uses 1 of your {st.total} starter ratings. {left1 === 0 ? (st.total === 1 ? "That's your only one so far." : `That's all ${st.total}.`) : `${left1} left after this.`}</span></p>}
           {failed && <p className="p1-submit-err" role="alert"><Icon name="alert" size={16} /><span>Couldn&apos;t send your ratings. Nothing was saved, so Home hasn&apos;t changed. Check your connection, then try again.</span></p>}
           {pm ? (
             <><Btn onClick={submit}>{failed ? "Try again" : "Submit rating"}</Btn><Btn kind="ghost" onClick={() => setSheet(null)}>Keep editing</Btn></>
           ) : (
-            <div className="p1-row2"><Btn kind="secondary" onClick={() => setSheet(null)}>Back</Btn><Btn onClick={submit}>{failed ? "Try again" : "Submit ratings"}</Btn></div>
+            <div className="p1-row2"><Btn kind="secondary" onClick={() => setSheet(null)}>Edit</Btn><Btn onClick={submit}>{failed ? "Try again" : "Submit ratings"}</Btn></div>
           )}
         </P1Sheet>
       )}
+
+      {/* P1-06: the window closed while you were rating. Nothing unsent can count; edits after your last save are dropped. */}
+      <P1Sheet open={sheet === "closedmid"} onClose={() => router.push(home, { scroll: false })} title="The rating window has closed" close={false}>
+        <p className="p1-sheet-p">{editing ? "The 48 hours ran out while you were editing. Your last saved ratings are final; the changes since then weren't saved." : "The 48 hours ran out before you submitted, so these ratings can't count with the fans. The fans' final numbers are ready."}</p>
+        <p className="p1-note plain"><Icon name="clock" size={16} /><span>Closed Fri 6 Mar at 21:45. Unsent ratings are cleared from this phone.</span></p>
+        <Btn href="/fans?state=closed">See what the fans gave</Btn>
+        <Btn kind="ghost" href={home}>Back to Home</Btn>
+      </P1Sheet>
 
       <P1Sheet open={sheet === "discard"} onClose={() => setSheet(null)} title="Discard your changes?" close={false}>
         <p style={{ fontSize: 15, lineHeight: "21px", color: "var(--text-secondary)" }}>Your ratings stay as you submitted them. You can edit again until the window closes.</p>
@@ -727,16 +746,19 @@ function RateScreen() {
           </p>
         ) : (
           <>
-            <p style={{ textAlign: "center", fontSize: 15, lineHeight: "21px", color: "var(--text-secondary)" }}>Saved to your season journal. Your streak is now 6.</p>
+            <p style={{ textAlign: "center", fontSize: 15, lineHeight: "21px", color: "var(--text-secondary)" }}>{moment === "restart" ? "Saved to your season journal. A new streak starts today." : moment === "streak" ? "Saved to your season journal. That's 10 in a row." : moment === "badge" ? "Saved to your season journal. That's 26 matches rated." : "Saved to your season journal. Your streak is now 6."}</p>
+            {moment === "badge" && <div className="p1-note gold p1-moment" role="status"><BadgeChip tier="Regular" /><span><b>New badge: Regular.</b> You&apos;re becoming a consistent rater. Next: Committed at 51 matches.</span></div>}
+            {moment === "streak" && <p className="p1-note gold p1-moment" role="status"><Icon name="flame" size={16} /><span><b>10 in a row.</b> Your longest streak yet. Every match you rate inside its window keeps it going.</span></p>}
+            {moment === "restart" && <p className="p1-note plain p1-moment" role="status"><Icon name="flame" size={16} /><span><b>Back on it.</b> Your last streak ended at 9. Your best stays on your profile.</span></p>}
             <div className="p1-just-nums">
-              <StatTile label="Streak" value={6} unit="+1" />
-              <StatTile label="Rated" value={14} unit="this season" />
-              <StatTile label="Your average" value={average} you />
+              <StatTile label="Streak" value={moment === "restart" ? 1 : moment === "streak" ? 10 : 6} unit={moment === "restart" ? "new" : "+1"} />
+              <StatTile label="Matches rated" value={moment === "badge" ? 26 : 14} unit="this season" />
+              <StatTile label="Your average" value={average} unit="this match" you />
             </div>
           </>
         )}
         {!(sm && !editing) && <>
-          <p className="p1-note plain p1-fans-wait"><Icon name="clock" size={16} /><span>You can still edit until the window closes in <b className="num">{closesIn}</b>. The fans&apos; numbers so far show now, final then.</span></p>
+          <p className="p1-note plain p1-fans-wait"><Icon name="clock" size={16} /><span>You can still edit until the window closes in <b className="num">{closesIn}</b>. The fans&apos; numbers so far show now and update as more fans rate.</span></p>
           {editing ? <Btn onClick={stopEditing}>Done</Btn> : <Btn href="/home?arrive=1">Done</Btn>}
           {!editing && <Btn kind="ghost" onClick={() => { setSheet(null); startEditing(); }}>Edit ratings</Btn>}
         </>}

@@ -315,8 +315,8 @@ export function FanTake({ take, onMore, onCompare, compare = true, meta }: { tak
       <div className="p1-take-actions">
         <button type="button" aria-pressed={vote === "up"} className={vote === "up" ? "on" : undefined} onClick={() => setVote((v) => (v === "up" ? null : "up"))}><Icon name="thumbs-up" size={16} />{take.likes + (vote === "up" ? 1 : 0)}</button>
         <button type="button" aria-pressed={vote === "down"} className={vote === "down" ? "on" : undefined} onClick={() => setVote((v) => (v === "down" ? null : "down"))}><Icon name="thumbs-down" size={16} />{take.dislikes + (vote === "down" ? 1 : 0)}</button>
-        <span className="p1-flex" />
-        {compare && onCompare && <button type="button" className="p1-link" onClick={onCompare}>Compare<Icon name="chevron-right" size={14} /></button>}
+        {/* Figma section 05: Compare and the menu sit right after the reactions. */}
+        {compare && onCompare && <button type="button" className="p1-link p1-take-cmp" onClick={onCompare}>Compare<Icon name="chevron-right" size={14} /></button>}
         {onMore && <button type="button" aria-label={`More about ${take.name}'s take`} onClick={onMore}><Icon name="more" size={18} /></button>}
       </div>
     </article>

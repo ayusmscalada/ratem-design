@@ -97,8 +97,8 @@ export type GuestMatch = { id: GuestMatchId; home: string; away: string; hs: num
 /** The 3 most recent completed matches (fewer if fewer were played). Only the newest is still inside its window. */
 export const GUEST_MATCHES: GuestMatch[] = [
   { id: "rapid", home: "Rapid Wien", away: "Sturm Graz", hs: 0, as: 2, when: "Wed 4 Mar", competition: "Bundesliga", open: true, closes: "23h 15m", fans: 666 },
-  { id: "hartberg", home: "Sturm Graz", away: "Hartberg", hs: 1, as: 0, when: "Sat 28 Feb", competition: "Bundesliga", open: false, fans: 1088 },
-  { id: "austria", home: "Sturm Graz", away: "Austria Wien", hs: 2, as: 2, when: "Sat 21 Feb", competition: "Bundesliga", open: false, fans: 1150 },
+  { id: "hartberg", home: "Sturm Graz", away: "Hartberg", hs: 1, as: 0, when: "Sat 28 Feb", competition: "Bundesliga", open: false, fans: 702 },
+  { id: "austria", home: "Sturm Graz", away: "Austria Wien", hs: 2, as: 2, when: "Sat 21 Feb", competition: "Bundesliga", open: false, fans: 688 },
 ];
 export const guestMatch = (id: string | null | undefined) => GUEST_MATCHES.find((m) => m.id === id) ?? GUEST_MATCHES[0];
 
@@ -154,11 +154,16 @@ export function useGuestRating(): GuestRating | null {
  * - Home offers the 3 latest; My Journal has Rate now on every other match this season (not on ones with no line-up).
  * - Stored on this phone for the visit. Review links: ?starter=1 | 2 | 3 (sample ratings used) | few (1 match played) |
  *   few2 (2 played) | none (nothing played yet). 16 Dec: the allowance is the matches played so far, up to 3.
+ *   21 Dec (Figma section 03): regular (Home after the 3, later on) | later (back later, a new match is open) |
+ *   laterrated (that match rated, 2 starter ratings still left) | push (a new rating pushes the oldest card off) |
+ *   few2done (early season, both used).
  */
-export type StarterId = "rapid" | "hartberg" | "austria" | "lask" | "salzburg" | "wac";
+export type StarterId = "rapid" | "hartberg" | "austria" | "lask" | "salzburg" | "wac" | "wsg" | "bwl";
 export type StarterMatch = {
   id: StarterId; home: string; away: string; hs: number; as: number; when: string; date: string; competition: string;
   fans: number; open?: boolean; closes?: string; noLineup?: boolean;
+  /** Played after the fan joined: rated in its own 48 hours, it doesn't use a starter rating. Not in the starter list. */
+  extra?: boolean; editFor?: string;
   /** The date on the MATCH RATED stamp ring. */
   stamp: string;
   /** For the My Journal row: where it was played, the opponent and the score from our side. */
@@ -171,12 +176,14 @@ export const STARTER_MATCHES: StarterMatch[] = [
   { id: "austria", stamp: "21.02.26", home: "Sturm Graz", away: "Austria Wien", hs: 2, as: 2, when: "Sat 21 Feb", date: "21 Feb", competition: "Bundesliga", fans: 688, venue: "vs", opp: "Austria Wien", us: 2, them: 2 },
   { id: "lask", stamp: "14.02.26", home: "Sturm Graz", away: "LASK", hs: 2, as: 1, when: "Sat 14 Feb", date: "14 Feb", competition: "Bundesliga", fans: 715, venue: "vs", opp: "LASK", us: 2, them: 1 },
   { id: "salzburg", stamp: "07.02.26", home: "Red Bull Salzburg", away: "Sturm Graz", hs: 1, as: 1, when: "Sat 7 Feb", date: "7 Feb", competition: "Bundesliga", fans: 731, venue: "@", opp: "Red Bull Salzburg", us: 1, them: 1 },
+  { id: "wsg", stamp: "07.03.26", home: "WSG Tirol", away: "Sturm Graz", hs: 1, as: 3, when: "Sat 7 Mar", date: "7 Mar", competition: "Bundesliga", fans: 412, open: true, closes: "41h 20m", editFor: "39h 05m", extra: true, venue: "@", opp: "WSG Tirol", us: 3, them: 1 },
+  { id: "bwl", stamp: "14.03.26", home: "Blau-Weiß Linz", away: "Sturm Graz", hs: 1, as: 2, when: "Sat 14 Mar", date: "14 Mar", competition: "Bundesliga", fans: 538, open: true, closes: "31h 40m", editFor: "31h 40m", extra: true, venue: "@", opp: "Blau-Weiß Linz", us: 2, them: 1 },
   { id: "wac", stamp: "31.01.26", home: "Sturm Graz", away: "WAC", hs: 3, as: 1, when: "Sat 31 Jan", date: "31 Jan", competition: "Cup", fans: 0, noLineup: true, venue: "vs", opp: "WAC", us: 3, them: 1 },
 ];
 export const starterMatch = (id: string | null | undefined) => STARTER_MATCHES.find((m) => m.id === id);
 
 /** One starter rating. `show` pins the sample cards to the Figma numbers; a real rating is worked out from its ratings. */
-export type StarterEntry = Submitted & { m: StarterId; late: boolean; at: number; show?: { you: number; fans: number; motm: string; n: number; of: number } };
+export type StarterEntry = Submitted & { m: StarterId; late: boolean; at: number; final?: boolean; show?: { you: number; fans: number; motm: string; n: number; of: number } };
 const STARTER_KEY = "p1-starter";
 const starterSubs = new Set<() => void>();
 const readStarter = () => { try { return sessionStorage.getItem(STARTER_KEY) ?? ""; } catch { return ""; } };
@@ -198,7 +205,14 @@ const STARTER_SAMPLES: Record<string, StarterEntry[]> = (() => {
   const hartberg: StarterEntry = { ...SAMPLE, m: "hartberg", late: true, at: 1, show: { you: 7.2, fans: 6.9, motm: "Kiteishvili", n: 7, of: 11 } };
   const lask: StarterEntry = { ...SAMPLE, m: "lask", late: true, at: 2, show: { you: 6.8, fans: 7.0, motm: "Hierländer", n: 6, of: 11 } };
   const rapid: StarterEntry = { ...SAMPLE, m: "rapid", late: false, at: 3, show: { you: 7.5, fans: 7.3, motm: "Salah", n: 7, of: 11 } };
-  return { "0": [], few: [], few2: [], none: [], "1": [hartberg], "2": [hartberg, lask], "3": [hartberg, lask, rapid] };
+  const wsg: StarterEntry = { ...SAMPLE, m: "wsg", late: false, at: 4, show: { you: 7.4, fans: 7.2, motm: "Salah", n: 7, of: 11 } };
+  const bwl: StarterEntry = { ...SAMPLE, m: "bwl", late: false, at: 5, show: { you: 7.4, fans: 7.2, motm: "Salah", n: 7, of: 11 } };
+  const rapidFinal: StarterEntry = { ...rapid, final: true, show: { you: 7.5, fans: 7.3, motm: "Salah", n: 8, of: 11 } };
+  const austria: StarterEntry = { ...SAMPLE, m: "austria", late: true, at: 2, show: { you: 6.9, fans: 7.0, motm: "Hierländer", n: 6, of: 11 } };
+  return {
+    "0": [], few: [], few2: [hartberg], few2done: [austria, hartberg], none: [], "1": [hartberg], "2": [hartberg, lask], "3": [hartberg, lask, rapid],
+    regular: [hartberg, lask, rapid], later: [hartberg], laterrated: [wsg, hartberg], push: [bwl, rapidFinal, lask, hartberg],
+  };
 })();
 
 /** The new fan's starter ratings: what's saved on this phone, else the review link's sample. */
@@ -211,9 +225,11 @@ export function useStarter() {
     const sample = link ? STARTER_SAMPLES[link] : undefined;
     const entries = stored?.entries.length ? stored.entries : sample ?? stored?.entries ?? [];
     // D-67 feedback (16 Dec): early in the season the allowance = matches played so far, up to 3.
-    const total = link === "none" ? 0 : link === "few" ? 1 : link === "few2" ? 2 : 3;
+    const total = link === "none" ? 0 : link === "few" ? 1 : link === "few2" || link === "few2done" ? 2 : 3;
     const few = total < 3;
-    return { active: !!stored || sample !== undefined, entries: [...entries].sort((a, b) => b.at - a.at), left: Math.max(0, total - entries.length), total, few };
+    // A match played after joining, rated in its own window, doesn't use a starter rating (Figma "Tirol didn't use one").
+    const used = entries.filter((e) => !STARTER_MATCHES.find((m) => m.id === e.m)?.extra).length;
+    return { active: !!stored || sample !== undefined, entries: [...entries].sort((a, b) => b.at - a.at), left: Math.max(0, total - used), total, few, mode: stored?.entries.length ? "" : link ?? "" };
   }, [raw, link]);
 }
 

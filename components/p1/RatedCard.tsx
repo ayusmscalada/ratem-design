@@ -76,7 +76,7 @@ export function CompareUnder({ live, counting, none, children }: { live?: boolea
       </div>
     );
   }
-  const sub = open ? "Showing below" : counting ? "Fans so far · final numbers on the way" : live ? "You vs fans so far · opens under the card" : "You vs fans · opens under the card";
+  const sub = open ? "Showing below" : counting ? "Fans’ final numbers on the way" : live ? "You vs fans so far · opens under the card" : "You vs fans · opens under the card";
   return (
     <>
       <button type="button" className={`p1-mc-act p1-cmp${open ? " open" : ""}`} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
@@ -95,5 +95,16 @@ export function CompareUnder({ live, counting, none, children }: { live?: boolea
         </div>
       </div>
     </>
+  );
+}
+
+/** Figma "Next match · reminder" (17 Dec): the next fixture as one line with the countdown, never a full card. */
+export function NextReminder({ eyebrow, teams, when, countdown }: { eyebrow: string; teams: string; when: string; countdown: string }) {
+  return (
+    <div className="p1-next" role="note" aria-label={`${eyebrow}: ${teams}, ${when}, ${countdown} to kick-off`}>
+      <span className="p1-next-ico" aria-hidden><Icon name="clock" size={16} /></span>
+      <span className="p1-next-txt"><small>{eyebrow}</small><b>{teams}</b><em>{when}</em></span>
+      <span className="p1-next-in"><b className="num">{countdown}</b><small>to kick-off</small></span>
+    </div>
   );
 }
