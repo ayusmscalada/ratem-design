@@ -32,7 +32,7 @@ import { Kit, Photo, TeamLogo } from "../ui";
 import { Avatar, BadgeChip, Btn, Icon, SectionTitle, StatTile } from "./kit";
 import { guestCompare } from "./Guest";
 import { LineupTab } from "./Match";
-import { CompareUnder, LiveNote, NextReminder, RatedAgree, YouVsFans } from "./RatedCard";
+import { CompareUnder, FIG_ROWS, LiveNote, NextReminder, RatedAgree, YouVsFans } from "./RatedCard";
 import { STARTER_MATCHES, startStarter, starterMatch, useStarter, type StarterEntry, type StarterMatch } from "./store";
 
 const BY_KEY = Object.fromEntries(RATE_LIST.map((p) => [p.key, p]));
@@ -81,6 +81,13 @@ function StarterOpenCard({ m }: { m: StarterMatch }) {
   );
 }
 
+/** Figma's rows for each starter card: live and final cards, then Hartberg, LASK and Austria Wien. */
+function figFor(e: StarterEntry) {
+  if (e.final) return FIG_ROWS.final;
+  if (!e.late) return FIG_ROWS.live;
+  return e.m === "hartberg" ? FIG_ROWS.hartberg : FIG_ROWS.lask;
+}
+
 /** The fans' MOTM in the prototype's sample line-up (the same as the match page). */
 const FAN_MOTM = BY_KEY.vvd?.short ?? "Van Dijk";
 
@@ -91,7 +98,7 @@ function StarterRatedCard({ e, m, latest }: { e: StarterEntry; m: StarterMatch; 
   const rows = RATE_LIST.filter((p) => p.group !== "manager" && e.ratings[p.key] !== undefined).map((p) => ({ name: p.short, you: e.ratings[p.key], fans: p.fans }));
   const body = (
     <>
-      <YouVsFans rows={rows} youMotm={BY_KEY[e.motm]?.short ?? s.motm} fanMotm={FAN_MOTM} live={live} />
+      <YouVsFans rows={rows} youMotm={BY_KEY[e.motm]?.short ?? s.motm} fanMotm={FAN_MOTM} live={live} fig={figFor(e)} />
       <RatedAgree n={s.n} of={s.of} live={live} />
       {live && <LiveNote />}
       <CompareUnder live={live} none={m.noLineup}><LineupTab s={e} none={!!m.noLineup} live={live} /></CompareUnder>
@@ -151,13 +158,31 @@ function StarterHeader({ left, rated, joined, toRate }: { left: number; rated: n
 }
 
 /** All 3 used: your record from those 3, the highest and lowest single ratings, then the way into My Journal. */
-function FirstRecord({ entries, count }: { entries: StarterEntry[]; count: number }) {
+/** Figma's Your record for the new fan: [avg, highest (name, kit, number, where), lowest (same)]. */
+type RecPin = { avg: number; hi: [string, number, number, string]; lo: [string, number, number, string] };
+const REC_3: RecPin = { avg: 6.9, hi: ["Biereth", 9, 8.2, "@ Rapid Wien · 4 Mar"], lo: ["Böving", 7, 6.0, "vs LASK · 14 Feb"] };
+const REC_PIN: Record<string, RecPin> = {
+  "3": REC_3, regular: REC_3, push: { ...REC_3, avg: 7.0 },
+  few2done: { avg: 6.6, hi: ["Kiteishvili", 9, 8.0, "vs Hartberg · 9 Aug"], lo: ["Jatta", 7, 6.3, "vs Hartberg · 9 Aug"] },
+};
+
+function FirstRecord({ entries, count, pin }: { entries: StarterEntry[]; count: number; pin?: RecPin }) {
   const nums = entries.map(starterNums);
   const avg = nums.reduce((a, s) => a + s.you, 0) / Math.max(1, nums.length);
   const all = entries.flatMap((e) => Object.entries(e.ratings).filter(([k]) => BY_KEY[k] && BY_KEY[k].group !== "manager").map(([k, v]) => ({ k, v, m: starterMatch(e.m)! })));
   const regular = entries.some((e) => starterMatch(e.m)?.extra);
   const high = all.reduce((a, b) => (b.v > a.v ? b : a), all[0]);
   const low = all.reduce((a, b) => (b.v < a.v ? b : a), all[0]);
+  const pinRow = (p: RecPin["hi"], label: string) => (
+    <li>
+      <Link href="/my-journal" scroll={false} className="p1-record">
+        <Kit no={p[1]} size={34} />
+        <span className="p1-record-txt"><small>{label}</small><b>{p[0]}</b><em>{p[3]}</em></span>
+        <b className="num you">{p[2].toFixed(1)}</b>
+        <Icon name="chevron-right" size={16} className="p1-chev" />
+      </Link>
+    </li>
+  );
   const row = (r: typeof high, label: string) => (
     <li>
       <Link href="/my-journal" scroll={false} className="p1-record">
@@ -175,8 +200,9 @@ function FirstRecord({ entries, count }: { entries: StarterEntry[]; count: numbe
       <h3 id="season-title">{regular ? `${count} matches rated` : entries.length === 1 ? "Your first match is in" : `Your first ${entries.length} matches are in`}</h3>
       <div className="p1-season-row two">
         <StatTile label="Rated" value={count} unit="rated" />
-        <StatTile label="Avg rating" value={avg.toFixed(1)} you />
-        {high && low && <ul className="p1-records" aria-label="Your rating records">{row(high, "Your highest rating")}{row(low, "Your lowest rating")}</ul>}
+        <StatTile label="Avg rating" value={(pin ? pin.avg : avg).toFixed(1)} you />
+        {pin ? <ul className="p1-records" aria-label="Your rating records">{pinRow(pin.hi, "Your highest rating")}{pinRow(pin.lo, "Your lowest rating")}</ul>
+          : high && low && <ul className="p1-records" aria-label="Your rating records">{row(high, "Your highest rating")}{row(low, "Your lowest rating")}</ul>}
         <Btn kind="secondary" small href="/my-journal">Open My Journal</Btn>
       </div>
     </section>
@@ -224,7 +250,7 @@ export function StarterHome({ loading = false }: { loading?: boolean }) {
   const mode = st.mode;
   const rated = st.entries;
   // A match played after joining (WSG Tirol, Blau-Weiß Linz): its own 48 hours, and Rapid Wien's window has closed by then.
-  const after = rated.some((e) => starterMatch(e.m)?.extra) || mode === "later";
+  const after = rated.some((e) => starterMatch(e.m)?.extra) || mode === "later" || mode === "regular";
   const early = st.total === 2;
   const matchOf = (id: string): StarterMatch => {
     const m = starterMatch(id)!;
@@ -254,8 +280,9 @@ export function StarterHome({ loading = false }: { loading?: boolean }) {
     : `Only ${st.total} played so far. Any you rate move to the top.`;
   const shown = fresh ? rated : done ? rated.slice(0, 2) : rated;
   const cards = [...shown.map((e, i) => ({ e, i })), ...open.map((m) => ({ m }))].slice(0, fresh ? 3 : done ? 2 : 3);
-  // Figma: the newest late rating reads "rated just now" once the allowance is used up; the others "rated today".
-  const justNow = done ? shown.find((e) => e.late) : undefined;
+  // Figma: the newest late rating reads "rated just now" once 2 or more starter ratings are in; the others "rated today".
+  const starterCount = rated.filter((e) => !starterMatch(e.m)?.extra).length;
+  const justNow = starterCount >= 2 ? shown.find((e) => e.late) : undefined;
   const joined = mode === "later" || mode === "laterrated" ? "Wed" : mode === "push" ? "4 Mar" : mode === "few2done" ? "10 Aug" : "today";
   return (
     <div className="p1 p1-home page-in">
@@ -288,7 +315,7 @@ export function StarterHome({ loading = false }: { loading?: boolean }) {
         {done && !loading && (
           <section className="p1-job" aria-label="Your record">
             <SectionTitle title="Your record" caption={SEASON} />
-            <FirstRecord entries={rated} count={mode === "push" ? 4 : rated.length} />
+            <FirstRecord entries={rated} count={mode === "push" ? 4 : rated.length} pin={REC_PIN[mode] ?? (rated.length === 3 ? REC_3 : undefined)} />
           </section>
         )}
       </div>

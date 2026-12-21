@@ -93,12 +93,14 @@ export function useSessionHomeTab(): [HomeTab, (t: HomeTab) => void] {
  * The prototype keeps it in the session; ?guest=rated (with ?m=rapid|hartberg|austria) shows a guest who has rated.
  */
 export type GuestMatchId = "rapid" | "hartberg" | "austria";
-export type GuestMatch = { id: GuestMatchId; home: string; away: string; hs: number; as: number; when: string; competition: string; open: boolean; closes?: string; fans: number };
+export type GuestMatch = { id: GuestMatchId; home: string; away: string; hs: number; as: number; when: string; competition: string; open: boolean; closes?: string; fans: number;
+  /** Figma: the guest Home card counts down from 47h 59m; once rated, the card reads "closes in 23h 14m". */
+  homeCloses?: string; ratedCloses?: string };
 /** The 3 most recent completed matches (fewer if fewer were played). Only the newest is still inside its window. */
 export const GUEST_MATCHES: GuestMatch[] = [
-  { id: "rapid", home: "Rapid Wien", away: "Sturm Graz", hs: 0, as: 2, when: "Wed 4 Mar", competition: "Bundesliga", open: true, closes: "23h 15m", fans: 666 },
+  { id: "rapid", home: "Rapid Wien", away: "Sturm Graz", hs: 0, as: 2, when: "Wed 4 Mar", competition: "Bundesliga", open: true, closes: "23h 15m", homeCloses: "47h 59m", ratedCloses: "23h 14m", fans: 666 },
   { id: "hartberg", home: "Sturm Graz", away: "Hartberg", hs: 1, as: 0, when: "Sat 28 Feb", competition: "Bundesliga", open: false, fans: 702 },
-  { id: "austria", home: "Sturm Graz", away: "Austria Wien", hs: 2, as: 2, when: "Sat 21 Feb", competition: "Bundesliga", open: false, fans: 688 },
+  { id: "austria", home: "Sturm Graz", away: "Austria Wien", hs: 2, as: 2, when: "Sat 21 Feb", competition: "Bundesliga", open: false, fans: 0 },
 ];
 export const guestMatch = (id: string | null | undefined) => GUEST_MATCHES.find((m) => m.id === id) ?? GUEST_MATCHES[0];
 
@@ -171,7 +173,7 @@ export type StarterMatch = {
 };
 /** This season, newest first. Only the newest is still inside the fans' window. */
 export const STARTER_MATCHES: StarterMatch[] = [
-  { id: "rapid", stamp: "04.03.26", home: "Rapid Wien", away: "Sturm Graz", hs: 0, as: 2, when: "Wed 4 Mar", date: "4 Mar", competition: "Bundesliga", fans: 666, open: true, closes: "5h 12m", venue: "@", opp: "Rapid Wien", us: 2, them: 0 },
+  { id: "rapid", stamp: "04.03.26", home: "Rapid Wien", away: "Sturm Graz", hs: 0, as: 2, when: "Wed 4 Mar", date: "4 Mar", competition: "Bundesliga", fans: 666, open: true, closes: "5h 12m", editFor: "23h 15m", venue: "@", opp: "Rapid Wien", us: 2, them: 0 },
   { id: "hartberg", stamp: "28.02.26", home: "Sturm Graz", away: "Hartberg", hs: 1, as: 0, when: "Sat 28 Feb", date: "28 Feb", competition: "Bundesliga", fans: 702, venue: "vs", opp: "Hartberg", us: 1, them: 0 },
   { id: "austria", stamp: "21.02.26", home: "Sturm Graz", away: "Austria Wien", hs: 2, as: 2, when: "Sat 21 Feb", date: "21 Feb", competition: "Bundesliga", fans: 688, venue: "vs", opp: "Austria Wien", us: 2, them: 2 },
   { id: "lask", stamp: "14.02.26", home: "Sturm Graz", away: "LASK", hs: 2, as: 1, when: "Sat 14 Feb", date: "14 Feb", competition: "Bundesliga", fans: 715, venue: "vs", opp: "LASK", us: 2, them: 1 },
@@ -211,7 +213,7 @@ const STARTER_SAMPLES: Record<string, StarterEntry[]> = (() => {
   const austria: StarterEntry = { ...SAMPLE, m: "austria", late: true, at: 2, show: { you: 6.9, fans: 7.0, motm: "Hierländer", n: 6, of: 11 } };
   return {
     "0": [], few: [], few2: [hartberg], few2done: [austria, hartberg], none: [], "1": [hartberg], "2": [hartberg, lask], "3": [hartberg, lask, rapid],
-    regular: [hartberg, lask, rapid], later: [hartberg], laterrated: [wsg, hartberg], push: [bwl, rapidFinal, lask, hartberg],
+    regular: [hartberg, lask, rapidFinal], later: [hartberg], laterrated: [wsg, hartberg], push: [bwl, rapidFinal, lask, hartberg],
   };
 })();
 

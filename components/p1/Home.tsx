@@ -28,7 +28,7 @@ import { useReviewParam, useReviewValue } from "../SwipeSet";
 import { Kit, Photo } from "../ui";
 import { Avatar, BadgeChip, Btn, Icon, SectionTitle, StatTile, type IconName } from "./kit";
 import { GuestHome } from "./Guest";
-import { CompareUnder, LiveNote, NextReminder as Reminder, RatedAgree, YouVsFans } from "./RatedCard";
+import { CompareUnder, FIG_ROWS, LiveNote, NextReminder as Reminder, RatedAgree, YouVsFans } from "./RatedCard";
 import { StarterHome } from "./Starter";
 import { rememberHome, takeHomeReturn, useGuest, useOpenRated, useSessionHomeTab, useStarter } from "./store";
 
@@ -239,7 +239,7 @@ function RatedBody({ m }: { m: HomeMatch }) {
   const ag = m.agree ?? (jm ? agreementOf(lineup) : undefined);
   return (
     <>
-      {jm && !m.noLineup && <YouVsFans rows={rows} youMotm={jm.myMotm} fanMotm={jm.fanMotm} live={live} />}
+      {jm && !m.noLineup && <YouVsFans rows={rows} youMotm={jm.myMotm} fanMotm={jm.fanMotm} live={live} fig={live ? FIG_ROWS.live : FIG_ROWS.final} />}
       {ag && !m.noLineup && <RatedAgree n={ag.n} of={ag.of} live={live} />}
       {m.just && <p className="p1-mc-note saved"><Icon name="check" size={15} />Saved to your season journal. It stays here until newer ratings replace it.</p>}
       {m.kind === "rated" && <LiveNote />}

@@ -75,10 +75,11 @@ function GuestCard({ m, rating, used, draft, onRate, onMore }: { m: GuestMatch; 
     return (
       <MatchHero art="league" state={m.open ? "rated" : "final"} badge="Rated as a guest" competition={m.competition} home={m.home} away={m.away} hs={m.hs} as={m.as}
         label={`${m.home} v ${m.away}, rated as a guest`}
-        meta={m.open ? `${m.when} · fans so far, closes in ${m.closes}` : `${m.when} · the fans' numbers are final`}>
+        meta={m.open ? `${m.when} · fans so far, closes in ${m.ratedCloses ?? m.closes}` : `${m.when} · the fans' numbers are final`}>
         <div className="p1-mc-nums">
-          <span><small>You</small><b className="num you">{c.you.toFixed(1)}</b></span>
-          <span><small>Fans</small><b className="num fan">{c.fans.toFixed(1)}</b></span>
+          {/* Figma's numbers for the sample match (Rapid Wien): You 6.9, Fans 6.7. */}
+          <span><small>You</small><b className="num you">{(m.id === "rapid" ? 6.9 : c.you).toFixed(1)}</b></span>
+          <span><small>Fans</small><b className="num fan">{(m.id === "rapid" ? 6.7 : c.fans).toFixed(1)}</b></span>
           <span><small>Your MOTM</small><b>{BY_KEY[rating.motm]?.short}</b></span>
         </div>
         <RatedAgree n={c.n} of={c.of} live={m.open} />
@@ -91,8 +92,8 @@ function GuestCard({ m, rating, used, draft, onRate, onMore }: { m: GuestMatch; 
     );
   }
   const head = m.open
-    ? { state: "open" as const, badge: undefined, clock: <>Closes in <b className="num">{m.closes}</b></>, meta: `${m.when} · ${m.fans} fans have rated so far` }
-    : { state: "played" as const, badge: "Fans' numbers final", clock: <>No time limit</>, meta: `${m.when} · ${m.fans} fans rated` };
+    ? { state: "open" as const, badge: undefined, clock: <>Closes in <b className="num">{m.homeCloses ?? m.closes}</b></>, meta: `${m.when} · ${m.fans} fans have rated so far` }
+    : { state: "played" as const, badge: "Fans' numbers final", clock: <>No time limit</>, meta: m.fans ? `${m.when} · ${m.fans} fans rated` : m.when };
   return (
     <MatchHero art="league" state={head.state} badge={head.badge} competition={m.competition} home={m.home} away={m.away} hs={m.hs} as={m.as}
       label={`${m.home} v ${m.away}, ${m.open ? "rating open" : "fans' numbers final, open to rate"}`} clock={head.clock} meta={head.meta}>

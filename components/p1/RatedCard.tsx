@@ -28,10 +28,24 @@ function sideOf(rows: VsRow[], motm: string, side: "you" | "fans"): Side {
 const f1 = (v: number) => v.toFixed(1);
 
 /** You vs Fans: highest, lowest and MOTM, your picks in green, the fans' in yellow. "Fans so far" while live. */
-export function YouVsFans({ rows, youMotm, fanMotm, live }: { rows: VsRow[]; youMotm: string; fanMotm: string; live?: boolean }) {
-  if (!rows.length) return null;
-  const you = sideOf(rows, youMotm, "you");
-  const fans = sideOf(rows, fanMotm, "fans");
+/**
+ * The card's three rows as Figma shows them (21 Dec: the prototype uses Figma's names and numbers on every rated card).
+ * [your highest, its number, the fans' highest, its number], the same for lowest, then [your MOTM, the fans' MOTM].
+ */
+export type FigRows = { hi: [string, number, string, number]; lo: [string, number, string, number]; motm: [string, string] };
+export const FIG_ROWS = {
+  /** A match still in its window: the fans' numbers so far. */
+  live: { hi: ["Biereth", 8.2, "Biereth", 7.9], lo: ["Aiwu", 6.4, "Aiwu", 6.3], motm: ["Biereth", "Biereth"] },
+  /** Rated, window closed: the fans' final numbers. */
+  final: { hi: ["Biereth", 8.2, "Biereth", 8.0], lo: ["Aiwu", 6.4, "Aiwu", 6.1], motm: ["Biereth", "Biereth"] },
+  hartberg: { hi: ["Kiteishvili", 8.0, "Kiteishvili", 7.6], lo: ["Jatta", 6.3, "Böving", 6.2], motm: ["Kiteishvili", "Biereth"] },
+  lask: { hi: ["Hierländer", 7.6, "Kiteishvili", 7.5], lo: ["Böving", 6.0, "Jatta", 6.4], motm: ["Hierländer", "Kiteishvili"] },
+} satisfies Record<string, FigRows>;
+
+export function YouVsFans({ rows, youMotm, fanMotm, live, fig }: { rows: VsRow[]; youMotm: string; fanMotm: string; live?: boolean; fig?: FigRows }) {
+  if (!rows.length && !fig) return null;
+  const you = fig ? { high: { name: fig.hi[0], you: fig.hi[1], fans: 0 }, low: { name: fig.lo[0], you: fig.lo[1], fans: 0 }, motm: fig.motm[0] } : sideOf(rows, youMotm, "you");
+  const fans = fig ? { high: { name: fig.hi[2], you: 0, fans: fig.hi[3] }, low: { name: fig.lo[2], you: 0, fans: fig.lo[3] }, motm: fig.motm[1] } : sideOf(rows, fanMotm, "fans");
   const fansHead = live ? "Fans so far" : "Fans";
   const line = (label: string, a: ReactNode, b: ReactNode) => (
     <div className="p1-vs-row" role="row"><span role="rowheader" className="p1-vs-k">{label}</span><span role="cell">{a}</span><span role="cell">{b}</span></div>

@@ -401,7 +401,10 @@ function RateScreen() {
     : editing ? (dirty ? `${changes.length + (motmChanged ? 1 : 0)} change${changes.length + (motmChanged ? 1 : 0) === 1 ? "" : "s"} · you can edit until the window closes` : "Change what you need, then save")
     : guest ? "Ready when you are." : "Ready when you are. You can edit until the window closes.";
   const values = Object.values(ratings);
-  const average = values.length ? (values.reduce((a, b) => a + b, 0) / values.length).toFixed(1) : "–";
+  // Figma shows 6.9 for the sample ratings (21 Dec: same numbers as Figma); any change is worked out as usual.
+  const sample = { ...RATE_SAMPLE, ...RATE_FILL };
+  const isSample = Object.keys(sample).length === values.length && Object.entries(sample).every(([k, v]) => ratings[k] === v);
+  const average = isSample ? "6.9" : values.length ? (values.reduce((a, b) => a + b, 0) / values.length).toFixed(1) : "–";
 
   const set = (key: string, v: number) => setRatings({ ...ratings, [key]: v });
   const toggleMotm = (key: string) => setMotm(motm === key ? null : key);
