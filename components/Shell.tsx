@@ -91,7 +91,7 @@ const SECTIONS: Section[] = [
       { href: "/account/login?guest=1&clash=1", label: "Already rated on this account", sub: "Tap Log in: choose which rating to keep.", icon: ICON.drill, guest: true },
       { href: "/account/create?guest=1&outcome=season", label: "Rating can't be saved", meta: "New season", sub: "Tap Create account: never a silent drop.", icon: ICON.drill, guest: true },
       { href: "/home?account=guest", label: "Guest Home", meta: "3 to rate", sub: "No account: pick one of the 3 latest matches to rate. Nothing is saved yet.", icon: ICON.reveal, guest: "fresh" },
-      { href: "/rate?account=guest&m=rapid", label: "Guest rating", meta: "Window open", sub: "Rate it like anyone else, then Submit rating. Saved on this phone, never with the fans.", icon: ICON.drill, guest: "fresh" },
+      { href: "/rate?account=guest&m=rapid", label: "Guest rating", meta: "Window open", sub: "Rate it like anyone else, then check and submit. Saved on this phone, never with the fans.", icon: ICON.drill, guest: "fresh" },
       { href: "/match?account=guest&guest=rated&m=rapid", label: "Your rating vs the fans", meta: "Fans so far", sub: "Straight after submitting: Agreement Score, the fans' numbers so far, then Keep this rating.", icon: ICON.whistle, guest: true },
       { href: "/match?account=guest&guest=rated&m=hartberg", label: "Rated a closed match", meta: "Fans final", sub: "A guest rating on one of the two older matches: the fans' numbers are final. Signing up saves it as a late rating.", icon: ICON.whistle, guest: true },
       { href: "/home?account=guest&guest=rated", label: "Guest Home, rated", meta: "Rated on top", sub: "The rated card on top with the Agreement Score; the other two say Sign up to rate.", icon: ICON.hub, guest: true },
@@ -119,7 +119,7 @@ const SECTIONS: Section[] = [
       { href: "/home?state=new&starter=few2done", label: "Early season, both used", sub: "Next match, then your 2 ratings and Your record.", icon: ICON.hub, starter: true },
       { href: "/home?state=new&starter=none", label: "Club hasn't played yet", sub: "First match of the season as one line, nothing to rate yet.", icon: ICON.hub, starter: true },
       { href: "/home?state=new&starter=1&loading=1", label: "New fan Home loading", sub: "Header in, cards as placeholders.", icon: ICON.hub, starter: true },
-      { href: "/rate?m=hartberg&new=1&sheet=review&submit=fail", label: "Couldn't send", meta: "Error", sub: "Tap Submit rating: nothing is used up, try again.", icon: ICON.drill, starter: true },
+      { href: "/rate?m=hartberg&new=1&sheet=review&submit=fail", label: "Couldn't send", meta: "Error", sub: "Tap Submit ratings: nothing is used up, try again.", icon: ICON.drill, starter: true },
     ],
   },
   {

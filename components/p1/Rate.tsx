@@ -378,7 +378,7 @@ function RateScreen() {
   const ratings = ratingsPicked ?? (base ? { ...base.ratings, ...linkEdits } : draft ? draft.ratings : start ? {} : filled ? { ...RATE_SAMPLE, ...RATE_FILL } : RATE_SAMPLE);
   const motm = motmPicked !== undefined ? motmPicked : base ? base.motm : draft ? draft.motm : start ? null : "salah";
   // Figma Check & submit: the review link opens with a sample moment, so the sheet shows its Your moment block.
-  const comment = commentPicked ?? (base ? base.comment : sheetLink === "review" ? "Salah’s curler for 2–0. Saw it coming from halfway." : "");
+  const comment = commentPicked ?? (base ? base.comment : sheetLink === "review" && !gm && !pm ? "Salah’s curler for 2–0. Saw it coming from halfway." : "");
   const active = activePicked !== undefined ? activePicked : start ? "coach" : base ? null : "salah";
   // 18 Dec: How rating works opens by itself the first time a fan rates (the first-time guide link, a starter rating or a
   // guest rating), once per session here; after that it opens from the i. The four coach steps follow it on ?guide=1.
@@ -399,7 +399,7 @@ function RateScreen() {
   const dirty = changes.length > 0 || motmChanged || commentChanged;
   const helper = left > 0 ? `Rate ${left} more player${left === 1 ? "" : "s"} to ${editing ? "save" : "submit"}` : !managerRated ? `Rate the manager to ${editing ? "save" : "submit"}` : !motm ? `Pick your MOTM to ${editing ? "save" : "submit"}`
     : editing ? (dirty ? `${changes.length + (motmChanged ? 1 : 0)} change${changes.length + (motmChanged ? 1 : 0) === 1 ? "" : "s"} · you can edit until the window closes` : "Change what you need, then save")
-    : guest ? "Ready when you are." : "Ready when you are. You can edit until the window closes.";
+    : guest || pm ? "Ready when you are." : "Ready when you are. You can edit until the window closes.";
   const values = Object.values(ratings);
   // Figma shows 6.9 for the sample ratings (21 Dec: same numbers as Figma); any change is worked out as usual.
   const sample = { ...RATE_SAMPLE, ...RATE_FILL };
@@ -649,21 +649,10 @@ function RateScreen() {
           <p className="p1-rules-line">Everything else stays as you submitted it. Your match average <b className="p1-you" style={{ fontSize: 19 }}>{average}</b></p>
           <div className="p1-row2"><Btn kind="secondary" onClick={() => setSheet(null)}>Keep editing</Btn><Btn onClick={submit}>Save changes</Btn></div>
         </P1Sheet>
-      ) : gm ? (
-        <P1Sheet open={sheet === "review"} onClose={() => setSheet(null)} title="Submit your rating" sub={`${matchName(gm)} · ${gm.when}`}>
-          <div className="p1-guest-stats">
-            <span><b className="num">{values.length}</b><small>rated</small></span>
-            <span><b>{motm ? BY_KEY[motm].short : "–"}</b><small>your MOTM</small></span>
-            <span><b className="num">{average}</b><small>your average</small></span>
-          </div>
-          <p className="p1-sheet-p">Once it&apos;s in, you&apos;ll see how you compare with the fans{gm.open ? " so far" : ""}, player by player.</p>
-          <p className="p1-note sky"><Icon name="phone" size={16} /><span>As a guest it stays on this phone and doesn&apos;t count with the fans.</span></p>
-          {failed && <p className="p1-submit-err" role="alert"><Icon name="alert" size={16} /><span>Couldn&apos;t send your ratings. Nothing was saved. Check your connection, then try again.</span></p>}
-          <Btn onClick={submit}>{failed ? "Try again" : "Submit rating"}</Btn>
-          <Btn kind="ghost" onClick={() => setSheet(null)}>Keep editing</Btn>
-        </P1Sheet>
-        ) : (
-        <P1Sheet open={sheet === "review"} onClose={() => setSheet(null)} title={pm ? "Submit your rating" : "Check your ratings"} sub={pm ? `${starterName(pm)} · ${pm.when}` : `You can edit them until the window closes in ${closesIn}.`}>
+      ) : (
+        // One final preview for every case (client, 21 Dec): Check your ratings. A past match or a guest rating keeps the
+        // match line as subtitle and adds its own note on where the rating goes; the layout and buttons stay the same.
+        <P1Sheet open={sheet === "review"} onClose={() => setSheet(null)} title="Check your ratings" sub={gm ? `${matchName(gm)} · ${gm.when}` : pm ? `${starterName(pm)} · ${pm.when}` : `You can edit them until the window closes in ${closesIn}.`}>
           {motm && (
             <div className="p1-motm-card">
               <Kit no={BY_KEY[motm].no} size={40} />
@@ -672,18 +661,17 @@ function RateScreen() {
             </div>
           )}
           <div className="p1-grid2">
-            {RATE_LIST.filter((p) => ratings[p.key] !== undefined).map((p) => <div key={p.key} className="p1-mini"><span>{p.short}</span><b>{ratings[p.key].toFixed(1)}</b></div>)}
+            {/* Figma Check & submit: the MOTM sits in its own card above, so the grid lists everyone else; the manager by full name. */}
+            {RATE_LIST.filter((p) => ratings[p.key] !== undefined && p.key !== motm).map((p) => <div key={p.key} className="p1-mini"><span>{p.group === "manager" ? p.name : p.short}</span><b>{ratings[p.key].toFixed(1)}</b></div>)}
           </div>
           {comment.trim() && <div className="p1-review-moment"><small>Your moment</small><p>{comment}</p></div>}
-          <p className="p1-rules-line">Your match average <b className="p1-you" style={{ fontSize: 19 }}>{average}</b> · {ratedPlayers} rated, MOTM picked</p>
-          {pm && <p className="p1-rules-line">The fans&apos; numbers for this match are final. Yours goes to My Journal and the compare, and won&apos;t change theirs. Once sent, it&apos;s final.</p>}
-          {sm && <p className="p1-note sky"><Icon name="star" size={16} /><span>Uses 1 of your {st.total} starter ratings. {left1 === 0 ? (st.total === 1 ? "That's your only one so far." : `That's all ${st.total}.`) : `${left1} left after this.`}</span></p>}
-          {failed && <p className="p1-submit-err" role="alert"><Icon name="alert" size={16} /><span>Couldn&apos;t send your ratings. Nothing was saved, so Home hasn&apos;t changed. Check your connection, then try again.</span></p>}
-          {pm ? (
-            <><Btn onClick={submit}>{failed ? "Try again" : "Submit rating"}</Btn><Btn kind="ghost" onClick={() => setSheet(null)}>Keep editing</Btn></>
-          ) : (
-            <div className="p1-row2"><Btn kind="secondary" onClick={() => setSheet(null)}>Edit</Btn><Btn onClick={submit}>{failed ? "Try again" : "Submit ratings"}</Btn></div>
-          )}
+          <p className="p1-rules-line">Your match average <b className="p1-you" style={{ fontSize: 19 }}>{average}</b> · {ratedPlayers} rated{motm ? ", MOTM picked" : ""}</p>
+          {gm && <p className="p1-sheet-p">Once it&apos;s in, you&apos;ll see how you compare with the fans, player by player.</p>}
+          {gm && <p className="p1-note sky"><Icon name="phone" size={16} /><span>As a guest it stays on this phone and doesn&apos;t count with the fans.</span></p>}
+          {pm && <p className="p1-sheet-p">The fans&apos; numbers for this match are final. Yours goes to My Journal and the compare, and won&apos;t change theirs. Once sent, it&apos;s final.</p>}
+          {sm && <p className="p1-note sky"><Icon name="phone" size={16} /><span>Uses 1 of your {st.total} starter ratings. {left1 === 0 ? (st.total === 1 ? "That's your only one so far." : `That's all ${st.total}.`) : `${left1} left after this.`}</span></p>}
+          {failed && <p className="p1-submit-err" role="alert"><Icon name="alert" size={16} /><span>Couldn&apos;t send your ratings. Nothing was saved{gm ? "" : ", so Home hasn't changed"}. Check your connection, then try again.</span></p>}
+          <div className="p1-row2"><Btn kind="secondary" onClick={() => setSheet(null)}>Edit</Btn><Btn onClick={submit}>{failed ? "Try again" : "Submit ratings"}</Btn></div>
         </P1Sheet>
       )}
 
